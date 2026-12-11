@@ -4214,7 +4214,7 @@ def export_download(slot_file, kind):
     return buf.getvalue(), export_name(slot, kind)
 
 
-def local_ps5_source(sess, slot):
+def local_ps5_source(sess, slot, parts=True):
     """For a file on this PC: the decrypted folder of a PS5 download on this computer to make it a PS5 save again with
     (sdimg_SAVEDATA…/ with chives.dat, chives.json and sce_sys). First the download it was opened from, found by the hash
     of the save (platform/info.json jsavSha256); else (a file opened on its own, such as a save exported and opened
@@ -4246,7 +4246,117 @@ def local_ps5_source(sess, slot):
                     return top, True
             except OSError:
                 continue
+    if parts:                                          # PS5 parts the player gave from a decrypted folder (GarlicSaves)
+        top = imported_parts(inner)
+        if top is not None:
+            return top, False
     return (found[0][1], False) if found else (None, False)
+
+
+# ---------------- PS5 parts from a decrypted folder (Predatuh) ----------------
+# A save decrypted somewhere else (GarlicSaves' website) and opened here as the bare file has no PS5 download on this
+# computer to take its sce_sys and chives.dat from. The player gives the .zip that decrypt made (sdimg_SAVEDATA…/ with
+# sce_sys/, chives.dat, chives.json); its parts are kept per save slot in <DATA>/ps5-parts/<SARC…>/<folder>/, so the
+# Decrypted PS5 folder export works for that slot from then on. There's no encrypted copy in such a zip, so encrypting
+# here (enc_attach_ps5) still needs a PS5 download; the folder goes to GarlicSaves' encrypt instead.
+PS5_PARTS = 'ps5-parts'                          # in <DATA>
+PARTS_MAX_UPLOAD = 192 * 1024 * 1024               # the whole decrypt zip, save file and all (only the parts are kept)
+PARTS_MAX_KEEP = 8 * 1024 * 1024                   # sce_sys, chives.dat and chives.json together are far smaller
+
+
+def imported_parts(inner):
+    """The kept decrypted folder (sce_sys, chives.dat) for save slot inner (SARC0003, memory.dat), or None."""
+    base = DATA / PS5_PARTS / inner
+    try:
+        tops = [d for d in base.iterdir() if d.is_dir() and (d / 'sce_sys' / 'param.sfo').is_file()
+                and (d / 'chives.dat').is_file()]
+    except OSError:
+        return None
+    return max(tops, key=lambda d: d.stat().st_mtime) if tops else None
+
+
+def local_parts_import(selection_id, data):
+    """POST /api/local-enc/parts?selectionId=… (Predatuh): the .zip of a decrypted PS5 save folder (as GarlicSaves'
+    decrypt gives it) for the save open now. Its sce_sys, chives.dat and chives.json are kept for that save slot
+    (imported_parts); the save file in it is not (the edited one goes in). Returns public_state() and 'parts': what was
+    kept."""
+    with LOCK:
+        if not STATE.get('localEdit') or not STATE.get('slots') or selection_id != STATE.get('selectionId'):
+            raise Fail('selection_changed')
+        slot = dict(STATE['slots'][0])
+    inner = slot['inner']
+    folder = 'sdimg_sce_sdmemory' if inner == 'memory.dat' else 'sdimg_SAVEDATA' + inner
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(data))
+        infos = zf.infolist()
+    except (zipfile.BadZipFile, OSError, ValueError):
+        raise Fail('enc_no_export', 'That isn’t a .zip. Pick the .zip GarlicSaves gave you when it decrypted the save '
+                   '(it holds a sdimg_SAVEDATA… folder with sce_sys and chives.dat in it).')
+    if len(infos) > encsave.MAX_ZIP_ENTRIES:
+        raise Fail('enc_no_export', 'That .zip holds too many files to be one decrypted save.')
+    names = {i.filename.replace('\\', '/'): i for i in infos if not i.is_dir()}
+    tops = sorted({n[:-len('sce_sys/param.sfo')] for n in names if n == 'sce_sys/param.sfo' or n.endswith('/sce_sys/param.sfo')})
+    tops = [t for t in tops if t + 'chives.dat' in names]
+    if not tops:
+        raise Fail('enc_no_export', 'No decrypted PS5 save folder in that .zip: it needs sce_sys/param.sfo and chives.dat. '
+                   'Pick the .zip GarlicSaves gave you when it decrypted the save.')
+    # the folder of this save slot: named for it, or holding its save file; one folder alone is taken if named for none
+    mine = [t for t in tops if t.rstrip('/').rsplit('/', 1)[-1] == folder or t + inner in names]
+    if not mine:
+        if len(tops) == 1 and not re.search(r'SARC[0-9]{4}|sce_sdmemory', tops[0]):
+            mine = tops
+        else:
+            got = ', '.join(t.rstrip('/').rsplit('/', 1)[-1] or '(top of the zip)' for t in tops)
+            raise Fail('enc_no_export', 'That .zip is for another save (%s). The save open now is %s: pick the decrypted '
+                       'folder of %s.' % (got, inner, folder))
+    prefix = mine[0]
+    keep = [(n, i) for n, i in names.items() if n.startswith(prefix)
+            and (n[len(prefix):] in ('chives.dat', 'chives.json') or n[len(prefix):].startswith('sce_sys/'))]
+    if sum(i.file_size for _, i in keep) > PARTS_MAX_KEEP:
+        raise Fail('enc_no_export', 'The sce_sys folder in that .zip is too big to be a PS5 save’s.')
+    base = DATA / PS5_PARTS / inner
+    tmp = base / ('.new-' + secrets.token_hex(6))
+    top = tmp / folder
+    try:
+        for n, i in keep:
+            rel = n[len(prefix):].split('/')
+            if any(r in ('', '.', '..') or ':' in r for r in rel):
+                continue
+            out = top.joinpath(*rel)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_bytes(zf.read(i))
+        problem = encsave.sce_sys_problem(str(top))
+        if problem:
+            raise Fail(problem, 'the decrypted folder in that .zip')
+        try:
+            account = encsave.account_of((top / 'sce_sys' / 'param.sfo').read_bytes())
+            encsave.newer_chives((top / 'chives.dat').read_bytes())
+        except encsave.EncSaveError as e:
+            raise Fail(e.code, e.detail)
+        sfo = sfo_fields(top / 'sce_sys' / 'param.sfo')
+        old = [d for d in base.iterdir() if d.is_dir() and d != tmp]
+        for d in old:
+            shutil.rmtree(d, ignore_errors=True)
+        dest = base / folder
+        top.rename(dest)
+    except Fail:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
+    except (OSError, zipfile.BadZipFile, ValueError) as e:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise Fail('enc_no_export', 'Could not read that .zip (%s).' % type(e).__name__)
+    shutil.rmtree(tmp, ignore_errors=True)
+    title_id = sfo.get('TITLE_ID') if isinstance(sfo.get('TITLE_ID'), str) else ''
+    log('PS5 parts for %s kept from a decrypted folder (%s, account %s, %s).' % (inner, folder, account, title_id or 'no title ID'))
+    with LOCK:
+        out = public_state()
+    out['parts'] = {'folder': folder, 'account': account, 'titleId': title_id[:16]}
+    return out
+
+
+NO_PARTS = ('This %s save has no PS5 parts (sce_sys and chives.dat) on this computer yet. If you decrypted it with '
+            'GarlicSaves, press “Add PS5 parts from a decrypted .zip” and pick the .zip GarlicSaves gave you. Or download '
+            'your saves from the PS5 here once.')
 
 
 def enc_attach_ps5(body):
@@ -4262,10 +4372,13 @@ def enc_attach_ps5(body):
         if JOB['status'] == 'running':
             raise Fail('busy')
         sess, slot = Path(STATE['session']), dict(STATE['slots'][0])
-    top, exact = local_ps5_source(sess, slot)
+    top, exact = local_ps5_source(sess, slot, parts=False)
     if top is None:
-        raise Fail('enc_no_export', 'No PS5 download of a %s save is on this computer to take the PS5 parts from. Download '
-                   'your saves from the PS5 once and try again.' % slot['inner'])
+        if imported_parts(slot['inner']) is not None:
+            raise Fail('enc_no_export', 'This save’s PS5 parts came from a decrypted folder, which has no encrypted copy to '
+                       'encrypt with here. Press “Decrypted PS5 folder (.zip)” instead and encrypt that on GarlicSaves '
+                       '(then resign it to your account there).')
+        raise Fail('enc_no_export', NO_PARTS % slot['inner'])
     if top.parent.name == 'dec':                      # a download: sessions/<s>/dec/<name>/, its image in sessions/<s>/orig/
         name, image = top.name, top.parent.parent / 'orig' / top.name
     else:                                             # the slot cache: <title>/<name>/<hash>/dec/, its image beside dec/
@@ -4307,8 +4420,7 @@ def local_ps5_folder():
         sess, slot = Path(STATE['session']), dict(STATE['slots'][0])
     src, _exact = local_ps5_source(sess, slot)
     if src is None:
-        raise Fail('enc_no_export', 'No PS5 download of a %s save is on this computer to take its sce_sys folder from. '
-                   'Download your saves from the PS5 once and try again.' % slot['inner'])
+        raise Fail('enc_no_export', NO_PARTS % slot['inner'])
     folder = 'sdimg_SAVEDATA' + slot['inner'] if not src.name.startswith('sdimg_') else src.name
     with tempfile.TemporaryDirectory(prefix='ple-ps5-') as tmp:
         mod = Path(tmp) / folder
@@ -6501,6 +6613,9 @@ class H(BaseHTTPRequestHandler):
             if method == 'POST' and path == '/api/local-enc/open':       # decrypt one image and open it (a job)
                 body = self._json_body(n)
                 return self._send(200, {'job': enc_open_start(body.get('id'), body.get('name'))})
+            if method == 'POST' and path == '/api/local-enc/parts':       # PS5 parts from a decrypted folder's .zip
+                return self._send(200, local_parts_import((q.get('selectionId') or [''])[0],
+                                                          self._octets(n, limit=PARTS_MAX_UPLOAD)))
             if method == 'POST' and path == '/api/local-enc/attach-ps5':  # a file from a PS5 download: set up encrypting
                 return self._send(200, enc_attach_ps5(self._json_body(n)))
             if method == 'POST' and path == '/api/local-enc/export':     # encrypt the edited save again (a job)

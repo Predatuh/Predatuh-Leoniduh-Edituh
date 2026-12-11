@@ -65,6 +65,7 @@
   // a detail the engine wrote out for the player says more than the code's stock line (Predatuh: enc_no_export's reasons)
   const errText = e => (e?.code === 'enc_no_export' && e?.detail && e.detail.length > 30 ? e.detail : null) || (e?.code && ERR[e.code]) || e?.detail || e?.message || String(e);
   function toast(msg, tone = 'cyan', ms = 4500) {
+    for (const o of [...($('#toast')?.children || [])]) if (o.textContent === msg) o.remove();
     const t = document.createElement('div');
     t.className = 't ' + tone; t.textContent = msg; $('#toast').append(t);
     setTimeout(() => t.remove(), ms);
@@ -1611,7 +1612,9 @@
         <p class="sub">This save is open as a file on this PC. To resign it on GarlicSaves or put it back with GarlicTransfer it has to be a PS5 save again: <b>sdimg_SAVEDATA${esc(lf.inner || rawName)}</b>.</p>
         ${ST.encrypted ? encExportCard(busy) : `<div class="row" style="margin-top:10px"><button class="btn go lit" data-act="enc-attach" ${busy ? 'disabled' : ''}>Set up encrypting</button>
             <button class="btn small" data-act="exp-get" data-path="/api/local-export/ps5-folder" data-name="sdimg_SAVEDATA${esc(lf.inner || rawName)} decrypted (edited).zip">⬇ Decrypted PS5 folder (.zip)</button></div>
-          <p class="muted small">Set up encrypting takes the encrypted copy and the sce_sys folder from the PS5 download this save came from. Then <b>Encrypt</b> and download <b>sdimg_SAVEDATA${esc(lf.inner || rawName)}</b>. The decrypted folder is the same save, unencrypted, for tools that encrypt it themselves.</p>`}
+          <p class="muted small">Set up encrypting takes the encrypted copy and the sce_sys folder from the PS5 download this save came from. Then <b>Encrypt</b> and download <b>sdimg_SAVEDATA${esc(lf.inner || rawName)}</b>. The decrypted folder is the same save, unencrypted, for tools that encrypt it themselves.</p>
+          <div class="note cyan" style="margin-top:10px"><b>Decrypted it with GarlicSaves?</b> Then there’s no PS5 download on this computer to take the PS5 parts from. Add them from the .zip GarlicSaves gave you when it decrypted the save (the <b>sdimg_SAVEDATA${esc(lf.inner || rawName)}</b> folder with sce_sys and chives.dat). Then press <b>Decrypted PS5 folder (.zip)</b>, and on GarlicSaves encrypt it and resign it to your account.
+            <div class="row" style="margin-top:8px"><label class="btn small cyan"><input type="file" id="parts-file" accept=".zip" hidden>Add PS5 parts from a decrypted .zip</label></div></div>`}
         <details style="margin-top:12px"><summary class="muted small">Other: the bare save file (${esc(rawName)})</summary>
           <p class="muted small">Just the game’s save data, with no PS5 wrapper. GarlicSaves’ resign can’t read it (“Could not determine save platform”). It’s for tools that take the one file.</p>
           <div class="row"><button class="btn small" data-act="exp-get" data-path="/api/local-file?selectionId=${encodeURIComponent(ST.selectionId || '')}" data-name="${esc(rawName)}">Export ${esc(rawName)}</button></div></details>
@@ -1946,6 +1949,7 @@
     if (MORE().change && MORE().change(t, e)) return;
     if (t.id === 'slotpick') { S.file = t.value; S.sel = null; later(); return; }
     if (t.id === 'file') { openFile(t.files[0]); t.value = ''; return; }
+    if (t.id === 'parts-file') { const f = t.files[0]; t.value = ''; if (f) act(() => api('/api/local-enc/parts?selectionId=' + encodeURIComponent(ST.selectionId || ''), {raw: f}), 'PS5 parts added. Now press “Decrypted PS5 folder (.zip)”.'); return; }
     if (t.dataset.money) { setMoney(t.dataset.money, t.value); later(); }
     else if (t.dataset.ammo) { setAmmo(t.dataset.ammo, t.value); later(); }
     else if (t.dataset.act === 'stacks') { const x = (s.items || []).find(i => `${i.inv}:${i.idx}` === t.dataset.key); setMoney(t.dataset.key, draft(s.file).money[t.dataset.key]?.newValue ?? x.value, t.checked); later(); }
