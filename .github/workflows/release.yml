@@ -1,0 +1,60 @@
+# Builds the Windows installer and publishes it as a GitHub release whenever "version" in ple.json is raised.
+# Push to main with a new version -> release v<version> with PredatuhLeoniduhEdituh-<version>-Setup.exe attached ->
+# every installed copy finds it the next time it starts and updates itself (engine/pleupdate.py).
+# A push that leaves the version alone builds nothing new (the release for that version exists already).
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Get-Content ple.json -Raw | ConvertFrom-Json).version
+          "version=$v" >> $env:GITHUB_OUTPUT
+          gh release view "v$v" *> $null
+          if ($LASTEXITCODE -eq 0) { "exists=true" >> $env:GITHUB_OUTPUT } else { "exists=false" >> $env:GITHUB_OUTPUT }
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Already released
+        if: steps.ver.outputs.exists == 'true'
+        run: echo "v${{ steps.ver.outputs.version }} is already released. Raise "version" in ple.json to publish an update."
+
+      - uses: actions/setup-python@v5
+        if: steps.ver.outputs.exists == 'false'
+        with:
+          python-version: '3.12'
+
+      - name: Install Inno Setup
+        if: steps.ver.outputs.exists == 'false'
+        run: choco install innosetup -y --no-progress
+
+      - name: Build the app and the installer
+        if: steps.ver.outputs.exists == 'false'
+        shell: cmd
+        env:
+          CI: 'true'
+        run: scripts\build_windows.bat
+
+      - name: Publish the release
+        if: steps.ver.outputs.exists == 'false'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $setup = "build_out/installer/PredatuhLeoniduhEdituh-$v-Setup.exe"
+          gh release create "v$v" $setup --title "Predatuh's Leoniduh Edituh $v" --notes "Version $v. Installed copies update themselves the next time they start."
