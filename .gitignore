@@ -24,3 +24,5 @@ build_out/
 # high-quality car files that Import 3D models (engine/mmhq.py) puts on each PC; never part of the repo or a release
 /ui/mm-hq/
 mm-hq*.zip
+# the dev copy marker (scripts/run_dev_copy.bat writes it into the project folder on the owner's PC)
+/dev-copy.json

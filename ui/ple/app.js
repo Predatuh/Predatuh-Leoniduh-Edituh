@@ -204,6 +204,8 @@
       return `${id === 'garage' ? '<div class="nav-title">Cars</div>' : id === 'overview' ? '<div class="nav-title">Your save</div>' : ''}<a class="nav-link ${tone}${ic ? ' carnav' : ''}${on === id ? ' on' : ''}${need && !hasSave() && !CAR_ROUTES.includes(id) ? ' off' : ''}" href="#/${id}">${ic ? `<span class="nic">${navSvg(id, 20)}</span>` : '<span class="dot"></span>'}${label}${count ? `<span class="count">${count}</span>` : ''}</a>`;
     }).join('');
     if ($('#nav').innerHTML !== nav) $('#nav').innerHTML = nav;
+    // DEV COPY (Dec 13): the project folder run next to the copy installed from GitHub; its own sign under BETA
+    if (ST?.devCopy && !$('#dev-sign')) { $('.logo')?.insertAdjacentHTML('beforeend', '<span class="dev-sign" id="dev-sign" title="Your project folder, run from source with its own data folder">DEV COPY</span>'); document.title = '[DEV] ' + document.title.replace(/^\[DEV\] /, ''); }
     // ADMIN (Dec 12): the owner's Admin page (admin key saved on this PC) or a mod's Mod tools (mod key)
     const staff = S.cs?.admin ? 'Admin' : S.cs?.mod ? 'Mod tools' : '';
     let al = $('#admin-link');
@@ -3228,7 +3230,7 @@
       <div class="card tube pink"><h2 class="neon pink soft">Look</h2><p class="sub">The neon stays; pick the colors.</p>
         <div class="themes">${THEMES.map(([k, n, d, c]) => `<button class="theme${themeNow() === k ? ' on' : ''}" data-act="theme" data-t="${k}"><span class="sw">${c.map(x => `<i style="background:${x};color:${x}"></i>`).join('')}</span><b>${esc(n)}</b><span class="muted small">${esc(d)}</span></button>`).join('')}</div></div>
       <div class="card tube yellow"><h2 class="neon yellow soft">Updates</h2>
-        ${desk ? `<p class="sub">On every start the app checks your GitHub repository’s latest release. If it’s newer, it downloads the installer, installs it and starts again by itself.</p>
+        ${ST.devCopy ? `<p class="sub"><b>This is the DEV COPY:</b> it runs your project folder from source, so it never updates itself from GitHub; its changes are the files in that folder. It keeps its own data (admin key, GarlicSaves sign-in, pairing, downloads) in <b>PredatuhLeoniduhEdituh-Dev</b>, apart from the copy installed from GitHub, which works the way everyone else’s does.</p>` : desk ? `<p class="sub">On every start the app checks your GitHub repository’s latest release. If it’s newer, it downloads the installer, installs it and starts again by itself.</p>
           <div class="stack">
             <label class="stack" style="gap:4px"><span class="stat-label">Repository</span><input type="text" id="u-repo" data-keep value="${esc(st.repo || '')}" placeholder="Owner/Name"></label>
             <label class="stack" style="gap:4px"><span class="stat-label">GitHub token ${st.hasToken ? `<span class="badge green">saved: ${esc(st.tokenHint)}</span>` : '<span class="badge red">not set</span>'}</span>

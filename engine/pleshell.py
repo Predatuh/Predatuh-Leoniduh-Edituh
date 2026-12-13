@@ -22,7 +22,10 @@ FROZEN = boot.FROZEN
 UP = False                              # True once the window is up (desktop.py falls back to the built-in code
                                         # only for a failure before then)
 
-INSTANCE_PORT = 47283          # held while the app runs, so a second start shows a message instead of a second copy
+DEV = bool(getattr(boot, 'DEV_COPY', False))     # the dev copy (desktop.py; an installed .exe's desktop.py has none)
+# held while the app runs, so a second start shows a message instead of a second copy; the dev copy has its own, so it
+# runs next to the copy installed from GitHub
+INSTANCE_PORT = 47284 if DEV else 47283
 
 
 def _info():
@@ -220,6 +223,8 @@ def main():
     global UP
     info = _info()
     name = info.get('name') or 'Predatuh Leoniduh Edituh'
+    if DEV:
+        name += ' — DEV COPY'
     guard = _single_instance()
     if guard is None:
         _message(name, '%s is already open.' % name)
@@ -261,7 +266,8 @@ def main():
 
     def started():
         time.sleep(3)                                       # let the page come up first, then check for an update
-        upd.run_auto(can_install=lambda: app.JOB['status'] != 'running', quit_app=lambda: _quit(app))
+        if not DEV:                                         # the dev copy's code is the project folder itself
+            upd.run_auto(can_install=lambda: app.JOB['status'] != 'running', quit_app=lambda: _quit(app))
 
     webview.settings['OPEN_EXTERNAL_LINKS_IN_BROWSER'] = True
     webview.settings['ALLOW_DOWNLOADS'] = True

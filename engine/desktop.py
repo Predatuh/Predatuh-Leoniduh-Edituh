@@ -26,6 +26,9 @@ sys.modules.setdefault('desktop', sys.modules[__name__])     # pleshell imports 
 FROZEN = getattr(sys, 'frozen', False)
 BUNDLE = getattr(sys, '_MEIPASS', None) or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIVE_ERROR = os.environ.pop('PLE_LIVE_ERROR', '')            # set by a fallback start (see _start)
+# the dev copy (Predatuh, Dec 13): this project folder run from source with dev-copy.json in it (scripts\run_dev_copy.bat).
+# Its own data folder and window, so it runs next to a copy installed from GitHub (app.DEV_COPY). Never an installed copy.
+DEV_COPY = not FROZEN and os.path.isfile(os.path.join(BUNDLE, 'dev-copy.json'))
 _RESERVED = ('desktop', '__main__')                          # never taken from the folder
 
 
@@ -36,7 +39,7 @@ def _data_dir():                                             # the same folder a
         base = os.environ.get('LOCALAPPDATA') or os.path.expanduser('~')
     else:
         base = os.environ.get('XDG_DATA_HOME') or os.path.join(os.path.expanduser('~'), '.local', 'share')
-    return os.path.join(base, 'PredatuhLeoniduhEdituh')
+    return os.path.join(base, 'PredatuhLeoniduhEdituh-Dev' if DEV_COPY else 'PredatuhLeoniduhEdituh')
 
 
 CODE_FILE = os.path.join(_data_dir(), 'code.json')
