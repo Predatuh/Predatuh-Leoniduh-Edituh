@@ -41,7 +41,7 @@
     need_power: 'When the PS5 asks, press its power button once (a short press).',
     waiting_console: 'First delete GTA VI’s saved data on the PS5 (it can’t receive a save it already has). Then open Settings → System → System Software → Data Transfer on the PS5 and pick this PC (listed as “Save Garage”).',
     console_connected: 'The PS5 is connected. Keep this app open until it says your save is back.',
-    choose_account: 'Several PS5 accounts have a GTA VI save. Pick the one to download.',
+    choose_account: 'More than one PS5 account has a GTA VI save. Pick the one you play on.',
     pair_key_retry: 'On the PS5, select Save Garage Pairing again. This app keeps listening.',
     key_queue_wait: 'GarlicSaves has a queue right now. This waits its turn (up to 30 minutes); Cancel stops it. Don’t delete anything on the PS5 while it waits.'};
   const MONEY_NAME = x => ({bank: 'Bank account', pending: 'BuckMe pending deposits', savings: 'Family Savings', stash: 'Bed stash', cash: 'Cash, ' + (x.inv === 0 ? 'Lucia' : 'Jason')})[x.kind] || x.kind;
@@ -241,7 +241,10 @@
     const steps = list.map((st, i) => `<span class="step ${j.status === 'done' || i < idx ? 'done' : i === idx && j.status === 'running' ? 'now' : ''}">${esc(STAGE[st] || st)}</span>`).join('');
     const p = j.progress, pct = p && p.total ? Math.round(100 * p.files / p.total) : null;
     const help = j.status === 'running' && STAGE_HELP[j.stage];
-    const accounts = j.stage === 'choose_account' && Array.isArray(j.accounts) ? `<div class="row">${j.accounts.map(a => `<button class="btn primary small" data-act="account" data-id="${esc(a.id)}">${esc(a.name || a.id)} · ${nf.format(a.saves || 0)} saves</button>`).join('')}</div>` : '';
+    // Dec 13 (Tanner: "its saying 0 saves"): the engine never sends a count, so every button said "0 saves" though each
+    // account listed has GTA VI saves. Now: when each account last saved (newest marked), the GTA VI copy when the PS5 has
+    // more than one, and the title goes with the choice (an account with two copies otherwise downloaded nothing)
+    const accounts = j.stage === 'choose_account' && Array.isArray(j.accounts) ? accountPick(j.accounts) : '';
     // which edit the engine refused and why (job.error.part / field), so a refusal names the page to fix (Predatuh)
     const PART_PAGE = {garage: 'Garage / Copy parts / Garage extras', completion: '100% completion', world: 'Lucia & Jason / World / Teleport', items: 'Wardrobe extras', outfitEditor: 'Wardrobe', equip: 'Wardrobe', naked: 'Wardrobe', guns: 'Weapons & gear', stats: 'Stats', raw: 'Save data'};
     const where = j.error?.part ? `<div class="muted small" style="margin-top:6px">Refused in: <b>${esc(j.error.part)}</b>${PART_PAGE[String(j.error.part).split('.')[0]] ? ` (${esc(PART_PAGE[String(j.error.part).split('.')[0]])})` : ''}${j.error.field ? ` · ${esc(j.error.field)}` : ''}</div>` : '';
@@ -260,6 +263,17 @@
     <p class="lead">Open a save first: from a file on this PC, or download your saves from the PS5.</p>
     <div><a class="btn primary lit" href="#/home">Go to Home</a></div></div>`;
   const pageHead = (title, tone, lead) => `<div><h1 class="sign neon ${tone}">${esc(title)}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}</div>`;
+
+  const ACCT_REGION = {americas: 'Americas', europe: 'Europe & Australia', japan: 'Japan', asia: 'Asia', korea: 'Korea'};
+  function accountPick(list) {
+    const several = new Set(list.map(a => a.title)).size > 1;
+    const when = a => Date.parse(a.savedAt || '') || 0, newest = Math.max(0, ...list.map(when));
+    return `<p class="small" style="margin:10px 0 6px">Each account here has GTA VI saves on this PS5. Your edits go back to the one you pick.</p>
+      <div class="row acct-row">${list.map(a => { const t = when(a); return `<button class="btn primary acct-btn" data-act="account" data-id="${esc(a.id)}" data-title="${esc(a.title || '')}">
+        <b>${esc(a.name || a.id)}</b><span class="acct-sub">${t ? `Last saved ${esc(new Date(t).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}))}` : 'GTA VI saves'}${t && t === newest && list.length > 1 ? ' · <span class="acct-new">newest</span>' : ''}</span>
+        ${several ? `<span class="acct-sub">GTA VI ${esc(a.title || '')} · ${esc(ACCT_REGION[a.region] || 'store region not known')}</span>` : ''}</button>`; }).join('')}</div>
+      ${several ? '<p class="muted small">This PS5 has GTA VI from more than one PlayStation Store region; each copy keeps its own saves.</p>' : ''}`;
+  }
 
   // ================================================================ HOME
   function viewHome() {
@@ -3370,7 +3384,7 @@
       case 'pair': await act(() => api('/api/pair', {body: {}})); break;
       case 'unpair': await act(() => api('/api/pair/forget', {body: {}}), 'Pairing forgotten.'); break;
       case 'download': await act(() => api('/api/download', {body: {}})); break;
-      case 'account': await act(() => api('/api/choose-account', {body: {owner: b.dataset.id}})); break;
+      case 'account': await act(() => api('/api/choose-account', {body: {owner: b.dataset.id, ...(b.dataset.title ? {title: b.dataset.title} : {})}})); break;
       case 'cancel': await act(() => api('/api/cancel', {body: {}})); break;
       case 'send-prep': await sendPrep(); break;
       case 'key-check': keyCheck(true); render(true); break;
