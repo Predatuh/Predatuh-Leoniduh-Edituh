@@ -802,3 +802,11 @@ textarea:focus { border-color: var(--cyan-core); box-shadow: 0 0 6px var(--cyan)
 @media (prefers-reduced-motion: reduce) { .flicker-b { animation: none !important; } }
 @media (max-width: 640px) { .beta-sign.big { top: 12px; right: 12px; font-size: 15px; } }
 .logo .beta-sign { position: static; justify-self: end; margin: 7px 12px 0 0; transform: rotate(-5deg); font-size: 11px; }
+
+/* a file waiting to go to the PS5 (Dec 13): its steps on Home */
+.ret-steps { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ret-steps li { display: flex; gap: 12px; align-items: flex-start; opacity: .75; }
+.ret-steps li.ok, .ret-steps li.next { opacity: 1; }
+.ret-dot { flex: 0 0 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; border: 1px solid rgb(255 255 255 / .25); }
+.ret-steps li.ok .ret-dot { background: rgb(46 255 160 / .18); border-color: #2effa0; color: #2effa0; }
+.ret-steps li.next .ret-dot { background: rgb(255 214 64 / .2); border-color: #ffd640; color: #ffd640; box-shadow: 0 0 10px rgb(255 214 64 / .5); }

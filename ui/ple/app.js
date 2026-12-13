@@ -134,7 +134,10 @@
       S.jobSeen = j.id;
       if (j.status === 'done' && j.kind === 'patch' && S.lastJob?.kind === 'patch') { const d = draft(S.lastJob.file); d._saved = S.lastJob.sig; d._savedDraft = S.lastJob.snap; saveDraft(); toast('Edits saved.', 'green'); }
       if (j.status === 'done' && j.kind === 'restore') { DRAFT = {}; saveDraft(); toast('The originals are back.', 'green'); }
-      if (j.status === 'done' && j.kind === 'download') { S.garage = {}; toast('Your saves are downloaded and ready to edit.', 'green'); }
+      if (j.status === 'done' && j.kind === 'download') { S.garage = {};
+        if (S.ret) { S.ret.useOld = false; S.ret.dl = null; loadLists().then(() => { if (S.ret) S.ret.dl = (S.history?.sessions || [])[0] || null; });
+          location.hash = '#/save'; toast('Your saves are downloaded. Now choose the save your file replaces.', 'green', 9000); }
+        else toast('Your saves are downloaded and ready to edit.', 'green'); }
       if (j.status === 'done' && j.kind === 'upload') { S.sendDeleted = false; toast('Your save is back on the PS5.', 'green', 9000); }
       if (j.status === 'done' && j.kind === 'recover' && S.ret) { S.ret = null; S.retTo = null; S.garage = {}; toast('Your file is in that save now. Send it back to the PS5 below.', 'green', 9000); }
       if (j.status === 'error') toast(errText(j.error) , 'red', 9000);
@@ -319,13 +322,13 @@
       <h3 style="margin-top:18px">Edited on this PC</h3>${libList}
       <h3 style="margin-top:18px">Earlier PS5 downloads</h3>${dlList}
     </div>`;
-    if (s && hasSave()) return `<div class="page">${garageHome(s)}
+    if (s && hasSave()) return `<div class="page">${retWait()}${garageHome(s)}
       <h2 class="neon purple soft" style="margin:26px 0 0">Saves</h2>
       <div class="grid two">${ps5}${pc}</div></div>`;
     return `<div class="page">
       <section class="hero tube pink"><span class="beta-sign big flicker-b" title="Beta: still in testing">BETA</span><span class="sign-script neon pink flicker">Predatuh’s</span><span class="sign neon cyan" style="font-size:clamp(22px,3vw,34px)">LEONIDUH EDITUH</span>
         <p class="lead" style="margin-top:10px">Edit your GTA VI story saves: money, ammo, your garage and more. Then send them back to your PS5 from Save & download.</p></section>
-      ${cont}
+      ${retWait()}${cont}
       <div class="grid two">${ps5}${pc}</div>
     </div>`;
   }
@@ -2924,7 +2927,14 @@
     if (ps === 'ready') keyCheck(false);
   }
   // ---- A FILE FROM THIS PC TO THE PS5: it goes into a save of one of the PS5's downloads (the save it replaces keeps its
-  // own mission title on the PS5), then it's sent back like any edit
+  // own mission title on the PS5), then it's sent back like any edit.
+  // Dec 13 (a tester, connected and signed in, got "Your file waits here" every time): after the app restarts no PS5 is
+  // chosen until Find my PS5, even though the pairing and the GarlicSaves sign-in are remembered, so this now looks for
+  // the PS5 used last itself (/api/console/last, as Save Garage's Send to PS5 does, #87). With no download on this PC
+  // (or only an old one), Home shows what's missing with the file waiting, and a download that ends goes on by itself.
+  const RET_HOURS = 6;                                  // the engine's RESTORE_HOURS: older downloads aren't reopened unasked
+  function retAge(id) { const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/.exec(id || ''); return m ? (Date.now() - new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6])) / 36e5 : 1e9; }
+  const retStale = id => !!id && (retAge(id) > RET_HOURS || !!S.history?.sent?.includes(id));
   async function retStart() {
     const lf = slots()[0];
     if (!lf) return;
@@ -2937,23 +2947,74 @@
       if (!r.ok) throw new Error('read');
       data = await r.arrayBuffer();
     } catch { toast('Couldn’t read the edited file. Save your edits and try again.', 'red', 8000); return; }
+    // closing it used to fail silently (a job still running): the file then stayed open and no download could be found
+    try { await api('/api/local-close', {body: {selectionId: ST.selectionId}}); }
+    catch (e) { toast(`Couldn’t get your file ready to send: ${errText(e)}`, 'red', 9000); await poll(); return; }
     S.ret = {name, data, label: slotName(lf)};
-    await api('/api/local-close', {body: {selectionId: ST.selectionId}}).catch(() => {});
-    await poll(); await loadLists();
-    const newest = (S.history?.sessions || [])[0];
-    if (ST.console && newest) { await act(() => api('/api/open-history', {body: {session: newest}}), 'Your newest PS5 download is open. Choose the save your file replaces.'); location.hash = '#/save'; }
-    else { toast('Your file waits here. Find your PS5, sign in, pair and download your saves on Home; then it goes into one of them.', 'cyan', 10000); location.hash = '#/home'; }
+    await poll();
+    if (!ST.console) {                                  // no PS5 chosen since the app started: the one used last
+      S.retLooking = true; location.hash = '#/home'; render(true);
+      await api('/api/console/last', {body: {}}).catch(() => null);
+      S.retLooking = false; await poll();
+    }
+    await loadLists();
+    await retNext();
+  }
+  // where the waiting file goes next: into the newest download from this PS5 if there is one and it's fresh (or the
+  // player chose to use an older one); otherwise Home, where the waiting card says which step is missing
+  async function retNext() {
+    if (!S.ret || jobRunning()) return;
+    const g = ST.garlic || {}, newest = (S.history?.sessions || [])[0];
+    if (!ST.console || !g.signedIn || g.refused || !ST.paired || !newest || (retStale(newest) && !S.ret.useOld)) {
+      location.hash = '#/home'; render(true); return;
+    }
+    const r = await act(() => api('/api/open-history', {body: {session: newest}}));
+    if (r === null) { location.hash = '#/home'; return; }
+    S.ret.dl = newest; location.hash = '#/save';
+    toast(`Your PS5 download from ${fmtDate(newest)} is open. Choose the save your file replaces.`, 'green', 8000);
+  }
+  const retName = R => R.label && R.label !== R.name ? `<b>${esc(R.label)}</b> (${esc(R.name)})` : `<b>${esc(R.name)}</b>`;
+  // Home: the file waiting for the PS5, with each step it needs and the one that's next
+  function retWait() {
+    if (!S.ret) return '';
+    const R = S.ret, g = ST.garlic || {}, c = ST.console, newest = (S.history?.sessions || [])[0];
+    const open = ST.hasSession && !ST.localEdit, busy = jobRunning();
+    const downloading = busy && ST.job?.kind === 'download';
+    const steps = [
+      [!!c, 'Your PS5', c ? `${esc(c.name || 'PS5')} (${esc(c.host)})`
+        : S.retLooking ? '<span class="spin"></span> Looking for the PS5 you used last…'
+        : 'No PS5 is chosen (after the app restarts you choose it again). Turn the PS5 on, or put it in rest mode with “Stay connected to the internet” on, on the same network as this PC. Then press <b>Find my PS5</b> below and <b>Use this PS5</b>.'],
+      [g.signedIn && !g.refused, 'Signed in to GarlicSaves', g.signedIn && !g.refused ? `as <b>${esc(g.username || 'you')}</b>` : 'Press <b>Sign in to GarlicSaves</b> below. GarlicSaves encrypts and signs your file for the PS5.'],
+      [!!ST.paired, 'Paired with this PS5', ST.paired ? 'Done' : 'Press <b>Start pairing</b> below (once per PS5 and system software).'],
+      [!!newest && (!retStale(newest) || R.useOld), 'A download of your saves on this PC',
+        downloading ? '<span class="spin"></span> Downloading your saves now. Your file goes on by itself when it’s done.'
+        : !newest ? 'Press <b>Download my saves</b> below and start the Data Transfer on the PS5 as it shows. The PS5 only takes saves back as a transfer of its own download, so your file goes into one of those saves.'
+        : retStale(newest) && !R.useOld ? `Your newest download is from <b>${esc(fmtDate(newest))}</b>${S.history?.sent?.includes(newest) ? ' and was sent back to the PS5 already' : ''}. Sending puts <b>every</b> GTA VI save on the PS5 back the way it was then, so if you’ve played since, download again first.
+            <div class="row" style="margin-top:8px"><button class="btn small go lit" data-act="download" ${!ST.paired || !g.signedIn || busy ? 'disabled' : ''}>Download my saves again</button><button class="btn small" data-act="ret-use-old">Use the one from ${esc(fmtDate(newest))}</button></div>`
+        : `From ${esc(fmtDate(newest))}`]];
+    const next = steps.findIndex(x => !x[0]);
+    return `<div class="card tube yellow"><div class="row"><h2 class="neon yellow soft" style="margin:0">Your file is waiting to go to your PS5</h2><span class="grow"></span><button class="btn small" data-act="ret-cancel">Cancel</button></div>
+      <p class="sub">${retName(R)}. It goes into one of the saves of a PS5 download and takes its place, then GarlicSaves encrypts and signs it and the PS5 takes it back over its own Data Transfer.</p>
+      <ol class="ret-steps">${steps.map(([ok, t, d], i) => `<li class="${ok ? 'ok' : i === next ? 'next' : ''}"><span class="ret-dot">${ok ? '✓' : i + 1}</span><div><b>${t}</b><div class="small ${ok ? 'muted' : ''}">${d}</div></div></li>`).join('')}</ol>
+      ${next < 0 ? (open ? `<div class="row" style="margin-top:10px"><a class="btn go lit" href="#/save">Choose the save it replaces →</a></div>`
+        : `<div class="row" style="margin-top:10px"><button class="btn go lit" data-act="ret-next" ${busy ? 'disabled' : ''}>Open the download and go on →</button></div>`) : ''}</div>`;
   }
   function retCard(busy) {
     if (!S.ret || ST.localEdit || !ST.hasSession) return '';
-    const R = S.ret, list = slots().filter(s => !s.decrypt || s.decrypt === 'done');
+    const R = S.ret, list = slots();
     const pick = S.retTo && list.some(s => s.file === S.retTo) ? S.retTo : (list.find(s => s.inner === R.name)?.file || '');
     const target = list.find(s => s.file === pick), cross = target && (R.name === 'memory.dat') !== (target.inner === 'memory.dat');
+    // a download decrypts one save at once and the rest when they're opened: the save it replaces must be decrypted
+    const waiting = waitingDecrypt(target);
+    if (waiting && target.decrypt !== 'failed') decryptAsk(target);
+    const dl = R.dl && retStale(R.dl) ? `<div class="note yellow">This download is from ${esc(fmtDate(R.dl))}. Every other GTA VI save goes back to the PS5 the way it was then.</div>` : '';
     return `<div class="card tube cyan"><h2 class="neon cyan soft">Your file from this PC goes to the PS5</h2>
-      <p class="sub">Your edited <b>${esc(R.label || R.name)}</b> (${esc(R.name)}) waits to go into a save of this PS5 download. Choose the save it replaces: your file takes its place and keeps that save’s mission title on the PS5. The other saves go back as they are.</p>
-      <div class="stack" style="gap:6px;margin-top:8px">${list.map(s => `<label class="check"><input type="radio" name="ret-to" data-act="ret-to" value="${esc(s.file)}" ${s.file === pick ? 'checked' : ''}> ${esc(slotName(s))} <span class="muted small">(${esc(s.inner || s.file)})</span></label>`).join('')}</div>
+      <p class="sub">Your edited ${retName(R)} goes into a save of this PS5 download. Choose the save it replaces: your file takes its place and keeps that save’s mission title on the PS5. The other saves go back as they are.</p>${dl}
+      <div class="stack" style="gap:6px;margin-top:8px">${list.map(s => `<label class="check"><input type="radio" name="ret-to" data-act="ret-to" value="${esc(s.file)}" ${s.file === pick ? 'checked' : ''}> ${esc(slotName(s))} <span class="muted small">(${esc(s.inner || s.file)})${waitingDecrypt(s) ? ' · not decrypted yet' : ''}</span></label>`).join('')}</div>
       ${cross ? '<div class="note yellow">This moves progress between the Autosave and a manual save. Continue in the game loads the Autosave.</div>' : ''}
-      <div class="row" style="margin-top:10px"><button class="btn primary lit" data-act="ret-attach" data-file="${esc(pick)}" ${!target || busy ? 'disabled' : ''}>Put my file in this save</button><button class="btn small" data-act="ret-cancel">Cancel</button></div></div>`;
+      ${waiting ? (target.decrypt === 'failed' ? `<div class="note red">That save didn’t decrypt${target.decryptError ? `: ${esc(errText(target.decryptError))}` : ''}. <button class="btn small" data-act="decrypt-slot" data-file="${esc(target.file)}">Try again</button></div>`
+        : `<p class="muted small" style="margin-top:8px"><span class="spin"></span> GarlicSaves is decrypting that save first (it has to be, to swap your file in). This takes a moment.</p>`) : ''}
+      <div class="row" style="margin-top:10px"><button class="btn primary lit" data-act="ret-attach" data-file="${esc(pick)}" ${!target || waiting || busy ? 'disabled' : ''}>Put my file in this save</button><button class="btn small" data-act="ret-cancel">Cancel</button></div></div>`;
   }
   async function retAttach(file) {
     const R = S.ret, s = slots().find(x => x.file === file);
@@ -3315,7 +3376,9 @@
         await act(() => api('/api/upload', {body})); break; }
       case 'ret-start': await retStart(); break;
       case 'ret-attach': await retAttach(b.dataset.file); break;
-      case 'ret-cancel': S.ret = null; S.retTo = null; render(true); break;
+      case 'ret-cancel': S.ret = null; S.retTo = null; render(true); toast('Not sending it. Your file is still under Edited on this PC on Home.', 'cyan', 7000); break;
+      case 'ret-use-old': if (S.ret) { S.ret.useOld = true; await retNext(); } break;
+      case 'ret-next': await retNext(); break;
       case 'decrypt-slot': { const x = slots().find(y => y.file === b.dataset.file); if (x) decryptAsk(x, true); render(true); break; }
       case 'open': try { if (DESK()) { await DESK().open_url(b.dataset.url); break; } } catch { /* fall through */ } window.open(b.dataset.url, '_blank', 'noopener'); break;
       case 'copy': try { await navigator.clipboard.writeText(b.dataset.text); toast('Copied.', 'green', 2000); }
