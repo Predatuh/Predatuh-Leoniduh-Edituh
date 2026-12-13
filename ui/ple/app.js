@@ -89,7 +89,7 @@
     const d = DRAFT[file] ||= {};
     d.money ||= {}; d.ammo ||= {}; d.items ||= {}; d.outfitEditor ||= {}; d.removeClothing ||= {}; d.naked ||= []; d.x ||= {};
     d.garage ||= {}; const g = d.garage;
-    g.add ||= []; g.plates ||= {}; g.upgrades ||= {}; g.mods ||= {}; g.untrack ||= {}; g.parts ||= {}; g.own ||= {}; g.swap ||= {}; g.reset ||= {}; g.shared ||= []; g.names ||= {};
+    g.add ||= []; g.plates ||= {}; g.upgrades ||= {}; g.mods ||= {}; g.untrack ||= {}; g.parts ||= {}; g.own ||= {}; g.swap ||= {}; g.reset ||= {}; g.shared ||= []; g.names ||= {}; g.force ||= {};
     return d;
   }
   // Every save rebuilds the save from the download with the WHOLE list of edits (engine: patch applies to the original),
@@ -248,7 +248,7 @@
     // which edit the engine refused and why (job.error.part / field), so a refusal names the page to fix (Predatuh)
     const PART_PAGE = {garage: 'Garage / Copy parts / Garage extras', completion: '100% completion', world: 'Lucia & Jason / World / Teleport', items: 'Wardrobe extras', outfitEditor: 'Wardrobe', equip: 'Wardrobe', naked: 'Wardrobe', guns: 'Weapons & gear', stats: 'Stats', raw: 'Save data'};
     const where = j.error?.part ? `<div class="muted small" style="margin-top:6px">Refused in: <b>${esc(j.error.part)}</b>${PART_PAGE[String(j.error.part).split('.')[0]] ? ` (${esc(PART_PAGE[String(j.error.part).split('.')[0]])})` : ''}${j.error.field ? ` · ${esc(j.error.field)}` : ''}</div>` : '';
-    const err = j.status === 'error' ? `<div class="note red"><b>That didn’t work.</b> ${esc(errText(j.error))}${j.error?.code ? ` <span class="muted small">(${esc(j.error.code)})</span>` : ''}${where}</div>` : '';
+    const err = j.status === 'error' ? `<div class="note red"><b>That didn’t work.</b> ${esc(errText(j.error))}${j.error?.code ? ` <span class="muted small">(${esc(j.error.code)})</span>` : ''}${where}</div>${modErrHtml(j.error)}` : '';
     const wait = j.wait ? `<span class="muted small">Trying again in ${nf.format(j.wait)} s</span>` : '';
     return `<div class="job card tube ${j.status === 'error' ? 'red' : j.status === 'done' ? 'green' : 'pink'}">
       <div class="row"><h3 style="margin:0">${j.status === 'running' ? '<span class="spin"></span> ' : ''}${esc(STAGE[j.stage] || (j.status === 'done' ? 'Done' : 'Working'))}</h3>${wait}
@@ -2725,7 +2725,7 @@
       for (const x of Gs?.mods?.models?.[v?.model] || []) { if (x.stock?.length) set[x.slot] = x.stock[0]; else if (x.nullable) set[x.slot] = null; }
       modsBy[k] = {...set, ...(g.mods[k] || {})};
     }
-    const mods = Object.entries(modsBy).filter(notOwned).filter(([, m]) => Object.keys(m).length).map(([key, set]) => ({key, set}));
+    const mods = Object.entries(modsBy).filter(notOwned).filter(([, m]) => Object.keys(m).length).map(([key, set]) => ({key, set, ...(g.force[key] ? {force: true} : {})}));
     if (mods.length) { garage.mods = mods; garage.experimental = true; }
     const names = Object.entries(g.names || {}).filter(notOwned).map(([key, name]) => ({key, name}));
     if (names.length) { garage.names = names; garage.experimental = true; }
@@ -2774,6 +2774,91 @@
     if (body.garage?.shared?.length) for (const [i, x] of body.garage.shared.entries()) { const src = g.shared[i]; if (!x.replace && !x.spot && src && plan.get(src.uid)) x.spot = plan.get(src.uid); }
     return body;
   }
+  // ---- PICKS NOT ON THE CAR'S LIST (Predatuh, Dec 13): a tester's save failed with "A mod picked isn't one of the
+  // game's parts for this car" and nothing said which. Save & download now checks each Mod shop pick against the car's
+  // own parts list before saving (the list the engine checks: G.mods.models), names the car, slot and part, and offers
+  // Take it out, or Write it anyway (experimental: the engine's FORCE override, never for trackers). A refusal the engine
+  // still makes comes back with error.mod (garage._mod_tag) and gets the same buttons on the job card.
+  const HEX8 = /^(0x)?[0-9a-f]{8}$/i;
+  const lowHex = w => String(w).toLowerCase().replace(/^0x/, '');
+  function badPicks(file) {
+    const g = draft(file).garage, G = S.garage[file], out = [];
+    if (!G) return out;
+    const name = key => { const v = carOf(file, key); return v ? (v.virtual ? `New ${v.appName || v.label}` : v.appName || v.label) : 'Car ' + key; };
+    for (const [key, m] of Object.entries(g.mods)) {
+      const v = carOf(file, key), list = v && G.mods?.models?.[v.model];
+      if (!list) continue;
+      for (const [slot, part] of Object.entries(m)) {
+        const x = list.find(y => y.slot === slot);
+        const why = !x ? 'slot' : part == null ? (x.nullable ? null : 'stock') : !HEX8.test(String(part)) ? 'code' : x.options.includes(lowHex(part)) ? null : 'part';
+        if (why) out.push({key, car: name(key), slot, label: x?.label || slot, part, partName: part ? shopName(lowHex(part)) : null, why,
+          canForce: why !== 'code' && !key.startsWith('new:'), forced: !!g.force[key] && why !== 'code'});
+      }
+    }
+    const codeBad = (key, label, ws) => { const w = ws.find(z => z != null && !HEX8.test(String(z))); if (w !== undefined) out.push({key, car: name(key), slot: null, label, part: w, why: 'code', canForce: false}); };
+    for (const [key, sw] of Object.entries(g.swap)) for (const x of Object.values(sw))
+      codeBad(key, x.label || x.slot || 'part', [x.part, ...(x.add || []), ...(x.remove || []), ...(x.rows || []).map(r => r.item)]);
+    for (const [key, x] of Object.entries(g.parts)) codeBad(key, 'copied parts', [...(x.add || [])]);
+    return out;
+  }
+  const BAD_WHY = {part: 'isn’t one of the game’s parts for this car', slot: 'is for a slot this car doesn’t have', stock: 'leaves empty a slot that always holds a part on this car', code: 'isn’t a part code the save can take'};
+  // the draft key the engine's record id (hex) names, or the pending car of an add (its index in the edit's add list)
+  function pickKey(file, m) {
+    const g = draft(file).garage;
+    if (m.where === 'add') { const a = g.add[m.add]; return a ? 'new:' + a.uid : null; }
+    if (!m.key) return null;
+    const all = new Set([...Object.keys(g.mods), ...Object.keys(g.swap), ...Object.keys(g.parts), ...Object.keys(g.upgrades)]);
+    return [...all].find(k => k.toLowerCase() === lowHex(m.key)) || m.key;
+  }
+  // take one pick out of the edit list: the slot's Mod shop pick, else every edit of that car that puts in that part
+  function takeOutPick(file, key, slot, part) {
+    const g = draft(file).garage, p = part == null ? null : lowHex(part); let n = 0;
+    const m = g.mods[key];
+    if (m && slot != null && slot in m) { delete m[slot]; n++; }
+    else if (m && p) for (const [k, w] of Object.entries(m)) if (w != null && lowHex(w) === p) { delete m[k]; n++; }
+    if (m && !Object.keys(m).length) { delete g.mods[key]; delete g.force[key]; }
+    const sw = g.swap[key];
+    if (sw && p) for (const [id, x] of Object.entries(sw)) {
+      const ws = [x.part, ...(x.add || []), ...(x.remove || []), ...(x.rows || []).map(r => r.item)].filter(w => w != null).map(lowHex);
+      if (ws.includes(p)) { delete sw[id]; n++; }
+    }
+    if (sw && !Object.keys(sw).length) delete g.swap[key];
+    const pa = g.parts[key];
+    if (pa && p && (pa.add || []).some(w => lowHex(w) === p)) { pa.add = pa.add.filter(w => lowHex(w) !== p); n++; if (!pa.add.length) delete g.parts[key]; }
+    if (p && g.upgrades[key]) { const before = g.upgrades[key].length;
+      g.upgrades[key] = g.upgrades[key].filter(id => { const U = UPGRADE_ROWS()[id]; return !U || (lowHex(U.item) !== p && lowHex(U.word) !== p); });
+      n += before - g.upgrades[key].length; if (!g.upgrades[key].length) delete g.upgrades[key]; }
+    saveDraft(); M3SIG = ''; return n;
+  }
+  async function forceAsk(file, key, car) {
+    const c = await ask('Write it anyway?', `<p>The save will put in parts that aren’t on <b>${esc(car)}</b>’s own parts list. The game may not show them, may drop them when it loads the save, or the car may look broken.</p>
+      <p class="note red" style="margin:10px 0"><b>Experimental.</b> Keep a backup of this save before you try it. Trackers are never written, even this way.</p>`, [['yes', 'Write it anyway']]);
+    if (c !== 'yes') return false;
+    draft(file).garage.force[key] = true; saveDraft(); return true;
+  }
+  function badPicksCard(file) {
+    const L = badPicks(file);
+    if (!L.length) return '';
+    const open = L.filter(b => !b.forced), row = b => `<li style="display:block"><div><b>${esc(b.car)}</b> · ${esc(b.label)}: <b>${esc(b.part == null ? 'stock (nothing)' : b.partName || String(b.part))}</b>${b.part != null && b.partName ? ` <code class="small">${esc(String(b.part))}</code>` : ''}${b.forced ? ' <span class="badge red">written anyway (experimental)</span>' : ''}</div>
+        <div class="muted small" style="margin-top:2px">This part ${esc(BAD_WHY[b.why] || '')}.</div>
+        <span class="row" style="gap:6px;margin-top:8px"><button class="btn small" data-act="bad-out" data-file="${esc(file)}" data-key="${esc(b.key)}" data-slot="${esc(b.slot ?? '')}" data-part="${esc(b.part == null ? '' : String(b.part))}">Take it out</button>${
+          b.forced ? `<button class="btn small" data-act="bad-unforce" data-file="${esc(file)}" data-key="${esc(b.key)}">Don’t force it</button>`
+          : b.canForce ? `<button class="btn small danger" data-act="bad-force" data-file="${esc(file)}" data-key="${esc(b.key)}" data-car="${esc(b.car)}">Write it anyway (experimental)</button>` : ''}</span></li>`;
+    return `<div class="card tube ${open.length ? 'red' : 'yellow'}" style="margin-top:12px"><h3 style="margin:0">${open.length ? `${open.length === 1 ? 'A pick' : `${open.length} picks`} the save will refuse` : 'Parts written anyway'}</h3>
+      <p class="muted small" style="margin:6px 0 0">${open.length ? 'These aren’t on the car’s own parts list, so saving stops and nothing is written. Take each one out, or write it anyway at your own risk.' : 'These go in even though they aren’t on the car’s own parts list (experimental).'}</p>
+      <ul class="list" style="margin-top:8px">${L.map(row).join('')}</ul></div>`;
+  }
+  // the job card's buttons for a mod refusal the engine made (error.mod)
+  function modErrHtml(e) {
+    const m = e?.mod; if (!m) return '';
+    const file = S.lastJob?.file || slots()[0]?.file, key = file ? pickKey(file, m) : null, v = file && key ? carOf(file, key) : null;
+    const car = v ? (v.virtual ? `New ${v.appName || v.label}` : v.appName || v.label) : m.modelName || (m.key ? 'Car ' + m.key : 'A car');
+    const part = m.stock ? 'stock (nothing)' : m.partName ? `${m.partName} (${m.part})` : m.part || '?';
+    const canForce = key && !key.startsWith('new:') && m.where === 'mods' && ['save_mod_unknown_part', 'save_mod_wrong_slot', 'save_mod_no_stock', 'save_mod_unknown_slot'].includes(e.code);
+    return `<div class="note red" style="margin-top:8px">Car: <b>${esc(car)}</b>${m.slotLabel || m.slot ? ` · Slot: <b>${esc(m.slotLabel || m.slot)}</b>` : ''} · Part: <b>${esc(part)}</b>${m.twice ? ' · picked twice for one slot' : ''}
+      ${file && key ? `<div class="row" style="margin-top:8px"><button class="btn small" data-act="bad-out" data-file="${esc(file)}" data-key="${esc(key)}" data-slot="${esc(m.where === 'mods' || m.where === 'add' ? m.slot || '' : '')}" data-part="${esc(m.stock ? '' : m.part || '')}" data-again="1">Take it out and save again</button>${
+        canForce ? `<button class="btn small danger" data-act="bad-force" data-file="${esc(file)}" data-key="${esc(key)}" data-car="${esc(car)}" data-again="1">Write it anyway (experimental)</button>` : ''}</div>` : ''}</div>`;
+  }
   function draftLines(file) {
     const s = slots().find(x => x.file === file), d = draft(file), g = d.garage, G = S.garage[file], out = [];
     for (const m of Object.values(d.money)) { const x = (s.items || []).find(i => i.inv === m.inv && i.idx === m.idx); out.push(`${x ? MONEY_NAME(x) : 'Money'}: ${money(m.value)} → ${money(m.newValue)}`); }
@@ -2794,6 +2879,7 @@
     for (const p of Object.values(g.plates)) out.push(`${carName(p.key)}: plate → ${p.to}`);
     for (const [k, a] of Object.entries(g.upgrades)) if (a.length) out.push(`${carName(k)}: add ${a.join(', ')}`);
     for (const [k, m] of Object.entries(g.mods)) if (Object.keys(m).length) out.push(`${carName(k)}: ${Object.keys(m).length} part${Object.keys(m).length === 1 ? '' : 's'} changed (experimental)`);
+    for (const k of Object.keys(g.force || {})) if (g.mods[k]) out.push(`${carName(k)}: parts not on its list written anyway (experimental)`);
     for (const k of Object.keys(g.untrack)) out.push(`${carName(k)}: tracker out`);
     for (const [k, x] of Object.entries(g.parts)) if (x.add?.length) out.push(`${carName(k)}: ${x.add.length} part${x.add.length === 1 ? '' : 's'} copied from ${donorLabel(x.donor)} (experimental)`);
     if (MORE().lines) out.push(...MORE().lines(d.x || {}, file));
@@ -2805,6 +2891,7 @@
       const lines = draftLines(s.file), dirty = isDirty(s.file);
       return `<div class="card tube ${dirty ? 'yellow' : lines.length ? 'green' : 'purple dim'}"><div class="row"><h3 style="margin:0">${esc(slotName(s))}</h3>${dirty ? '<span class="badge yellow">unsaved changes</span>' : lines.length ? '<span class="badge green">saved</span>' : ''}</div>
         ${lines.length ? `<p class="muted small" style="margin:8px 0 0">Your edits to this save. Saving writes all of them into the save as downloaded, so the list stays here: change it and save again any time.</p><ul class="list" style="margin-top:10px">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : '<p class="muted" style="margin:8px 0 0">No edits.</p>'}
+        ${dirty ? badPicksCard(s.file) : ''}
         ${dirty ? `<div class="row" style="margin-top:12px">${lines.length ? `<button class="btn primary lit" data-act="patch" data-file="${esc(s.file)}" ${busy ? 'disabled' : ''}>Save these edits</button>` : `<button class="btn primary lit" data-act="restore" ${busy ? 'disabled' : ''}>Put the original back</button>`}<button class="btn small danger" data-act="draft-drop" data-file="${esc(s.file)}">Throw the changes away</button></div>` : ''}
         ${!ST.localEdit ? `<div class="row" style="margin-top:12px">${s.exportReady ? `<button class="btn go lit" data-act="exp-open" data-file="${esc(s.file)}">⬇ Download this save (encrypted)</button>` : ''}<button class="btn small" data-act="exp-open" data-file="${esc(s.file)}">${s.exportReady ? 'More download options' : 'Download options'}</button></div>` : ''}
         ${s.modified && !dirty ? `<div class="note cyan" style="margin-top:12px"><b>Edit what you just added?</b> Cars you added (and anything else just saved) can only be edited once they’re in the save that’s open. <b>Keep editing</b> opens this saved result as the save to edit, here on this PC, with no trip through the PS5. Your edit list starts empty because everything in it is already in the save.
@@ -3634,6 +3721,15 @@
         if (v && x && tn && MX_TIRE_SLOTS.includes(x.slot) && part !== tn.keep) { tireAsk({kind: 'shop', file: s.file, key: v.key, slot: x.slot, part}, tn.name, 'Tuning', shopName(part) || tireName(part, v.model)); break; }
         if (v && x) { shopUse(s.file, v, x, part); M3SIG = ''; render(true); } break; }
       case 'mx-more': S.mx.n += 60; render(); break;
+      case 'bad-out': { const f = b.dataset.file, n = takeOutPick(f, b.dataset.key, b.dataset.slot || null, b.dataset.part || null);
+        if (!n) { toast('That pick isn’t in your edit list any more. Open the car in the Mod shop and use Undo this car’s changes.', 'yellow', 9000); render(true); break; }
+        toast('Taken out of your edits.', 'green'); render(true);
+        if (b.dataset.again && !jobRunning()) { S.lastJob = {kind: 'patch', file: f, sig: sigOf(f), snap: plainDraft(f)}; await act(() => api('/api/patch', {body: patchBody(f)})); }
+        break; }
+      case 'bad-force': { const f = b.dataset.file; if (!await forceAsk(f, b.dataset.key, b.dataset.car || 'this car')) break; render(true);
+        if (b.dataset.again && !jobRunning()) { S.lastJob = {kind: 'patch', file: f, sig: sigOf(f), snap: plainDraft(f)}; await act(() => api('/api/patch', {body: patchBody(f)})); }
+        break; }
+      case 'bad-unforce': { delete draft(b.dataset.file).garage.force[b.dataset.key]; saveDraft(); render(true); break; }
       case 'mx-prev': S.mx.prev = b.dataset.part; render(); break;
       case 'mx-unprev': S.mx.prev = null; render(); break;
       case 'mx-use': case 'mx-none': { const v = carOf(s.file, S.mx.key);
@@ -3661,7 +3757,7 @@
         if (a === 'mx-rm') { (g.swap[k] ||= {})['rm:' + w] = {part: null, add: [], remove: [w], slot: 'remove', label: b.dataset.label || 'Part', name: b.dataset.name || w}; toast('It comes off when you save. Save it on Save & download.', 'green'); }
         else { if (g.swap[k]) { delete g.swap[k]['rm:' + w]; if (!Object.keys(g.swap[k]).length) delete g.swap[k]; } }
         saveDraft(); M3SIG = ''; render(); break; }
-      case 'mx-undo-car': { const g = draft(s.file).garage; delete g.swap[S.mx.key]; delete g.mods[S.mx.key]; delete g.reset[S.mx.key]; saveDraft(); M3SIG = ''; render(); break; }
+      case 'mx-undo-car': { const g = draft(s.file).garage; delete g.swap[S.mx.key]; delete g.mods[S.mx.key]; delete g.force[S.mx.key]; delete g.reset[S.mx.key]; saveDraft(); M3SIG = ''; render(); break; }
       case 'car-reset': { const k = b.dataset.key, v = (S.garage[s.file]?.vehicles || []).find(c => c.key === k);
         if (!await ask('Reset to stock?', `<p>Every part of your ${esc(v?.label || 'car')} goes back to a stock one when you save: lifts, copied parts, swapped rims and bumpers, mod-shop parts and upgrades all come off. The plate stays. You can still change parts after this; they go on top.</p><p class="muted small">Experimental: not tested on a PS5 yet.</p>`, [['yes', 'Reset it']])) break;
         const g = draft(s.file).garage; delete g.parts[k]; delete g.swap[k]; delete g.mods[k]; delete g.upgrades[k]; g.reset[k] = true; saveDraft(); M3SIG = ''; render(true);
@@ -3685,7 +3781,9 @@
       case 'cp-half': { const src = sourceById(S.cp.from), cur = cpSelected(), ord = src.parts.filter(w => cur.includes(w)), h = Math.ceil(ord.length / 2);
         cpSet(b.dataset.h === '0' ? ord.slice(0, h) : ord.slice(h)); render(true); break; }
       case 'force-quit': if (DESK()) DESK().quit(); break;
-      case 'patch': { const bad = wheelProblems(b.dataset.file); if (bad.length) { toast(`Not saved: these cars would be left without a wheel part. Pick a rim or tyre for them first. ${bad.join(' · ')}`, 'red'); break; } }
+      case 'patch': { const bad = wheelProblems(b.dataset.file); if (bad.length) { toast(`Not saved: these cars would be left without a wheel part. Pick a rim or tire for them first. ${bad.join(' · ')}`, 'red'); break; }
+        const bp = badPicks(b.dataset.file).filter(x => !x.forced);
+        if (bp.length) { if (location.hash !== '#/save') location.hash = '#/save'; render(true); toast(`Not saved: ${bp.length === 1 ? 'a pick isn’t' : `${bp.length} picks aren’t`} on the car’s parts list (${bp.map(x => `${x.car}, ${x.label}`).join(' · ')}). Take it out or write it anyway on Save & download.`, 'red', 12000); break; } }
         S.lastJob = {kind: 'patch', file: b.dataset.file, sig: sigOf(b.dataset.file), snap: plainDraft(b.dataset.file)}; await act(() => api('/api/patch', {body: patchBody(b.dataset.file)})); break;
       case 'draft-drop': if (await ask('Throw the unsaved changes away?', '<p class="muted">The list goes back to what you saved last. Nothing in the save changes.</p>', [['yes', 'Throw away']])) { const d = DRAFT[b.dataset.file]; if (d?._savedDraft) DRAFT[b.dataset.file] = Object.assign(JSON.parse(JSON.stringify(d._savedDraft)), {_saved: d._saved, _savedDraft: d._savedDraft}); else clearDraft(b.dataset.file); saveDraft(); render(true); } break;
       case 'restore': if (await ask('Undo all saved edits?', '<p class="muted">The saves go back to how they were downloaded.</p>', [['yes', 'Undo all']])) { const r = await act(() => api('/api/restore', {body: {selectionId: ST.selectionId}})); if (r && !r.job) { DRAFT = {}; saveDraft(); toast('The original is back.', 'green'); render(true); } } break;

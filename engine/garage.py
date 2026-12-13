@@ -2376,6 +2376,45 @@ MODS_NEW_NOTE = ('These slots are new in this version: experimental and not test
                  'the game writes a shop purchase.')
 
 
+# WHICH PICK WAS REFUSED (Predatuh, Dec 13): a tester's save failed with "A mod picked isn't one of the game's parts for
+# this car" and nothing said which car or part, so there was nothing to undo. Every mod refusal now carries e.mod:
+# {key (record id hex), model (hex), modelName, slot, slotLabel, part (hex or the bad text), partName, where (mods |
+# parts | mmSwaps | add)} and a detail line saying the same, which the job's error passes to the page (error.mod).
+def _mod_tag(e, **kw):
+    """e (a FeatureError) with these fields added to e.mod where it has none yet, and its detail line rewritten. Returns e."""
+    m = dict(getattr(e, 'mod', None) or {})
+    for k, x in kw.items():
+        if x is not None and m.get(k) is None:
+            m[k] = x
+    if isinstance(m.get('model'), int):
+        m['modelName'] = m.get('modelName') or MODELS.get(m['model'], {}).get('name')
+        m['model'] = fl.hexid(m['model'])
+    if isinstance(m.get('key'), int):
+        m['key'] = fl.hexid(m['key'])
+    if isinstance(m.get('part'), int):
+        m['partName'] = m.get('partName') or gmods.NAME.get(m['part'])
+        m['part'] = fl.hexid(m['part'])
+    elif m.get('part') is not None and not isinstance(m['part'], str):
+        m['part'] = repr(m['part'])[:40]
+    if isinstance(m.get('slot'), str):
+        m['slotLabel'] = m.get('slotLabel') or gmods.LABELS.get(m['slot'])
+        m['slot'] = m['slot'][:40]
+    e.mod = m
+    bits = [('car %s' % m['key']) if m.get('key') else None,
+            ('model %s' % (m.get('modelName') or m['model'])) if m.get('model') else None,
+            ('slot %s' % (m.get('slotLabel') or m['slot'])) if m.get('slot') else None,
+            ('part %s%s' % (m['part'], ' (%s)' % m['partName'] if m.get('partName') else '')) if m.get('part') is not None else
+            ('part: stock (nothing)' if m.get('stock') else None),
+            ('picked twice for one slot' if m.get('twice') else None),
+            ('in %s' % m['where']) if m.get('where') else None]
+    e.detail = ', '.join(b for b in bits if b)
+    return e
+
+
+def _mod_refused(code, **kw):
+    return _mod_tag(fl.FeatureError(code), **kw)
+
+
 def _mod_set(raw):
     """[(slot suffix, part word or None)] of a "set" (MODS): {slot: part} or [[slot, part], ...]; a slot by its suffix
     ("bumper_f") or its hash ("e7a4b1f5"), a part as 8 hex digits (or an int), None (null) for the model's stock.
@@ -2393,16 +2432,19 @@ def _mod_set(raw):
     out, seen = [], set()
     for slot, part in pairs:
         if not isinstance(slot, str):
-            raise fl.FeatureError('mod_unknown_slot')
+            raise _mod_refused('mod_unknown_slot', slot=repr(slot)[:40])
         low = slot.lower()
         low = low[2:] if low.startswith('0x') else low
         name = low if low in gmods.LABELS else by_hash.get(low)
         if name is None:
-            raise fl.FeatureError('mod_unknown_slot')
+            raise _mod_refused('mod_unknown_slot', slot=slot, part=part)
         if name in seen:
-            raise fl.FeatureError('mod_slot_twice')
+            raise _mod_refused('mod_slot_twice', slot=name)
         seen.add(name)
-        out.append((name, None if part is None else _hexid(part, 'mod_unknown_part')))
+        try:
+            out.append((name, None if part is None else _hexid(part, 'mod_unknown_part')))
+        except fl.FeatureError as e:
+            raise _mod_tag(e, slot=name, part=part)
     return out
 
 
@@ -2426,29 +2468,29 @@ def _check_mods(mh, pairs, force=False):
     for slot, part in pairs:
         if slot not in sl:
             if not force:
-                raise fl.FeatureError('mod_wrong_slot')
+                raise _mod_refused('mod_wrong_slot', model=mh, slot=slot, part=part, stock=part is None)
             if part is None:
                 out[slot] = (None, 0)                     # the stock on a slot the model lacks: nothing to write (no-op)
                 continue
             if part in TRACKER_WORDS or part in TRACKER_ITEMS or part in OMITTED_PARTS \
                     or gmods.ITEM.get(part, 0) in TRACKER_ITEMS:
-                raise fl.FeatureError('mod_tracker')      # never, not even forced
+                raise _mod_refused('mod_tracker', model=mh, slot=slot, part=part)      # never, not even forced
             out[slot] = (part, gmods.ITEM.get(part, 0))
             continue
         if part is None:
             if not sl[slot]['nullable'] and not force:
-                raise fl.FeatureError('mod_no_stock')
+                raise _mod_refused('mod_no_stock', model=mh, slot=slot, stock=True)
             out[slot] = (None, 0)
             continue
         if part in TRACKER_WORDS or part in TRACKER_ITEMS or part in OMITTED_PARTS:
-            raise fl.FeatureError('mod_tracker')
+            raise _mod_refused('mod_tracker', model=mh, slot=slot, part=part)
         if part not in sl[slot]['options']:
             if not force:
                 if any(part in d['options'] for d in sl.values()) or gmods.LOOSE_SLOT.get(part, slot) != slot:
-                    raise fl.FeatureError('mod_wrong_slot')
-                raise fl.FeatureError('mod_unknown_part')
+                    raise _mod_refused('mod_wrong_slot', model=mh, slot=slot, part=part)
+                raise _mod_refused('mod_unknown_part', model=mh, slot=slot, part=part)
             if gmods.ITEM.get(part, 0) in TRACKER_ITEMS:
-                raise fl.FeatureError('mod_tracker')      # never, not even forced
+                raise _mod_refused('mod_tracker', model=mh, slot=slot, part=part)      # never, not even forced
             out[slot] = (part, gmods.ITEM.get(part, 0))
             continue
         item = gmods.ITEM.get(part, 0)
@@ -2557,6 +2599,14 @@ SWAP_ROW_SLOTS = ('engine', 'brakediscs', 'induction', 'transmission', 'boost') 
 # picks gets the same item row an upgrade of a parked car gets (an add can't carry 'upgrades' itself)
 
 
+def _hexpart(w, slot=None):
+    """A part word as an int; mod_unknown_part naming it (and its slot) when it isn't 8 hex digits or a 32-bit int."""
+    try:
+        return _hexid(w, 'mod_unknown_part')
+    except fl.FeatureError as e:
+        raise _mod_tag(e, part=w if isinstance(w, str) else repr(w)[:40], slot=slot)
+
+
 def _swap_spec(raw, cap=None):
     if not isinstance(raw, dict) or set(raw) - {'put', 'drop', 'rows'}:
         raise fl.FeatureError('bad_request')
@@ -2566,17 +2616,22 @@ def _swap_spec(raw, cap=None):
     if not isinstance(rows, list) or len(rows) > 4 or any(not isinstance(x, dict) or set(x) != {'item', 'slot'} or
                                                           x['slot'] not in SWAP_ROW_SLOTS for x in rows):
         raise fl.FeatureError('bad_request')
-    rows = [{'item': _hexid(x['item'], 'mod_unknown_part'), 'slot': x['slot']} for x in rows]
-    if any(not x['item'] or x['item'] in TRACKER_ITEMS for x in rows) or len({x['slot'] for x in rows}) != len(rows):
-        raise fl.FeatureError('mod_unknown_part')
+    rows = [{'item': _hexpart(x['item'], x['slot']), 'slot': x['slot']} for x in rows]
+    for i, x in enumerate(rows):
+        if not x['item'] or x['item'] in TRACKER_ITEMS:
+            raise _mod_refused('mod_unknown_part', slot=x['slot'], part=x['item'])
+        if any(y['slot'] == x['slot'] for y in rows[:i]):     # two performance rows for one slot (an engine stage twice)
+            raise _mod_refused('mod_unknown_part', slot=x['slot'], part=x['item'], twice=True)
     if not isinstance(put, list) or not isinstance(drop, list) or not (put or drop or rows) or len(put) + len(drop) > (cap or SWAP_MAX):
         raise fl.FeatureError('bad_request')
-    put = [_hexid(w, 'mod_unknown_part') for w in put]
-    drop = [_hexid(w, 'mod_unknown_part') for w in drop]
-    if any(not w for w in put + drop):
-        raise fl.FeatureError('mod_unknown_part')
-    if set(put) & (set(TRACKER_WORDS) | set(TRACKER_ITEMS) | set(OMITTED_PARTS)):
-        raise fl.FeatureError('mod_tracker')
+    put = [_hexpart(w) for w in put]
+    drop = [_hexpart(w) for w in drop]
+    for w in put + drop:
+        if not w:
+            raise _mod_refused('mod_unknown_part', part=w)
+    for w in put:
+        if w in TRACKER_WORDS or w in TRACKER_ITEMS or w in OMITTED_PARTS:
+            raise _mod_refused('mod_tracker', part=w)
     return {'put': list(dict.fromkeys(put)), 'drop': list(dict.fromkeys(w for w in drop if w not in put)), 'rows': rows}
 
 
@@ -2663,7 +2718,10 @@ def _plan_mods(req, v, state):
                              'changes': [], 'want': {}, 'swap': set(), 'mmswap': e['mmswap']})
             continue
         force = bool(e.get('force'))
-        want = _check_mods(st['model'], e['set'], force)
+        try:
+            want = _check_mods(st['model'], e['set'], force)
+        except fl.FeatureError as x:
+            raise _mod_tag(x, key=e['key'], where='mods') if hasattr(x, 'mod') else x
         swap = _check_partswap(st['model'], e['swap']) if e.get('swap') else {}
         want.update(swap)
         if force:                                        # FORCE: synthesize a slot state for a forced slot the model
@@ -4447,7 +4505,11 @@ def _choice(choice):
         key = _hexid(x['key'], 'bad_request')
         if not key or any(e['key'] == key for e in mods):
             raise fl.FeatureError('bad_request')
-        mods.append({'key': key, 'set': _mod_set(x['set']), **({'force': True} if force else {})})
+        try:
+            mset = _mod_set(x['set'])
+        except fl.FeatureError as e:
+            raise _mod_tag(e, key=key, where='mods') if hasattr(e, 'mod') else e
+        mods.append({'key': key, 'set': mset, **({'force': True} if force else {})})
     # partSwaps: parts of other models on parked cars (PARTS FROM OTHER CARS in the module notes), EXPERIMENTAL only;
     # each car's goes with its mods (one plan, one write), a slot named in both refused
     sw_raw = choice.get('partSwaps')
@@ -4489,7 +4551,10 @@ def _choice(choice):
         key = _hexid(x['key'], 'bad_request')
         if not key or any(e['key'] == key for e in swaps):
             raise fl.FeatureError('bad_request')
-        swaps.append({'key': key, 'mmswap': _swap_spec({k: x[k] for k in ('put', 'drop', 'rows') if k in x})})
+        try:
+            swaps.append({'key': key, 'mmswap': _swap_spec({k: x[k] for k in ('put', 'drop', 'rows') if k in x})})
+        except fl.FeatureError as e:
+            raise _mod_tag(e, key=key, where='mmSwaps') if hasattr(e, 'mod') else e
     # EXPCODES' FORK: forced, part swaps no longer need Experimental
     # finishes: the paint finish of parked cars (PAINT FINISH in the module notes; 1.57.0), EXPERIMENTAL only
     fin_raw = choice.get('finishes')
@@ -4537,7 +4602,11 @@ def _choice(choice):
         add, rem = x.get('add') or [], x.get('remove') or []
         if not key or any(e['key'] == key for e in parts) or not isinstance(add, list) or not isinstance(rem, list) or not (add or rem):
             raise fl.FeatureError('bad_request')
-        parts.append({'key': key, 'add': [_hexid(w, 'mod_unknown_part') for w in add], 'remove': [_hexid(w, 'mod_unknown_part') for w in rem],
+        try:
+            padd, prem = [_hexpart(w) for w in add], [_hexpart(w) for w in rem]
+        except fl.FeatureError as e:
+            raise _mod_tag(e, key=key, where='parts')
+        parts.append({'key': key, 'add': padd, 'remove': prem,
                       'replace': bool(x.get('replace'))})
     if parts and not exp:
         raise fl.FeatureError('experimental_only')
@@ -4663,7 +4732,7 @@ def _choice(choice):
     if unown and not exp:
         raise fl.FeatureError('experimental_only')
     out = []
-    for a in adds:
+    for add_i, a in enumerate(adds):
         if not isinstance(a, dict):
             raise fl.FeatureError('bad_request')
         if set(a) & UPGRADE_KEYS_ADD:
@@ -4738,14 +4807,20 @@ def _choice(choice):
             spot = (int(m.group(1), 16), bool(m.group(2)), None if m.group(3) is None else int(m.group(3)))
             if spot[1] and not exp:
                 raise fl.FeatureError('experimental_only')
-        amods = _mod_set(a['mods']) if a.get('mods') is not None else []
+        try:
+            amods = _mod_set(a['mods']) if a.get('mods') is not None else []
+        except fl.FeatureError as e:
+            raise _mod_tag(e, model=mh, where='add', add=add_i) if hasattr(e, 'mod') else e
         if amods:
             # the mods of an added car (MODS): EXPERIMENTAL, and only on a car that gets a record (the words go in it)
             if not exp:
                 raise fl.FeatureError('experimental_only')
             if edition or record == 'none' or 'standout' in a:
                 raise fl.FeatureError('bad_request')
-            _check_mods(mh, amods)
+            try:
+                _check_mods(mh, amods)
+            except fl.FeatureError as e:
+                raise _mod_tag(e, where='add', add=add_i) if hasattr(e, 'mod') else e
         awords = None
         if a.get('words') is not None:                # BUILT BEFORE IT GOES IN (Predatuh): part words added to / taken out of
             w = a['words']                            # the build's record, as Garage mods writes them on a parked car
@@ -4762,7 +4837,10 @@ def _choice(choice):
             awords = (tuple(dict.fromkeys(wa)), frozenset(wr)) if wa or wr else None
         # EXPCODES' FORK: THE STUDIO'S EDITS ON AN ADDED CAR. The car studio's picks and parts of other cars, as one put/drop swap
         # (as mmSwaps for a parked car), written into the record the car is added with: only on a car that gets one
-        amm = _swap_spec(a['mmswap'], cap=SWAP_MAX_ADD) if a.get('mmswap') is not None else None
+        try:
+            amm = _swap_spec(a['mmswap'], cap=SWAP_MAX_ADD) if a.get('mmswap') is not None else None
+        except fl.FeatureError as e:
+            raise _mod_tag(e, model=mh, where='add', add=add_i) if hasattr(e, 'mod') else e
         if amm and (edition or record == 'none' or 'standout' in a or a.get('armed')):
             raise fl.FeatureError('bad_request')
         asiren = _siren_spec(a['siren']) if a.get('siren') is not None else None

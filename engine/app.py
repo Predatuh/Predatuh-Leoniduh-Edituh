@@ -2355,6 +2355,10 @@ def start_job(kind, fn, slots=None):
                 error['ownTool'] = {'pid': info['ownTool']['pid']}
         if code == 'send_permission' and info and isinstance(info.get('refused'), dict):   # what the send tool was refused (#333)
             error['refused'] = {k: v for k, v in info['refused'].items() if k in ('kind', 'op', 'port', 'proto', 'role', 'path', 'errno', 'winerror')}
+        if info and isinstance(info.get('mod'), dict):   # Predatuh (Dec 13): which car, slot and part a mod refusal is about
+            error['mod'] = {k: (v if isinstance(v, (int, bool)) else str(v)[:80]) for k, v in info['mod'].items()
+                            if k in ('key', 'model', 'modelName', 'slot', 'slotLabel', 'part', 'partName', 'where', 'add',
+                                     'stock', 'twice') and v is not None}
         if slot:                                # the save the refusal is about (Fail.slot)
             error['slot'] = str(slot)[:80]
         if info and info.get('kept'):           # 1.59.1: GarlicSaves still has the job; Try again checks it first
@@ -6068,7 +6072,8 @@ def patch_prepare(slot_file, edits):
     except money.SaveError as e:                     # its detail, when it has one, names the item it was about; a
         # bad_request's names the part of the edit and the field (savedit.named), its part goes to the page too
         raise Fail('save_' + str(e), str(getattr(e, 'detail', '') or ''),
-                   getattr(e, 'part', None), getattr(e, 'field', None))
+                   getattr(e, 'part', None), getattr(e, 'field', None),
+                   info={'mod': e.mod} if isinstance(getattr(e, 'mod', None), dict) else None)
     for x in plog:                                   # picks left out (a saved outfit no longer offered): in the job's log too
         if x.get('skippedPicks'):
             log('Skipped: %s' % x['label'])
