@@ -45,6 +45,9 @@ set "BUILDINFO="
 if /i not "%CI%"=="true" (
   .venv\Scripts\python -c "import json, os; json.dump({'devFolder': os.getcwd()}, open(os.path.join('build_out', 'ple-build.json'), 'w'))" && set BUILDINFO=--add-data "%ROOT%\build_out\ple-build.json;."
 )
+rem Data files the engine reads next to its own modules (engine\bodysliders.json, ...): a packed app has no engine
+rem folder, so each goes beside the modules ("."), or the downloaded copy quietly loses what it's for (Dec 13).
+for %%F in ("%ROOT%\engine\*.json") do set EXTRA=!EXTRA! --add-data "%%~F;."
 echo Building the app...
 .venv\Scripts\python -m PyInstaller "%ROOT%\engine\desktop.py" --name PredatuhLeoniduhEdituh --noconsole --onedir --noconfirm --clean ^
   --icon "%ROOT%\assets\icon.ico" ^
@@ -52,7 +55,8 @@ echo Building the app...
   --paths "%ROOT%\engine" ^
   --add-data "%ROOT%\vendor;vendor" --add-data "%ROOT%\ui;ui" --add-data "%ROOT%\engine\workers;engine\workers" ^
   --add-data "%ROOT%\engine\xbox_cloud\windows;xbox_cloud/windows" --add-data "%ROOT%\ple.json;." !BUILDINFO! ^
-  --hidden-import main --hidden-import app --hidden-import pleshell --hidden-import pleupdate --hidden-import money --hidden-import garlic ^
+  --add-data "%ROOT%\NOTICE;." --add-data "%ROOT%\LICENSE;." --add-data "%ROOT%\CREDITS.md;." --add-data "%ROOT%\README.md;." ^
+  --hidden-import main --hidden-import app --hidden-import pleshell --hidden-import pleupdate --hidden-import money --hidden-import garlic --hidden-import selftest ^
   --hidden-import savedit --hidden-import statnames --hidden-import community --hidden-import mybuilds --hidden-import premades --hidden-import difflib --hidden-import vehicleshare ^
   --hidden-import sqlite3 --hidden-import ipaddress --hidden-import select --hidden-import uuid --hidden-import hashlib ^
   --hidden-import tempfile --hidden-import argparse --hidden-import contextlib --hidden-import stat --hidden-import zipfile ^

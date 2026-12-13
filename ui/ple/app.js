@@ -19,7 +19,7 @@
   const STAGE = {
     starting: 'Starting', pair_waiting_console: 'Waiting for the PS5', pair_reading: 'Reading the pairing request', paired: 'Paired',
     connecting: 'Connecting to your PS5', key_retry: 'The key service was slow, trying again', need_power: 'Press the PS5 power button',
-    key_rate_wait: 'GarlicSaves is busy, waiting a moment', reading_list: 'Reading the save list', choose_account: 'Choose the PS5 account',
+    key_rate_wait: 'GarlicSaves is busy, waiting a moment', key_gate: 'Waiting for GarlicSaves before the PS5 step', reading_list: 'Reading the save list', choose_account: 'Choose the PS5 account',
     downloading: 'Downloading your saves', decrypting: 'Decrypting your saves', ready: 'Your saves are ready to edit',
     patching: 'Applying your edits', encrypting: 'Encrypting the edited save', importing: 'Getting the save ready',
     repacking: 'Re-packing the save', local_saved: 'Saved on this PC', recover_check: 'Checking the file',
@@ -34,7 +34,7 @@
     restore: ['starting'], recover: ['recover_check', 'encrypting', 'importing', 'ready_to_upload'],
     'enc-export': ['enc_preparing', 'encrypting', 'enc_checking', 'enc_exported'], 'send-prep': ['encrypting', 'preparing', 'send_ready'],
     'enc-open': ['enc_decrypting', 'enc_checking', 'enc_opened']};
-  const STAGE_AT = {key_retry: 'connecting', key_rate_wait: 'connecting', key_queue_wait: 'connecting', pair_key_retry: 'pair_waiting_console', choose_account: 'reading_list', resigning: 'preparing', resign_check: 'preparing', waiting_receipts: 'transferring', local_saved: 'ready_to_upload'};
+  const STAGE_AT = {key_retry: 'connecting', key_rate_wait: 'connecting', key_queue_wait: 'connecting', key_gate: 'connecting', pair_key_retry: 'pair_waiting_console', choose_account: 'reading_list', resigning: 'preparing', resign_check: 'preparing', waiting_receipts: 'transferring', local_saved: 'ready_to_upload'};
   // what to do on the PS5 while a stage waits for it
   const STAGE_HELP = {
     pair_waiting_console: 'On the PS5 open Settings → System → System Software → Data Transfer within 5 minutes, and pick this PC. (Your PS5 lists it as “Save Garage”.)',

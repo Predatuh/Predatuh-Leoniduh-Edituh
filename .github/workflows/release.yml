@@ -1,19 +1,37 @@
-# Builds the Windows installer and publishes it as a GitHub release whenever "version" in ple.json is raised.
-# Push to main with a new version -> release v<version> with PredatuhLeoniduhEdituh-<version>-Setup.exe attached ->
-# every installed copy finds it the next time it starts and updates itself (engine/pleupdate.py).
-# A push that leaves the version alone builds nothing new (the release for that version exists already).
+# Builds the Windows installer on GitHub's servers and publishes it: TEST FIRST, then everyone.
+#
+#   push to the "test" branch      -> builds the installer exactly as a release is built, checks the packed app
+#                                     (PredatuhLeoniduhEdituh.exe --mod selftest) and publishes it as a PRE-RELEASE
+#                                     v<version>, "TEST BUILD". Installed copies never update to a pre-release (the
+#                                     updater asks GitHub for /releases/latest, which skips them), so nobody gets it
+#                                     until it's promoted. Install it from the release page and test it. Pushing "test"
+#                                     again with the same version replaces that test build.
+#   Actions -> Release -> Run workflow, with "promote" = <version>
+#                                  -> that same test build becomes the latest release: the same Setup.exe, not rebuilt,
+#                                     and main moves to the commit it was built from. Every installed copy updates to it
+#                                     the next time it starts.
+#   push to main                   -> publishes nothing: every release is a test build first (Tanner, Dec 13: "if its
+#                                     not working i dont upload it").
+#
+# Raise "version" in ple.json for every new test build that follows a release.
 name: Release
 
 on:
   push:
-    branches: [main]
+    branches: [main, test]
   workflow_dispatch:
+    inputs:
+      promote:
+        description: 'Release a test build to everyone: its version, e.g. 1.1.0. Leave empty to build the branch picked above.'
+        required: false
+        default: ''
 
 permissions:
   contents: write
 
 jobs:
-  release:
+  build:
+    if: github.event_name != 'workflow_dispatch' || inputs.promote == ''
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,41 +39,91 @@ jobs:
       - name: Read the version
         id: ver
         shell: pwsh
-        run: |
-          $v = (Get-Content ple.json -Raw | ConvertFrom-Json).version
-          "version=$v" >> $env:GITHUB_OUTPUT
-          gh release view "v$v" *> $null
-          if ($LASTEXITCODE -eq 0) { "exists=true" >> $env:GITHUB_OUTPUT } else { "exists=false" >> $env:GITHUB_OUTPUT }
-          exit 0   # "no such release" is gh's exit code 1, which isn't a failure here
         env:
           GH_TOKEN: ${{ github.token }}
-
-      - name: Already released
-        if: steps.ver.outputs.exists == 'true'
-        run: echo "v${{ steps.ver.outputs.version }} is already released. Raise "version" in ple.json to publish an update."
+        run: |
+          $v = (Get-Content ple.json -Raw | ConvertFrom-Json).version
+          $test = "${{ github.ref_name }}" -eq "test"
+          $pre = gh release view "v$v" --json isPrerelease --jq .isPrerelease 2>$null
+          if ($LASTEXITCODE -ne 0) { $state = "none" } elseif ($pre -eq "true") { $state = "test" } else { $state = "released" }
+          if ($test -and $state -eq "released") {
+            Write-Error "v$v is released to everyone already. Raise ""version"" in ple.json for a new test build."
+            exit 1
+          }
+          $go = $test
+          if (-not $go -and $state -eq "test") {
+            echo "A test build of v$v is waiting. To release it to everyone: Actions -> Release -> Run workflow -> promote: $v"
+          } elseif (-not $go -and $state -eq "none") {
+            echo "v$v has no test build yet. Push to the test branch to build one, test it, then promote it."
+          } elseif (-not $go) {
+            echo "v$v is already released. Raise ""version"" in ple.json for the next test build."
+          }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "state=$state" >> $env:GITHUB_OUTPUT
+          "go=$($go.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          exit 0
 
       - uses: actions/setup-python@v5
-        if: steps.ver.outputs.exists == 'false'
+        if: steps.ver.outputs.go == 'true'
         with:
           python-version: '3.12'
 
       - name: Install Inno Setup
-        if: steps.ver.outputs.exists == 'false'
+        if: steps.ver.outputs.go == 'true'
         run: choco install innosetup -y --no-progress
 
       - name: Build the app and the installer
-        if: steps.ver.outputs.exists == 'false'
+        if: steps.ver.outputs.go == 'true'
         shell: cmd
         env:
           CI: 'true'
         run: scripts\build_windows.bat
 
-      - name: Publish the release
-        if: steps.ver.outputs.exists == 'false'
+      # the packed app, as people get it: its page, its data files, its license files, a helper module and the engine
+      # answering (engine/selftest.py). A failure stops here: nothing is published.
+      - name: Check the packed app
+        if: steps.ver.outputs.go == 'true'
+        shell: pwsh
+        run: |
+          $exe = "build_out/dist/PredatuhLeoniduhEdituh/PredatuhLeoniduhEdituh.exe"
+          $env:PLE_SELFTEST_OUT = Join-Path $PWD "selftest.txt"
+          $p = Start-Process -FilePath $exe -ArgumentList "--mod", "selftest" -PassThru
+          if (-not $p.WaitForExit(300000)) { Stop-Process -Id $p.Id -Force; throw "The packed app's self-check didn't finish in 5 minutes." }
+          if (Test-Path selftest.txt) { Get-Content selftest.txt } else { echo "(no report written)" }
+          if ($p.ExitCode -ne 0) { throw "The packed app failed its self-check (exit $($p.ExitCode)). Nothing was published." }
+
+      - name: Publish the test build
+        if: steps.ver.outputs.go == 'true'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $v = "${{ steps.ver.outputs.version }}"
           $setup = "build_out/installer/PredatuhLeoniduhEdituh-$v-Setup.exe"
-          gh release create "v$v" $setup --title "Predatuh's Leoniduh Edituh $v" --notes "Version $v. Installed copies update themselves the next time they start."
+          if ("${{ steps.ver.outputs.state }}" -eq "test") { gh release delete "v$v" --yes --cleanup-tag }
+          $notes = "TEST BUILD of $v, not released to everyone yet: installed copies don't update to it. Install it to try exactly what people will get. When it works, release it: Actions -> Release -> Run workflow -> promote: $v."
+          gh release create "v$v" $setup --prerelease --target "${{ github.sha }}" --title "Predatuh's Leoniduh Edituh $v (TEST BUILD)" --notes $notes
+
+  promote:
+    if: github.event_name == 'workflow_dispatch' && inputs.promote != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Release the test build to everyone
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ inputs.promote }}
+        run: |
+          set -e
+          V="${V#v}"
+          pre=$(gh release view "v$V" --json isPrerelease --jq .isPrerelease) || { echo "No test build v$V."; exit 1; }
+          if [ "$pre" != "true" ]; then echo "v$V is released to everyone already."; exit 1; fi
+          git fetch --tags --force origin
+          sha=$(git rev-list -n 1 "v$V")
+          git merge-base --is-ancestor origin/main "$sha" || { echo "main has commits the test build doesn't. Push them to test and make a new test build first."; exit 1; }
+          gh release edit "v$V" --prerelease=false --latest --title "Predatuh's Leoniduh Edituh $V" --notes "Version $V. Installed copies update themselves the next time they start."
+          git push origin "$sha:refs/heads/main"
+          echo "v$V is the latest release now; main is at $sha."

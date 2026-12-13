@@ -1,6 +1,23 @@
 // Predatuh’s Leoniduh Edituh: what each engine error code means (from the engine's own messages)
 'use strict';
 window.PLE_ERRORS = {
+// from Save Garage 1.60.1 (Dec 13)
+"port_in_use_own": "An earlier Predatuh’s Leoniduh Edituh send is still running. A send that Predatuh’s Leoniduh Edituh started earlier is still running on this computer and holds the PS5 connection. Nothing was sent this time.",
+"signin_redirected": "Something on your network redirected the sign-in",
+"xbox_helper_failed": "Predatuh’s Leoniduh Edituh’s helper couldn’t start in the Xbox app. The Xbox app is installed, but Predatuh’s Leoniduh Edituh’s helper couldn’t start inside it. The helper is how Predatuh’s Leoniduh Edituh reaches your Xbox cloud saves. Security software or a Windows policy most likely blocked it, such as an antivirus, Controlled Folder Access or a limit on PowerShell scripts.",
+"file_not_writable": "The settings file in Predatuh’s Leoniduh Edituh’s data folder can’t be written to, so the sign-in couldn’t be kept there.",
+"folder_not_writable": "Predatuh’s Leoniduh Edituh’s data folder can’t be written to, so the sign-in couldn’t be kept there.",
+"garlic_redirected": "Something on your network sent Predatuh’s Leoniduh Edituh’s requests to GarlicSaves somewhere else, so they never reached it. Predatuh’s Leoniduh Edituh didn’t follow them, so nothing was sent there. Your saves are safe on this computer.",
+"key_gate_cap": "Predatuh’s Leoniduh Edituh waited for GarlicSaves for as long as your setting allows, and GarlicSaves still couldn’t send transfer keys right away, so the PS5 step didn’t start. Your save is safe on this computer.",
+"not_owner": "Predatuh’s Leoniduh Edituh’s data folder, or the settings file in it, belongs to another user of this computer. That happens when Predatuh’s Leoniduh Edituh was started once with sudo or as an administrator.",
+"recover_not_decrypted": "That save of the download isn’t decrypted yet. Predatuh’s Leoniduh Edituh is decrypting it now. Your file and its edits stay as they are.",
+"redirected": "Something on your network sent GarlicSaves’ sign-in somewhere else (HTTP {0}). Predatuh’s Leoniduh Edituh didn’t follow it, so nothing was sent there.",
+"remove_autosave": "The Autosave can’t be removed: Continue in the game loads it.",
+"remove_last_save": "This is the last save left to send, so it can’t be removed.",
+"removed_folder": "Predatuh’s Leoniduh Edituh couldn’t keep the list of removed saves in this download’s folder. Nothing changed.",
+"save_kenton_missions": "Left out for now. Kenton’s treasures are only marked once Treasure Hunter - Rivals and Maritime Disputes are done: marked before them, the treasures don’t appear at their wrecks and his missions can get stuck.",
+"save_npc_only": "A piece only NPCs wear can’t be worn this way. The NPC’s own clothes go on through the look’s clothes option in NPC swap.",
+"save_range_medals_experimental": "Bronze, silver, None and a lower shooting-range medal are experimental: turn on Experimental at the top of the Completion tab first.",
 "parking_only": "The only free spots left are outside parking, and this app never puts cars there (they can crash the game when they spawn, and ScooterBrothers can’t deliver them). Free a spot inside a garage, or replace a car.",
 "parking_blocked": "Cars can’t go in outside parking. A car parked outside a safehouse can crash the game when it spawns, and ScooterBrothers can’t deliver it, so this app only puts cars inside garages. Free a spot inside a garage, or replace a car.",
 "garlic_unreachable": "Check your internet connection, then try again. The decryption service (garlicsaves.com) can’t be reached.",
