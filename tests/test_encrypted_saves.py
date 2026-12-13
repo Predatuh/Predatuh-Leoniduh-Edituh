@@ -196,7 +196,8 @@ class Upload(unittest.TestCase):
                                  ('sdimg_SAVEDATASARC0003', b'', 'enc_too_big')):
             with self.subTest(name=name, code=code), self.assertRaises(E.EncSaveError) as c:
                 E.read_upload(name, data)
-            self.assertEqual(c.exception.code, code)
+            # 1.57.1: a file that isn't an image can be named more exactly (a web page, a partial download, an archive)
+            self.assertIn(c.exception.code, (code,) if code != 'enc_not_image' else ('enc_not_image', 'file_partial', 'file_web_page', 'file_archive'))
 
     def zip_of(self, files):
         b = io.BytesIO()

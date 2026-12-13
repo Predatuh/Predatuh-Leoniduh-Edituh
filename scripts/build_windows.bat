@@ -53,7 +53,7 @@ echo Building the app...
   --add-data "%ROOT%\vendor;vendor" --add-data "%ROOT%\ui;ui" --add-data "%ROOT%\engine\workers;engine\workers" ^
   --add-data "%ROOT%\engine\xbox_cloud\windows;xbox_cloud/windows" --add-data "%ROOT%\ple.json;." !BUILDINFO! ^
   --hidden-import main --hidden-import app --hidden-import pleshell --hidden-import pleupdate --hidden-import money --hidden-import garlic ^
-  --hidden-import savedit --hidden-import statnames ^
+  --hidden-import savedit --hidden-import statnames --hidden-import community --hidden-import mybuilds --hidden-import premades --hidden-import difflib --hidden-import vehicleshare ^
   --hidden-import sqlite3 --hidden-import ipaddress --hidden-import select --hidden-import uuid --hidden-import hashlib ^
   --hidden-import tempfile --hidden-import argparse --hidden-import contextlib --hidden-import stat --hidden-import zipfile ^
   --hidden-import runpy --hidden-import urllib.parse ^

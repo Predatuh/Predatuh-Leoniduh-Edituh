@@ -1,0 +1,10 @@
+# Predatuh's Leoniduh Edituh community server (Cloudflare Workers + D1). See community/SETUP.md.
+name = "ple-community"
+main = "worker.js"
+compatibility_date = "2025-11-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ple-community"
+database_id = "PUT-YOUR-DATABASE-ID-HERE"

@@ -20,13 +20,26 @@ trophies, save data) is here too, plus:
   emergency by department, standouts and game looks, special vehicles), with pictures.
 - **Predatuh's Ready Modded.** Finished builds that were made and driven on a PS5: add one to a free garage spot, or put
   it in place of one of your cars.
-- **Garage mods.** A 3D mod shop for any car parked in your garages, with a picture of every part (rims, tyres,
+- **Garage mods.** A 3D mod shop for any car parked in your garages, with a picture of every part (rims, tires,
   bumpers, lights…), the shop's own part names, rim types (donk, off-road, lowrider…), wheel size 1 to 27, and the
-  shop's finishes, plate designs and colours.
+  shop's finishes, plate designs and colors.
 - **Wheels & stacking kits.** Lift and lowering kits that stack, the biggest rim a car takes, chrome rims, and a check
-  that never saves a car without a rim or a tyre.
+  that never saves a car without a rim or a tire.
 - **Copy parts** from one car to another, **Reset to stock**, **Remove parts**, and a part finder.
 - **Phone names.** Name any parked car, or a car you add, the way the phone's vehicle app shows it.
+- **My Builds and Community builds.** Save any car as a build of your own, give it an in-game screenshot, and share it:
+  everyone can add shared builds to a garage, rate them 1 to 10 (the average shows), favorite them and report them.
+  There's a build of the week. The server is a free Cloudflare Worker (see `community/SETUP.md`).
+  **Usage numbers:** when the community server is set up, the app tells it once a day that it was opened (only a random
+  install id, no names, saves or account details) and counts builds saved in My Builds by car model, so the server's
+  owner can see how many people use it. Turn it off in Settings → Community. The owner can make **mods**, who can remove
+  shared builds.
+- **What works on which car.** Each ride height and wheel kit says whether it was tested on that car, and players can
+  answer "did it work on your car?" so everyone sees the results.
+- **Staggered wheels.** A different rim on the back wheels of any car (tested on a PS5), and a different rear tire on
+  the cars that come with one.
+- **Favorites and themes.** Star garage cars and builds. Pick a look in Settings: Neon Vice, Gator, Sunset Strip or
+  Lights & Sirens.
 
 Experimental features are marked in the app. Keep a backup of your save.
 
