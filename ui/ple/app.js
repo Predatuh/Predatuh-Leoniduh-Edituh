@@ -1155,8 +1155,10 @@
     // Dec 13). The shop's own camber kit is −3 (a16cdac3 = camber increase 03): marked on the slider, never put on whole.
     camber: {label: 'Camber', stem: 'wheel_camber', up: 'decrease', down: 'increase', axles: true, pair: 'split', min: -10, max: 15, game: [-3, 3], tested: [-10, 15], kit: -3,
       note: 'Tire tilt. Minus tucks the top of the tire in (the stance look), plus leans it out. −10 is the most the game takes tucked in: past it nothing changes, and stacking camber parts doesn’t add more.'},
-    height: {label: 'Ride height', stem: 'suspension', up: 'raise', down: 'lower', axles: true, pair: 'stack30', min: -30, max: 30, game: [-30, 30], tested: [-30, 30],
-      note: 'Right is a lift, left is a drop, up to 30 either way (one part stops at 30). Front and rear on their own make a rake or a squat. For more lift, install the Mod shop highest lift above and add Extra.'},
+    // up to +50 (Dec 14, t73b on a PS5: +40 and +50 worked on Yosemites, Sandking XLs and XTs and Big Bisons; Tanner: "make
+    // the slider go higher"). One part stops at 30, so past 30 it's a whole-car part plus front/rear parts.
+    height: {label: 'Ride height', stem: 'suspension', up: 'raise', down: 'lower', axles: true, pair: 'stack30', min: -30, max: 50, game: [-30, 30], tested: [-30, 50],
+      note: 'Right is a lift, left is a drop. Up to +50 works on a PS5: past +30 it stacks two lift parts, and the wheels can hang down a little. Front and rear on their own make a rake or a squat.'},
   };
   // TIRE SIZE (Dec 12): no tire-size part exists in the game data (25,000 part words searched): the tire is the wheel
   // minus the rim. So the tire grows by taking the rim down inside the same wheel: S steps smaller rim, same wheel size.
@@ -1232,9 +1234,9 @@
     (g.swap[v.key] ||= {});
     delete g.swap[v.key]['tune:' + f];
     if (cur.F !== F || cur.R !== R || (f === 'wheel' && (cur.S || 0) !== S)) {
-      const want = tnWant(f, F, R, S), fam = new Set(tnFamCodes(f));
+      const want = f === 'height' && kitLiftOn(file, v) && Math.min(F, R) >= 20 - KIT_X_MAX && Math.max(F, R) <= 20 + KIT_X_MAX ? kitWant(F, R) : tnWant(f, F, R, S), fam = new Set(tnFamCodes(f));
       g.swap[v.key]['tune:' + f] = {part: null, slot: 'tune', label: T.label, tune: f, vals: f === 'wheel' ? {F, R, S} : {F, R},
-        name: (F === R ? tnTxt(f, F) : `front ${tnTxt(f, F)}, rear ${tnTxt(f, R)}`) + (S ? `, tire size +${S}` : ''),
+        name: (F === R ? tnTxt(f, F) : `front ${tnTxt(f, F)}, rear ${tnTxt(f, R)}`) + (S ? `, tire size +${S}` : '') + (want.includes(KIT_RAISE) && f === 'height' ? ' (lift kit +20 and front/rear on top)' : ''),
         add: want, remove: words.filter(w => fam.has(w) && !want.includes(w))};   // every wanted part listed: a pick takes off its family's parts it doesn't list (pendingEdits), even ones another pick or the record has
     }
     if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key];
@@ -1352,34 +1354,23 @@
   // more"). Install = the Full lift kit add-on (ADDONS.liftkit: the off-road shop's 8 parts: raise 20, offset +10, width +2,
   // wheel 32, grip profile and two unnamed parts; every drop and air part comes off). The mini slider adds a front and a
   // rear raise part of n on top of the kit's whole-car raise 20 (5c912476): 20 + n a side, n up to 30 (a part stops at 30;
-  // a whole-car part and front/rear parts add up on a PS5, Dec 12). It's written as the Ride height pick (tune:height,
-  // kitX: n), so the main Ride height slider, moved later, replaces it; the kit's other parts stay.
-  const KIT_RAISE = '5c912476', KIT_X_MAX = 30, KIT_X_SAFE = 10, KIT_WHEEL = RIM_MAX + 5;
+  // a whole-car part and front/rear parts add up on a PS5, Dec 12; t73b, Dec 14: +40 and +50 worked). Extra is the Ride
+  // height pick (tune:height) with front = rear: with the kit on, tnSet keeps the kit's raise 20 and puts front/rear
+  // parts on top (kitWant) for any height from −10 to +50, so the main sliders can make a squat or rake without taking the
+  // kit off, and Extra is never locked (1.1.6, Tanner: no Undo step). Install starts clean at the kit's +20.
+  const KIT_RAISE = '5c912476', KIT_X_MAX = 30, KIT_X_SAFE = 10, KIT_WHEEL = RIM_MAX + 5;   // KIT_X_SAFE: was the end of the blue part before t73b
   const kitLiftOn = (file, v) => addonOn(file, v, 'liftkit');
-  // the extra height on the car now (0 with no extra), or null when the ride height isn't the kit's 20 + an even extra
+  // the kit's raise 20 + front (F − 20) + rear (R − 20): the parts the t73b trucks carried (PS5, Dec 14: all worked)
+  const kitWant = (F, R) => [KIT_RAISE, tnCode('height', 'front', F - 20), tnCode('height', 'rear', R - 20)].filter(Boolean);
+  // the Extra slider's spot: the height over the kit's 20 (front and rear even, +20…+50), or null when set by hand otherwise
   function kitExtraNow(file, v) {
-    const sw = draft(file).garage.swap[v.key]?.['tune:height'];
-    if (sw) return sw.kitX ?? null;
-    const w = tnWords(file, v), R = tnRev();
-    if (!w.includes(KIT_RAISE)) return null;
-    let fr = 0, re = 0, other = false;
-    for (const x of w) { const t = R.get(x); if (!t || t[0] !== 'height' || x === KIT_RAISE) continue; if (t[1] === 'front') fr += t[2]; else if (t[1] === 'rear') re += t[2]; else other = true; }
-    return other || fr !== re || fr < 0 || fr > KIT_X_MAX ? null : fr;
+    const h = tnNow(file, v, 'height');
+    return h.F === h.R && h.F >= 20 && h.F <= 20 + KIT_X_MAX ? h.F - 20 : null;
   }
+  // Extra sets front and rear together, whatever was set by hand before (no Undo needed: Tanner, Dec 14)
   function kitExtraSet(file, v, n) {
     n = Math.max(0, Math.min(KIT_X_MAX, Math.round(+n || 0)));
-    const g = draft(file).garage, sw = (g.swap[v.key] ||= {});
-    delete sw['tune:height'];
-    const words = tnWords(file, v), fam = new Set(tnFamCodes('height'));
-    const want = [KIT_RAISE, tnCode('height', 'front', n), tnCode('height', 'rear', n)].filter(Boolean);
-    const remove = words.filter(w => fam.has(w) && !want.includes(w));
-    // every part the height needs goes in the pick's list, the kit's raise too: a Ride height pick takes off every height
-    // part it doesn't list (pendingEdits), and the kit's raise is added by the kit, not by this pick
-    if (want.some(w => !words.includes(w)) || remove.length)
-      sw['tune:height'] = {part: null, slot: 'tune', label: 'Ride height', tune: 'height', kitX: n, vals: {F: 20 + n, R: 20 + n},
-        name: n ? `lift kit +20 and extra +${n} (+${20 + n} front and rear)` : 'lift kit +20', add: want, remove};
-    if (!Object.keys(sw).length) delete g.swap[v.key];
-    saveDraft();
+    tnSet(file, v, 'height', 20 + n, 20 + n);
   }
   function kitLiftSet(file, v, on) {
     const g = draft(file).garage;
@@ -1392,6 +1383,7 @@
       if (sw['tune:wheel'] && Math.max(sw['tune:wheel'].vals.F, sw['tune:wheel'].vals.R) < KIT_WHEEL) delete sw['tune:wheel'];
       if (g.swap[v.key] && !Object.keys(g.swap[v.key]).length) delete g.swap[v.key];
       addonSet(file, v, 'liftkit', true);
+      kitExtraSet(file, v, 0);   // clicking Install wants the kit's lift: any height set by hand before comes off (Tanner, Dec 14)
     } else {
       // Remove takes off the whole kit, even parts another add-on shares (its raise 20 is also the Lift piece, its wheel
       // the Biggest rim's), then any ride height left (the extra parts) goes back to 0
@@ -1404,12 +1396,12 @@
     }
   }
   function tnKitRow(file, v) {
-    const on = kitLiftOn(file, v), x = on ? kitExtraNow(file, v) : 0, c = kitCompat(v.model, 'liftkit'), sw = draft(file).garage.swap[v.key] || {};
-    const edited = !!sw['addon:liftkit'] || sw['tune:height']?.kitX != null, n = x ?? 0, k = esc(v.key);
+    const on = kitLiftOn(file, v), h = tnNow(file, v, 'height'), x = on ? kitExtraNow(file, v) : 0, c = kitCompat(v.model, 'liftkit'), sw = draft(file).garage.swap[v.key] || {};
+    const n = x ?? Math.max(0, Math.min(KIT_X_MAX, Math.round((h.F + h.R) / 2) - 20)), edited = !!sw['addon:liftkit'] || (on && !!sw['tune:height']), k = esc(v.key);
     const tag = c === 'ok' ? '<span class="kt-tag ok">works on this car</span>' : c === 'no' ? '<span class="kt-tag no">not compatible with this vehicle</span>' : '<span class="kt-tag">not tested on this car yet</span>';
     const pct = m => m / KIT_X_MAX * 100, at = m => m <= 0 ? '0%' : m >= 100 ? '100%' : `calc(var(--th) / 2 + (100% - var(--th)) * ${(m / 100).toFixed(4)})`;
-    const bg = `linear-gradient(90deg, var(--tn-test) 0 ${at(pct(KIT_X_SAFE))}, var(--tn-unc) ${at(pct(KIT_X_SAFE))} 100%)`;
-    const dis = !on || x == null ? 'disabled' : '';
+    const bg = `linear-gradient(90deg, var(--tn-test) 0 ${at(pct(KIT_X_SAFE))}, var(--tn-test) ${at(pct(KIT_X_SAFE))} 100%)`;   // all of it tested on a PS5 (t73b)
+    const dis = on ? '' : 'disabled';
     return `<div class="tn-row tn-kitrow${on ? ' on' : ''}${edited ? ' edited' : ''}"><div class="tn-rh"><b>Mod shop highest lift</b><span class="muted small">the off-road shop’s full lift kit</span>${tag}</div>
       <div class="tn-kitbar">
         <button class="btn small ${on ? 'tn-kitbtn on' : 'primary lit tn-kitbtn'}" data-act="tn-kit" data-key="${k}" data-on="${on ? 0 : 1}" ${c === 'no' && !on ? 'disabled' : ''}>${on ? '✓ Installed · Remove' : 'Install highest lift'}</button>
@@ -1417,9 +1409,9 @@
           <button class="tn-step" data-act="tn-kitx-step" data-key="${k}" data-d="-1" aria-label="Less" ${dis}>−</button>
           <span class="tn-rw" style="--z:0%;--zf:0"><input type="range" class="tn-range" data-act="tn-kitx" data-keep data-key="${k}" min="0" max="${KIT_X_MAX}" step="1" value="${n}" style="--bg:${bg}" aria-label="Extra height on top of the lift kit" ${dis}></span>
           <button class="tn-step" data-act="tn-kitx-step" data-key="${k}" data-d="1" aria-label="More" ${dis}>+</button>
-          <output class="tn-val ${n > KIT_X_SAFE ? 'un' : 'test'}">+${n}</output></div></div>
-      <p class="tn-note tn-kittot">${on ? (x == null ? 'The ride height below was set by hand, so the extra slider is off. Move it back with <b>Undo</b> on Ride height, or remove and reinstall the lift.' : `Ride height: lift kit +20${n ? ` + extra +${n}` : ''} = <b>+${20 + n}</b> front and rear.`) : 'One click puts on the whole kit: +20 ride height, +10 offset (about 8" push-out), +2 tire width, the big wheel (32 on Wheel / Rim Size; a bigger wheel you picked stays), and the kit’s grip parts. Takes any drop and air suspension off.'}</p>
-      <p class="tn-note">The extra slider adds a front and a rear lift part on top of the kit’s +20, up to +50 in all. Up to +10 extra keeps it at +30, the most one lift part gives. Past that it stacks two lift parts: that works on a PS5, but the wheels can hang down and the front can float, so try it on a backup. Moving the main Ride height slider replaces the kit’s height; the kit’s offset, width and wheels stay.</p></div>`;
+          <output class="tn-val test">+${n}</output></div></div>
+      <p class="tn-note tn-kittot">${on ? (x == null ? `Ride height is set below (${h.F === h.R ? tnTxt('height', h.F) : `front ${tnTxt('height', h.F)}, rear ${tnTxt('height', h.R)}`}). Moving Extra sets front and rear to the kit’s +20 plus Extra.` : `Ride height: lift kit +20${n ? ` + extra +${n}` : ''} = <b>+${20 + n}</b> front and rear.`) : 'One click puts on the whole kit: +20 ride height, +10 offset (about 8" push-out), +2 tire width, the big wheel (32 on Wheel / Rim Size; a bigger wheel you picked stays), and the kit’s grip parts. Takes any drop and air suspension off.'}</p>
+      <p class="tn-note">Extra lifts the front and rear on top of the kit’s +20, up to +50 in all (tested on a PS5). For a squat or a rake, set front and rear apart with the Ride height sliders below: they keep the kit on.</p></div>`;
   }
   // on save: a tuning pick wins over the same kind of part another pick adds (a kit's raise 20 under a ride height of 40)
   function tnWins(g, key, e) {
@@ -1665,7 +1657,7 @@
       <p class="tn-note">${esc(T.note)}</p>
       ${f === 'wheel' ? tnRimEst(file, v, now) : ''}
       ${Math.min(now.F, now.R) < T.min ? `<p class="tn-note tn-over">This car has ${esc(T.label.toLowerCase())} past ${T.min} on it now (${now.F === now.R ? now.F : `front ${now.F}, rear ${now.R}`}, from an earlier test). The game stops at ${T.min}; moving a slider rewrites it within range.</p>` : ''}
-      ${kitH ? `<p class="tn-note tn-kitlbl">The lift kit is on: ${kitExtraNow(file, v) != null ? `its height is set with <b>Extra</b> above (now ${now.F === now.R ? tnTxt(f, now.F) : `front ${tnTxt(f, now.F)}, rear ${tnTxt(f, now.R)}`}). Moving these sliders replaces it; the kit’s offset, width and wheels stay.` : 'these sliders set its height by hand.'}</p>` : ''}
+      ${kitH ? `<p class="tn-note tn-kitlbl">The lift kit is on: these sliders include its +20 and keep the kit on from −10 to +50. Extra above sets front and rear together.</p>` : ''}
       ${Math.max(now.F, now.R) > T.max && !kitH ? `<p class="tn-note tn-over">This car has more than ${T.max} on it now (${now.F === now.R ? now.F : `front ${now.F}, rear ${now.R}`}, from an earlier test). The game doesn’t go bigger than ${T.max}; moving a slider rewrites it within range.</p>` : ''}
       ${f === 'wheel' ? `<div class="tn-sub"><b>${esc(TN_SIDE.label)}</b>${Math.max(now.F, now.R) > RIM_MAX ? `${tnSlider(v.key, f, 'side', now.S || 0)}<p class="tn-note">${esc(TN_SIDE.note)}${now.S ? ` Rim now: ${Math.max(1, RIM_MAX - now.S)}.` : ''}</p>` : `<p class="tn-note">Works once Wheel / Rim Size is past 27. Below that, a smaller rim number is the same thing: more tire.</p>`}</div>` : ''}</div>`;
   }
@@ -3679,6 +3671,9 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.1.6', 'Dec 14, 2026', [
+      '<b>Ride height</b> now goes up to <b>+50</b>, tested on a PS5 on lifted trucks.',
+      '<b>Mod shop highest lift</b>: the Extra slider always works, even after you set the height by hand, and <b>Install</b> starts clean from the kit’s +20. With the kit on, the Ride height sliders keep it on, so you can squat or rake a lifted truck.']],
     ['1.1.5', 'Dec 14, 2026', [
       'New <b>Mod shop highest lift</b> button in Tuning → Ride height: one click puts on the off-road shop’s whole lift kit (+20 ride height, +10 offset, +2 tire width, the big wheel and its grip parts) and takes any drop or air suspension off.',
       'Beside it, an <b>Extra</b> height slider adds up to +30 more on top of the kit (up to +50 in all), for trucks that need to sit higher than the shop goes.',
@@ -4135,7 +4130,7 @@
       case 'tn-engine': { const G = S.garage[s.file], v = carOf(s.file, b.dataset.key); if (v) { engineSet(s.file, v, b.dataset.w || ''); render(true); } break; }
       case 'tn-kit': { const v = carOf(s.file, b.dataset.key); if (!v) break; const on = b.dataset.on === '1';
         kitLiftSet(s.file, v, on); M3SIG = ''; toast(on ? 'Highest lift installed. Add more with Extra, then Save & download.' : 'Lift kit taken off.', 'green'); render(true); break; }
-      case 'tn-kitx-step': { const v = carOf(s.file, b.dataset.key); if (!v || !kitLiftOn(s.file, v)) break; const n = kitExtraNow(s.file, v); if (n == null) break;
+      case 'tn-kitx-step': { const v = carOf(s.file, b.dataset.key); if (!v || !kitLiftOn(s.file, v)) break; const h = tnNow(s.file, v, 'height'), n = kitExtraNow(s.file, v) ?? Math.max(0, Math.min(KIT_X_MAX, Math.round((h.F + h.R) / 2) - 20));
         kitExtraSet(s.file, v, n + +b.dataset.d); M3SIG = ''; render(true); break; }
       case 'tn-up': { const u = draft(s.file).garage.upgrades, k = b.dataset.key, id = b.dataset.up; const on = (u[k] || []).includes(id);
         u[k] = (u[k] || []).filter(x => x !== id); if (!on) u[k].push(id); if (!u[k].length) delete u[k]; saveDraft(); render(true); break; }
@@ -4329,7 +4324,7 @@
     if (e.target.id === 'ip') S.ip = e.target.value;
     if (e.target.id === 'cp-find') { S.cp.find = e.target.value; clearTimeout(S.cpT); S.cpT = setTimeout(() => render(), 250); }
     if (e.target.dataset?.act === 'tn-kitx') { const t = e.target, n = +t.value, row = t.closest('.tn-kitrow'), out = row?.querySelector('.tn-val'), tot = row?.querySelector('.tn-kittot');
-      if (out) { out.textContent = '+' + n; out.className = 'tn-val ' + (n > KIT_X_SAFE ? 'un' : 'test'); }
+      if (out) { out.textContent = '+' + n; out.className = 'tn-val test'; }
       if (tot) tot.innerHTML = `Ride height: lift kit +20${n ? ` + extra +${n}` : ''} = <b>+${20 + n}</b> front and rear.`; }
     if (e.target.dataset?.act === 'tn-range') { const t = e.target, T = t.dataset.ax === 'side' ? TN_SIDE : TN[t.dataset.f], n = +t.value, out = t.closest('.tn-sl')?.querySelector('.tn-val');
       if (out && T) { out.textContent = t.dataset.ax === 'side' ? (n ? '+' + n : '0') : tnTxt(t.dataset.f, n); out.className = 'tn-val ' + (n >= T.game[0] && n <= T.game[1] ? 'game' : n >= T.tested[0] && n <= T.tested[1] ? 'test' : 'un'); }
