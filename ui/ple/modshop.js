@@ -12,8 +12,13 @@
 
 import * as G3 from '../garage3d.js';
 import {Viewer, Showroom, lowEnd} from '../viewer3d.js';
+import {rigWheels} from './fitrig.js';
 
 let CAT = null, LOADING = null;
+// each rim's share of its tire's height (ple/rimsizes.json r, measured from the 3D models): how the rig sizes a rim
+// from another car on this car's tire, as the game does
+let RIMS = null;
+const rimsLoad = () => (RIMS ||= fetch('ple/rimsizes.json').then(r => r.json()).then(j => j?.rim || {}).catch(() => ({})));
 
 const HEX = /^[0-9a-f]{8}$/;
 const SLOT_LABEL = {bumper_f: 'Front bumper', bumper_r: 'Rear bumper', spoiler: 'Spoiler', bonnet: 'Hood', exhaust: 'Exhaust',
@@ -91,7 +96,10 @@ function foreignFiles(part, tier, prefer) {
   const files = [];
   for (const k of keys) {
     const p = (tier === 'hd' && v.tiers.hd?.pieces[k]) || W.pieces[k];
-    if (p) files.push({src: tier === 'hd' && p.hd ? p.hd : p.src, siren: false, role: p.role === 'wheel' || p.role === 'brake' ? 'wheel' : 'part', foreign: home.model, wheel: p.role === 'wheel'});
+    if (!p) continue;
+    // kind: what the rig (fitrig.js) makes of a wheel piece: a rim or a tire by the slot it's picked in
+    const sl = String(CAT.names?.[home.slot] || ''), kind = p.role === 'brake' ? 'brake' : /^rims/.test(sl) ? 'rim' : /^tyres/.test(sl) ? 'tire' : 'wheel';
+    files.push({src: tier === 'hd' && p.hd ? p.hd : p.src, siren: false, role: p.role === 'wheel' || p.role === 'brake' ? 'wheel' : 'part', foreign: home.model, wheel: p.role === 'wheel', kind, part});
   }
   if (v.decals[part]) files.push({src: v.decals[part].src, siren: false, role: 'decal', foreign: home.model});
   return files.length ? {files, slot: home.slot, model: home.model} : null;
@@ -149,19 +157,32 @@ export class Mod3D {
     this.key = '';
   }
   // show a car (assembleCar's answer for it); onProgress(got, total)
-  async show(car, swaps, {onProgress, keepView = false} = {}) {
+  // fit (the Tuning page's numbers, app.js m3Fit): {f: {ride, camber, spacing, rimSteps, grow}, r: {…}}
+  async show(car, swaps, {onProgress, keepView = false, fit = null} = {}) {
     const a = assembleCar(car, swaps, this.tier);
     if (!a) throw Object.assign(new Error('no model'), {code: 'no_model'});
     this.ctl?.abort();
     const ctl = this.ctl = new AbortController();
+    const shares = await rimsLoad();
     const files = a.files.map(f => ({src: f.src, siren: f.siren, role: f.role}));
     const root = await this.view.loadAssembly({files, hidden: a.hidden, paint: a.paint}, {onProgress, signal: ctl.signal, keepView});
-    // another model's wheels: moved from that model's hubs onto this car's
-    const kids = root.children, ownWheels = [], moving = [];
-    a.files.forEach((f, i) => { if (f.role === 'wheel' && !f.foreign) ownWheels.push(kids[i]); else if (f.foreign && f.wheel) moving.push(kids[i]); });
-    if (moving.length && ownWheels.length) snapWheels(ownWheels, moving);
+    const kids = root.children, ownWheels = [], moving = [], parts = [];
+    a.files.forEach((f, i) => {
+      if (f.role === 'wheel' && !f.foreign) ownWheels.push(kids[i]); else if (f.foreign && f.wheel) moving.push(kids[i]);
+      if (f.role !== 'wheel' || f.ref || !kids[i]) return;
+      const kind = f.kind || (f.piece === 'brake' ? 'brake' : 'wheel');
+      parts.push({obj: kids[i], kind, foreign: !!f.foreign, share: kind === 'rim' ? shares[f.part]?.r : undefined});
+    });
     // a part that floats is shown, as the game shows it (viewer3d.js would hide a piece away from the body)
     for (const k of kids) k.visible = true;
+    // THE FITMENT RIG (Dec 14): every wheel on this car's hubs, another car's rims sized to this car's tire, and the
+    // Tuning page's ride height, camber and offset on them. If it can't (no hubs found), the old snap
+    let rig = null;
+    try { rig = parts.length ? rigWheels(root, parts, {fit: fit || {}}) : null; } catch (e) { console.warn('fitment rig', e); rig = null; }
+    if (!rig) { for (const p of parts) p.obj.visible = true; if (moving.length && ownWheels.length) snapWheels(ownWheels, moving); }
+    a.rig = rig ? Object.fromEntries(Object.entries(rig.corners).map(([c, K]) => [c, {rimIn: K.rimInches || null, tireIn: K.tireInches}])) : null;
+    this.view.stage?.();
+    if (rig && !keepView) this.view.frame?.();      // framed on the car as the rig left it (lifted, squatted)
     this.view.render?.();
     return a;
   }

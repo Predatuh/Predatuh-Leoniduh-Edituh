@@ -1607,6 +1607,7 @@
     const s = slot(), G = S.garage[s.file];
     if (!G) { loadGarage(s.file); return `<div class="page">${pageHead('Tuning', 'cyan')}<p class="muted"><span class="spin"></span> Reading the garage…</p></div>`; }
     tiresLoad(); presetsLoad();
+    if (!M3() && !M3W) m3Load();              // the 3D view with the fitment rig (m3Fit)
     const X = S.mx ||= {key: null, slot: null, q: '', prev: null, n: 60, only3d: true};
     const cars = [...(G.vehicles || []).filter(c => c.key && c.partsEdit), ...pendingCars(s.file)];   // + cars picked but not in the save yet
     const v = cars.find(c => c.key === X.key) || cars[0];
@@ -1648,6 +1649,8 @@
     return `<div class="page">${pageHead('Tuning', 'cyan', 'Forza-style tuning: pick a setup or drag a slider, see the number, then Save &amp; download.')}
       <div class="note yellow small"><b>Experimental.</b> Every number here is a part in the car’s record. Past the blue part of a slider is untested: the game may ignore it. Try it on a backup.</div>
       <div class="cars mini-row">${carRow}</div>
+      <div class="card tube purple mx-stage tn-3d"><div class="m3-wrap"><div id="m3-slot" class="m3-slot"></div>${M3_WARN}</div>
+        <div class="row" style="margin-top:8px"><button class="btn small" data-act="m3-reset">Reset view</button><span class="muted small" id="m3-msg">${esc(M3MSG)}</span></div></div>
       <div class="tn-grid">
         <div class="card tube cyan tn-side"><h3 style="margin:0 0 4px">${esc(v.appName || v.label)}</h3><p class="muted small" style="margin:0 0 12px">${esc(v.label)}${v.plate ? ' · ' + esc(v.plate.replace(/\s+/g, ' ')) : ''}</p>
           ${s.workbench ? `<div class="note cyan small" style="margin:0 0 12px"><b>Build mode.</b> No save open: this car is kept as a build when you press <b>Save to My Builds</b>. Engine upgrades go on once it's in a save.</div>` : ''}${v.virtual && !s.workbench ? `<div class="note green small" style="margin:0 0 12px"><b>Not in the save yet.</b> ${v.replaces ? 'It goes in place of your ' + esc(carOf(s.file, v.replaces)?.label || 'car') : v.spotId ? 'It goes in ' + esc(spotName(G, v.spotId)) : v.standout ? 'A standout goes in the spot you picked' : 'It goes in the first free garage spot'} when you save, with everything you set here. No need to save it in first.</div>` : ''}
@@ -1913,6 +1916,17 @@
     M3V.view.resize?.();
     m3Draw();
   }
+  // FITMENT RIG (Dec 14): the Tuning page's numbers for the 3D view (ple/fitrig.js): ride height, camber and offset per
+  // axle, and the Wheel / Rim Size slider as rim steps from the game's default (7) and how much bigger the wheel is past 27
+  function m3Fit(file, v) {
+    const n = f => { try { return tnNow(file, v, f) || {}; } catch { return {}; } };
+    const H = n('height'), C = n('camber'), P = n('spacing'), Wh = n('wheel');
+    const ax = k => {
+      const F = Wh[k], S = +Wh.S || 0, N = F == null ? RIM_EST.base : F <= RIM_MAX ? F : RIM_MAX - S, W = F == null ? 0 : Math.max(0, Math.min(15, F - RIM_MAX));
+      return {ride: +H[k] || 0, camber: +C[k] || 0, spacing: +P[k] || 0, rimSteps: N - RIM_EST.base, grow: +(1 + RIM_EST.perWheel * W).toFixed(4)};
+    };
+    return {f: ax('F'), r: ax('R')};
+  }
   async function m3Draw() {
     const s = slot(), G = S.garage[s?.file], X = S.mx;
     const v = carOf(s?.file, X?.key);
@@ -1921,16 +1935,21 @@
     for (const [n, p] of Object.entries(g.mods[v.key] || {})) { const sl = C.slotByName[n]; if (sl) swaps[sl.hash] = p; }
     for (const [h, x] of Object.entries(g.swap[v.key] || {})) swaps[h] = x.part;
     if (X.slot && X.prev) swaps[X.slot] = X.prev;
-    const car = {model: v.model, words: carWords(s.file, v)}, sig = JSON.stringify([car, swaps]);
+    const fit = m3Fit(s.file, v);
+    const car = {model: v.model, words: carWords(s.file, v)}, sig = JSON.stringify([car, swaps, fit]);
     if (sig === M3SIG) return;
     const keep = !!M3SIG && JSON.parse(M3SIG)[0].model === v.model;
     M3SIG = sig;
     const msg = t => { M3MSG = t; const el = document.getElementById('m3-msg'); if (el) el.textContent = t; };
     msg('Loading the car…');
     try {
-      const a = await M3V.show(car, swaps, {keepView: keep, onProgress: (n, t) => t && msg(`Loading the car… ${Math.round(100 * n / t)}%`)});
+      const a = await M3V.show(car, swaps, {keepView: keep, fit, onProgress: (n, t) => t && msg(`Loading the car… ${Math.round(100 * n / t)}%`)});
       if (sig !== M3SIG) return;
-      msg(a.missing.length ? `${a.missing.length} part${a.missing.length === 1 ? ' has' : 's have'} no 3D model: the car is shown without ${a.missing.length === 1 ? 'it' : 'them'}.` : '');
+      // the fitment rig's sizes (rough estimate, like the badges)
+      const fr = a.rig && (a.rig.lf || a.rig.rf), rr = a.rig && (a.rig.lr || a.rig.rr);
+      const sz = K => K ? `${K.rimIn ? `≈${Math.round(K.rimIn)} in rim · ` : ''}≈${Math.round(K.tireIn)} in tire` : '';
+      const rigTxt = fr ? `Front ${sz(fr)}${rr && Math.round(rr.tireIn) !== Math.round(fr.tireIn) || rr && Math.round(rr.rimIn || 0) !== Math.round(fr.rimIn || 0) ? ` · rear ${sz(rr)}` : ''} (rough estimate).` : '';
+      msg([a.missing.length ? `${a.missing.length} part${a.missing.length === 1 ? ' has' : 's have'} no 3D model: the car is shown without ${a.missing.length === 1 ? 'it' : 'them'}.` : '', rigTxt].filter(Boolean).join(' '));
     } catch (e) { if (e.name !== 'AbortError' && sig === M3SIG) msg(e.code === 'no_model' ? 'There’s no 3D model of this car.' : 'The car couldn’t be loaded: ' + (e.message || e)); }
   }
   // RIM SIZES (Predatuh): every rim's size measured from its 3D model (ple/rimsizes.json): r = how much of its tyre's

@@ -326,7 +326,8 @@ export function assemble(v, n, tier = 'web', {mods = {}, clear = [], words = []}
     for (const k of new Set([...c.pieces.filter(k => !drop.has(k)), ...add])) {
       const p = (hdTier && v.tiers.hd?.pieces[k]) || W.pieces[k];
       if (!p) continue;
-      files.push({src: hdTier && p.hd ? p.hd : p.src, siren: siren.has(k), role: p.role === 'wheel' || p.role === 'brake' ? 'wheel' : 'part'});
+      // piece: the manifest's own role (wheel or brake): the fitment rig (ple/fitrig.js) keeps brakes their size
+      files.push({src: hdTier && p.hd ? p.hd : p.src, siren: siren.has(k), role: p.role === 'wheel' || p.role === 'brake' ? 'wheel' : 'part', piece: p.role || ''});
     }
     for (const k of refs) { const p = W.pieces[k]; if (p && !add.includes(k)) files.push({src: p.src, siren: false, role: 'wheel', ref: true}); }
   }

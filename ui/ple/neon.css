@@ -859,3 +859,7 @@ button.chip.gs-chip:hover { border-color: rgb(255 255 255 / .35); color: var(--t
 .news-box .news-list li { margin: 6px 0; }
 .news-box .news-older { margin-top: 12px; }
 .ver button.link { font: inherit; color: inherit; }
+
+/* Tuning: the 3D view with the fitment rig (Dec 14) */
+.tn-3d { margin: 0 0 14px; }
+.tn-3d .m3-slot { height: 420px; }
