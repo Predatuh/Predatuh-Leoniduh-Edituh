@@ -361,7 +361,8 @@ def hello_loop(data_dir, ple, version):
 
 
 def count_build(data_dir, ple, model_label):
-    """A build was made in My Builds: counted, with only the car's model, in the background."""
+    """A build was made: a car edited in the editor (its first edit in this run of the app, 1.2.1), or a car saved or
+    imported into My Builds. Counted with only the car's model, in the background."""
     if not counting(data_dir, ple):
         return
 

@@ -10038,6 +10038,9 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, C.set_settings(DATA, PLE, body))
             if path == '/api/community/compat':
                 return self._send(200, C.vote(DATA, PLE, body))
+            if path == '/api/community/count-build':     # 1.2.1: a car edited in the page (its first edit this run)
+                C.count_build(DATA, PLE, str(body.get('model') or '')[:40])
+                return self._send(200, {'ok': True})
             if path == '/api/community/act':
                 return self._send(200, C.act(DATA, PLE, body))
             if path == '/api/community/admin':
@@ -11105,11 +11108,7 @@ class H(BaseHTTPRequestHandler):
                     out = mybuilds.from_parts(DATA, body.get('model'), body.get('words'), body.get('label'), body.get('tags'), body.get('plate'))
                 except _fl.FeatureError as e:
                     raise Fail(str(e), getattr(e, 'detail', None))
-                try:
-                    import community as _C
-                    _C.count_build(DATA, PLE, ((out or {}).get('builds') or [{}])[0].get('modelLabel'))
-                except Exception:
-                    pass
+                # not counted here since 1.2.1: Build mode's car was counted when it was first edited (count-build)
                 return self._send(200, out)
             if not STATE.get('localEdit') and not STATE['console']:
                 raise Fail('no_console')

@@ -131,8 +131,29 @@
   // ---- edits not saved yet: per save file, kept in this browser storage for the open download
   const DKEY = () => 'ple-draft:' + (ST?.draftSession || ST?.selectionId || 'none');
   let DRAFT = {};
-  function loadDraft() { try { DRAFT = JSON.parse(localStorage.getItem(DKEY()) || '{}') || {}; } catch { DRAFT = {}; } }
-  function saveDraft() { try { localStorage.setItem(DKEY(), JSON.stringify(DRAFT)); } catch { /* storage off */ } }
+  function loadDraft() { try { DRAFT = JSON.parse(localStorage.getItem(DKEY()) || '{}') || {}; } catch { DRAFT = {}; } countEdits(true); }
+  function saveDraft() { try { localStorage.setItem(DKEY(), JSON.stringify(DRAFT)); } catch { /* storage off */ } countEdits(); }
+  // BUILDS MADE (1.2.1, Dec 14, Tanner: "everytime someone edits a car at all count it as a build. they dont have to be
+  // uploaded or saved to a game"): the first edit of each car (Tuning, Mod shop, Garage: parts, upgrades, plates, phone
+  // names; cars being added and Build mode too) counts once in this run of the app, with only its model, for the owner's
+  // Admin page (engine community.count_build; nothing when counting is off in Settings). Edits restored from an earlier
+  // run were counted then: loadDraft marks them without sending.
+  const COUNTED = new Set();
+  function countEdits(seed) {
+    for (const [file, d] of Object.entries(DRAFT)) {
+      const g = d?.garage; if (!g) continue;
+      const keys = new Set(['swap', 'mods', 'upgrades', 'parts', 'plates', 'names'].flatMap(k => Object.keys(g[k] || {})));
+      for (const k of keys) {
+        const id = file + '|' + k;
+        if (COUNTED.has(id)) continue;
+        if (seed) { COUNTED.add(id); continue; }
+        const v = carOf(file, k);
+        if (!v) continue;                     // its car isn't read yet: counted on a later edit
+        COUNTED.add(id);
+        api('/api/community/count-build', {body: {model: v.label || ''}}).catch(() => {});
+      }
+    }
+  }
   function draft(file) {
     const d = DRAFT[file] ||= {};
     d.money ||= {}; d.ammo ||= {}; d.items ||= {}; d.outfitEditor ||= {}; d.removeClothing ||= {}; d.naked ||= []; d.x ||= {};
@@ -3896,7 +3917,7 @@
       <div class="card tube green"><h2 class="neon green soft">Community</h2>
         <p class="sub">${cs.url ? `Community builds come from ${esc(host)}.` : 'The community server isn’t set up in this copy of the app yet.'} Builds you post show your GarlicSaves username as who made them: ${ST.garlic?.signedIn && ST.garlic?.username ? `<b>${esc(ST.garlic.username)}</b>` : 'sign in to GarlicSaves on Home to post'}.</p>
         ${cs.url ? `<label class="check" style="margin-top:10px"><input type="checkbox" data-act="cs-count" ${cs.count !== false ? 'checked' : ''}> Count this PC in the app’s usage numbers</label>
-        <p class="muted small" style="margin:4px 0 0 28px">Once a day the app tells the community server it was opened, with only its random install id, and a build you save in My Builds is counted by its car model. No names, saves or account details are kept, and no IP addresses (only a scrambled one for an hour, against spam). The app’s owner sees the totals.</p>` : ''}
+        <p class="muted small" style="margin:4px 0 0 28px">Once a day the app tells the community server it was opened, with only its random install id, and each car you edit (or save in My Builds) is counted once by its car model. No names, saves or account details are kept, and no IP addresses (only a scrambled one for an hour, against spam). The app’s owner sees the totals.</p>` : ''}
         <details style="margin-top:12px" ${cs.mod ? 'open' : ''}><summary class="muted small">Mod key ${cs.mod ? `<span class="badge pink">mod: ${esc(cs.modName || '')}</span>` : ''}</summary>
           <div class="stack" style="gap:8px;margin-top:8px"><p class="muted small" style="margin:0">If the app’s owner made you a mod, paste the key they sent you. Mods can remove a build from the Community page (and bring it back) on <a href="#/admin">Mod tools</a>.</p>
             <label class="stack" style="gap:4px"><span class="stat-label">Mod key</span><input type="password" id="cs-mod" data-keep autocomplete="off" placeholder="${cs.mod ? 'Saved: paste a new one to change it' : 'mod-…'}"></label>
@@ -4009,6 +4030,8 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.2.1', 'Dec 14, 2026', [
+      'Bug fixes.']],
     ['1.2.0', 'Dec 14, 2026', [
       'New: <b>Xbox</b>. Pick <b>PS5</b> or <b>Xbox</b> on Home. For Xbox: sign in with the Xbox app on this PC, use that account, then <b>Get my Xbox saves</b> downloads your GTA VI cloud saves and opens them in the editor in one click. Edit as usual, then <b>Save & download → Send to Xbox</b> (a backup is kept first, and Restore backup puts it back). Experimental, Windows only.']],
     ['1.1.9', 'Dec 14, 2026', [
