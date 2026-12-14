@@ -3431,14 +3431,33 @@
   }
 
   // ================================================================ SETTINGS
-  // THEMES (Dec 10): the neon tubes stay; the tube colors and the wall change. Kept in this browser.
-  const THEMES = [['', 'Neon Vice', 'Vice City neon: hot pink and cyan on dark brick.', ['#ff2ea6', '#18e4ff', '#b04dff']],
-    ['gator', 'Gator', 'Grassrivers swamp: lime and gold tubes on gator-scale green.', ['#8cff3f', '#f2c14e', '#2fd3a0']],
-    ['sunset', 'Sunset Strip', 'Vice Beach at dusk: orange and magenta over a warm haze.', ['#ff7a1a', '#ff3d81', '#ffb02e']],
-    ['lights', 'Lights & Sirens', 'Leonida police: red and blue on a midnight wall.', ['#ff2b3d', '#2b6bff', '#f4f6ff']]];
-  const themeNow = () => { try { return localStorage.getItem('ple-theme') || ''; } catch { return ''; } };
-  function themeSet(t) { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; try { localStorage.setItem('ple-theme', t); } catch { /* storage off */ } }
-  themeSet(themeNow());
+  // THEMES (Dec 10): the neon tubes stay; the tube colors and the wall change. CLEAN THEMES (1.1.7, Dec 14, Tanner: "10
+  // different themes ... non neon tubing etc basic ones, basic dark theme"): flat-… in ple/themes.css, no neon at all.
+  // [id, name, what it looks like, swatches (the background first for the clean ones), group]. The pick is kept in this
+  // PC's data folder (community.json theme), and the engine puts it on <html data-theme> as it serves the page: the
+  // window's own storage is new every start (before 1.1.7 the pick was lost each time the app opened).
+  const THEMES = [['', 'Neon Vice', 'Vice City neon: hot pink and cyan on dark brick.', ['#ff2ea6', '#18e4ff', '#b04dff'], 'neon'],
+    ['gator', 'Gator', 'Grassrivers swamp: lime and gold tubes on gator-scale green.', ['#8cff3f', '#f2c14e', '#2fd3a0'], 'neon'],
+    ['sunset', 'Sunset Strip', 'Vice Beach at dusk: orange and magenta over a warm haze.', ['#ff7a1a', '#ff3d81', '#ffb02e'], 'neon'],
+    ['lights', 'Lights & Sirens', 'Leonida police: red and blue on a midnight wall.', ['#ff2b3d', '#2b6bff', '#f4f6ff'], 'neon'],
+    ['flat-dark', 'Basic Dark', 'Plain dark gray with blue buttons.', ['#121214', '#4c8dff', '#38bdf8', '#4ade80'], 'flat'],
+    ['flat-light', 'Basic Light', 'White and light gray, dark text.', ['#f3f4f6', '#2563eb', '#0369a1', '#15803d'], 'flat'],
+    ['flat-amoled', 'AMOLED Black', 'True black with soft teal.', ['#000000', '#2dd4bf', '#60a5fa', '#c084fc'], 'flat'],
+    ['flat-slate', 'Slate', 'Blue-gray, calm and easy to read.', ['#1e293b', '#38bdf8', '#818cf8', '#6ee7b7'], 'flat'],
+    ['flat-graphite', 'Graphite', 'Charcoal with amber.', ['#242428', '#f59e0b', '#22d3ee', '#a3e635'], 'flat'],
+    ['flat-midnight', 'Midnight Blue', 'Deep navy with bright blue.', ['#111c33', '#5b9dff', '#7dd3fc', '#5eead4'], 'flat'],
+    ['flat-forest', 'Forest', 'Dark green with lime.', ['#142019', '#4ade80', '#a3e635', '#2dd4bf'], 'flat'],
+    ['flat-crimson', 'Crimson', 'Dark red-black with rose.', ['#1e1013', '#f43f5e', '#fda4af', '#f472b6'], 'flat'],
+    ['flat-sand', 'Sand', 'Warm light beige with copper.', ['#f4efe6', '#b45309', '#0f766e', '#9d174d'], 'flat'],
+    ['flat-contrast', 'High Contrast', 'Black and white with yellow: the easiest to read.', ['#000000', '#ffd400', '#00e5ff', '#ffffff'], 'flat']];
+  const themeNow = () => document.documentElement.dataset.theme || '';
+  function themeSet(t, keep = true) {
+    if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+    if (keep) api('/api/community/settings', {body: {theme: t}}).then(out => { S.cs = out; }).catch(() => toast('Couldn’t keep the theme for next time.', 'orange'));
+  }
+  // a pick from before 1.1.7 (kept in the window's storage) moves to the data folder once
+  (() => { let old = ''; try { old = localStorage.getItem('ple-theme') || ''; localStorage.removeItem('ple-theme'); } catch { /* storage off */ }
+    if (old && !themeNow() && THEMES.some(x => x[0] === old)) themeSet(old); })();
   // ---- ADMIN (Dec 12, Tanner: "an admin panel for my account only so i can give people mod status ... and a panel that
   // counts how many daily users, new users, builds created, builds uploaded and creates a log"). Only with the admin key
   // saved on this PC (Settings → Community → For the server’s owner); the server checks the key on every call. A mod
@@ -3567,8 +3586,9 @@
           <div class="stack" style="gap:8px;margin-top:8px"><label class="stack" style="gap:4px"><span class="stat-label">Admin key ${cs.admin ? '<span class="badge green">saved on this PC</span>' : ''}</span><input type="password" id="cs-admin" data-keep autocomplete="off" placeholder="${cs.admin ? 'Saved: type a new one to change it' : 'Only the server’s owner has this'}"></label>
             <label class="stack" style="gap:4px"><span class="stat-label">Server address (empty: the app’s own)</span><input type="text" id="cs-url" data-keep value="${cs.customUrl ? esc(cs.url) : ''}" placeholder="https://….workers.dev"></label>
             <div class="row"><button class="btn small" data-act="cs-save-adv">Save</button>${cs.admin ? '<a class="btn small" href="#/admin">Admin page</a><button class="btn small danger" data-act="cs-admin-clear">Forget the admin key</button>' : ''}</div></div></details></div>
-      <div class="card tube pink"><h2 class="neon pink soft">Look</h2><p class="sub">The neon stays; pick the colors.</p>
-        <div class="themes">${THEMES.map(([k, n, d, c]) => `<button class="theme${themeNow() === k ? ' on' : ''}" data-act="theme" data-t="${k}"><span class="sw">${c.map(x => `<i style="background:${x};color:${x}"></i>`).join('')}</span><b>${esc(n)}</b><span class="muted small">${esc(d)}</span></button>`).join('')}</div></div>
+      <div class="card tube pink"><h2 class="neon pink soft">Look</h2><p class="sub">Pick how the app looks. It changes right away and stays picked next time.</p>
+        ${[['neon', 'Neon', 'Glowing neon signs on a brick wall.'], ['flat', 'Clean', 'No neon: plain colors, plain text.']].map(([gk, gn, gd]) => `<div class="mo-sec" style="margin:12px 0 2px">${gn}</div><p class="muted small" style="margin:0 0 8px">${gd}</p>
+        <div class="themes">${THEMES.filter(x => x[4] === gk).map(([k, n, d, c]) => `<button class="theme ${gk}${themeNow() === k ? ' on' : ''}" data-act="theme" data-t="${k}"><span class="sw">${c.map((x, i) => `<i class="${gk === 'flat' && !i ? 'bgsw' : ''}" style="background:${x};color:${x}"></i>`).join('')}</span><b>${esc(n)}</b><span class="muted small">${esc(d)}</span></button>`).join('')}</div>`).join('')}</div>
       <div class="card tube yellow"><h2 class="neon yellow soft">Updates</h2>
         <div class="row" style="margin-bottom:10px"><span class="muted small">This copy is version ${esc(ST.appVersion || '')}.</span><button class="btn small" data-act="news">What’s new</button></div>
         ${ST.devCopy ? `<p class="sub"><b>This is the DEV COPY:</b> it runs your project folder from source, so it never updates itself from GitHub; its changes are the files in that folder. It keeps its own data (admin key, GarlicSaves sign-in, pairing, downloads) in <b>PredatuhLeoniduhEdituh-Dev</b>, apart from the copy installed from GitHub, which works the way everyone else’s does.</p>` : desk ? `<p class="sub">On every start the app checks your GitHub repository’s latest release. If it’s newer, it downloads the installer, installs it and starts again by itself.</p>
@@ -3671,6 +3691,9 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.1.7', 'Dec 14, 2026', [
+      '10 new <b>Clean</b> themes in Settings → Look, with no neon: Basic Dark, Basic Light, AMOLED Black, Slate, Graphite, Midnight Blue, Forest, Crimson, Sand and High Contrast. The four neon themes are still there.',
+      'The theme you pick now stays picked when you close and open the app.']],
     ['1.1.6', 'Dec 14, 2026', [
       '<b>Ride height</b> now goes up to <b>+50</b>, tested on a PS5 on lifted trucks.',
       '<b>Mod shop highest lift</b>: the Extra slider always works, even after you set the height by hand, and <b>Install</b> starts clean from the kit’s +20. With the kit on, the Ride height sliders keep it on, so you can squat or rake a lifted truck.']],

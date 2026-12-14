@@ -10726,6 +10726,15 @@ class H(BaseHTTPRequestHandler):
         if f.name == 'index.html':
             data = re.sub(rb'(src|href)="([^"?]+\.(?:js|css))"',
                           rb'\1="\2?v=' + VERSION.encode() + rb'"', data)
+            # Settings → Look (1.1.7): the saved theme on <html> from the first frame (community.json; the window's own
+            # storage is new each start, so the page alone would flash the neon first)
+            try:
+                import community as C
+                th = C.theme(DATA)
+            except Exception:
+                th = ''
+            if th and f.parent == UI.resolve():
+                data = data.replace(b'<html lang="en">', b'<html lang="en" data-theme="' + th.encode() + b'">', 1)
         headers = {'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store'}   # no stale files after an update
         if f.suffix == '.html':                          # engine/models3d.py: the page's one policy (Teleport map, View in 3D)
             headers.update({'Content-Security-Policy': models3d.page_csp(data, CFG), 'Referrer-Policy': 'no-referrer'})

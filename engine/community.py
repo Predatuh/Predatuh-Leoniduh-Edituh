@@ -89,7 +89,18 @@ def public_settings(data_dir, ple):
             # this PC's data folder, as the window's own storage doesn't last from one start to the next
             'tutorialPopup': d.get('tutorialPopup') is not False,
             # the version whose What's new the page showed last (Dec 14): it shows a version's changes once, after an update
-            'seenVersion': d.get('seenVersion') if re.fullmatch(r'\d{1,4}\.\d{1,4}\.\d{1,4}', str(d.get('seenVersion') or '')) else None}
+            'seenVersion': d.get('seenVersion') if re.fullmatch(r'\d{1,4}\.\d{1,4}\.\d{1,4}', str(d.get('seenVersion') or '')) else None,
+            # Settings → Look (1.1.7): kept here, as the window's own storage doesn't last from one start to the next
+            'theme': theme(data_dir)}
+
+
+THEME = re.compile(r'(?:|gator|sunset|lights|flat-(?:dark|light|amoled|slate|graphite|midnight|forest|crimson|sand|contrast))')
+
+
+def theme(data_dir):
+    """The look picked in Settings ('' = Neon Vice), or '' for anything not a known theme."""
+    t = str(_conf(data_dir).get('theme') or '')
+    return t if THEME.fullmatch(t) else ''
 
 
 MODKEY = re.compile(r'^mod-[A-Za-z0-9]{32}$')
@@ -111,6 +122,8 @@ def set_settings(data_dir, ple, body):
             d['count'] = body.get('count') is not False
         if 'tutorialPopup' in body:
             d['tutorialPopup'] = body.get('tutorialPopup') is not False
+        if 'theme' in body and THEME.fullmatch(str(body.get('theme') or '')):
+            d['theme'] = str(body.get('theme') or '')
         if 'seenVersion' in body and re.fullmatch(r'\d{1,4}\.\d{1,4}\.\d{1,4}', str(body.get('seenVersion') or '')):
             d['seenVersion'] = str(body['seenVersion'])
         _write(data_dir, d)

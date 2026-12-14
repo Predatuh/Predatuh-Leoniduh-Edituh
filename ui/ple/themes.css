@@ -1,0 +1,124 @@
+/* CLEAN THEMES (1.1.7, Dec 14, Tanner: "10 different themes for it so people can choose what they want it to look like.
+   non neon tubing etc basic ones, basic dark theme etc"). Settings → Look. Every theme named flat-… drops the neon: no
+   glow, no tube borders, no brick wall, no flicker, the plain reading font everywhere. The neon themes (Neon Vice, Gator,
+   Sunset Strip, Lights & Sirens) are in neon.css. The engine puts the saved theme on <html data-theme> as it serves the
+   page, so a theme shows from the first frame. */
+
+/* ---------------------------------------------------------------- the palettes */
+html[data-theme="flat-dark"] {                 /* Basic Dark */
+  --night: #121214; --night-2: #1b1b1f; --night-3: #242429; --night-4: #2f2f35; --line: rgb(255 255 255 / .10); --line-2: rgb(255 255 255 / .14);
+  --text: #ececf0; --text-2: #b3b3bc; --text-3: #85858f;
+  --pink: #4c8dff; --cyan: #38bdf8; --purple: #a78bfa; --yellow: #facc15; --orange: #fb923c; --green: #4ade80; --red: #f87171;
+}
+html[data-theme="flat-light"] {                /* Basic Light */
+  --night: #f3f4f6; --night-2: #ffffff; --night-3: #eef0f3; --night-4: #e2e5ea; --line: rgb(0 0 0 / .10); --line-2: rgb(0 0 0 / .14);
+  --text: #111827; --text-2: #4b5563; --text-3: #6b7280;
+  --pink: #2563eb; --cyan: #0369a1; --purple: #7c3aed; --yellow: #a16207; --orange: #c2410c; --green: #15803d; --red: #dc2626;
+}
+html[data-theme="flat-amoled"] {               /* AMOLED Black */
+  --night: #000000; --night-2: #0b0b0b; --night-3: #151515; --night-4: #202020; --line: rgb(255 255 255 / .09); --line-2: rgb(255 255 255 / .13);
+  --text: #f5f5f5; --text-2: #b8b8b8; --text-3: #8a8a8a;
+  --pink: #2dd4bf; --cyan: #60a5fa; --purple: #c084fc; --yellow: #fde047; --orange: #fdba74; --green: #86efac; --red: #fca5a5;
+}
+html[data-theme="flat-slate"] {                /* Slate */
+  --night: #0f172a; --night-2: #1e293b; --night-3: #273449; --night-4: #334155; --line: rgb(148 163 184 / .16); --line-2: rgb(148 163 184 / .24);
+  --text: #e2e8f0; --text-2: #a5b4c8; --text-3: #7c8ba1;
+  --pink: #38bdf8; --cyan: #818cf8; --purple: #c4b5fd; --yellow: #fcd34d; --orange: #fdba74; --green: #6ee7b7; --red: #fca5a5;
+}
+html[data-theme="flat-graphite"] {             /* Graphite */
+  --night: #1a1a1d; --night-2: #242428; --night-3: #2e2e33; --night-4: #3a3a40; --line: rgb(255 255 255 / .09); --line-2: rgb(255 255 255 / .14);
+  --text: #eeeeee; --text-2: #b9b9bd; --text-3: #8d8d93;
+  --pink: #f59e0b; --cyan: #22d3ee; --purple: #e879f9; --yellow: #fde047; --orange: #fb923c; --green: #a3e635; --red: #f87171;
+}
+html[data-theme="flat-midnight"] {             /* Midnight Blue */
+  --night: #0a1224; --night-2: #111c33; --night-3: #18264a; --night-4: #213259; --line: rgb(160 190 255 / .13); --line-2: rgb(160 190 255 / .2);
+  --text: #e6edff; --text-2: #a9b7d8; --text-3: #7d8bad;
+  --pink: #5b9dff; --cyan: #7dd3fc; --purple: #a5b4fc; --yellow: #fcd34d; --orange: #fdba74; --green: #5eead4; --red: #fda4af;
+}
+html[data-theme="flat-forest"] {               /* Forest */
+  --night: #0d1510; --night-2: #142019; --night-3: #1b2b22; --night-4: #24382d; --line: rgb(180 230 190 / .11); --line-2: rgb(180 230 190 / .18);
+  --text: #e6f2e9; --text-2: #aec5b4; --text-3: #7f9886;
+  --pink: #4ade80; --cyan: #a3e635; --purple: #2dd4bf; --yellow: #facc15; --orange: #fb923c; --green: #86efac; --red: #f87171;
+}
+html[data-theme="flat-crimson"] {              /* Crimson */
+  --night: #140b0d; --night-2: #1e1013; --night-3: #2a161b; --night-4: #381d24; --line: rgb(255 200 210 / .10); --line-2: rgb(255 200 210 / .16);
+  --text: #f6e9eb; --text-2: #cfb0b6; --text-3: #a07f86;
+  --pink: #f43f5e; --cyan: #fda4af; --purple: #f472b6; --yellow: #fbbf24; --orange: #fb923c; --green: #4ade80; --red: #ef4444;
+}
+html[data-theme="flat-sand"] {                 /* Sand (light) */
+  --night: #f4efe6; --night-2: #fffdf8; --night-3: #efe7da; --night-4: #e4d9c7; --line: rgb(60 40 20 / .12); --line-2: rgb(60 40 20 / .18);
+  --text: #2b2118; --text-2: #5c4a3a; --text-3: #85725f;
+  --pink: #b45309; --cyan: #0f766e; --purple: #9d174d; --yellow: #a16207; --orange: #c2410c; --green: #3f6212; --red: #b91c1c;
+}
+html[data-theme="flat-contrast"] {             /* High Contrast */
+  --night: #000000; --night-2: #000000; --night-3: #101010; --night-4: #1c1c1c; --line: rgb(255 255 255 / .45); --line-2: #ffffff;
+  --text: #ffffff; --text-2: #ffffff; --text-3: #dddddd;
+  --pink: #ffd400; --cyan: #00e5ff; --purple: #ff8cff; --yellow: #ffd400; --orange: #ffa133; --green: #33ff88; --red: #ff5c5c;
+}
+/* flat themes: a color is its own "core" (no hot center) */
+html[data-theme^="flat-"] {
+  --pink-core: var(--pink); --cyan-core: var(--cyan); --purple-core: var(--purple); --yellow-core: var(--yellow);
+  --orange-core: var(--orange); --green-core: var(--green); --red-core: var(--red);
+  --f-script: var(--f-text); --f-tube: var(--f-text); --f-neon: var(--f-text);
+  --tn-game: var(--green); --tn-test: var(--cyan); --tn-unc: var(--orange);
+}
+html[data-theme="flat-light"], html[data-theme="flat-sand"] { color-scheme: light; }
+
+/* ---------------------------------------------------------------- no neon */
+html[data-theme^="flat-"] *, html[data-theme^="flat-"] *::before, html[data-theme^="flat-"] *::after { text-shadow: none !important; box-shadow: none !important; }
+html[data-theme^="flat-"] .flicker, html[data-theme^="flat-"] .pulse { animation: none !important; }
+html[data-theme^="flat-"] .bricks { background: var(--night) !important; }
+html[data-theme^="flat-"] .bricks::after { display: none; }
+html[data-theme^="flat-"] .neon, html[data-theme^="flat-"] .neon.soft { color: var(--c); }
+html[data-theme^="flat-"] .unlit { color: var(--text-3); }
+html[data-theme^="flat-"] .tube { border: 1px solid var(--line-2); border-radius: 12px; }
+html[data-theme^="flat-"] .tube.dim { border-color: var(--line); }
+html[data-theme^="flat-"] .card.tube { border-top: 3px solid var(--c); background: var(--night-2); }
+html[data-theme^="flat-"] .card { box-shadow: 0 1px 2px rgb(0 0 0 / .14), 0 6px 18px rgb(0 0 0 / .10) !important; }
+html[data-theme^="flat-"] .side { background: var(--night-2); border-right: 1px solid var(--line); }
+html[data-theme^="flat-"] .logo-script { transform: none; font: 700 28px/1.1 var(--f-text); color: var(--pink); margin-bottom: 2px; }
+html[data-theme^="flat-"] .logo-block { font: 700 12px/1.2 var(--f-text); letter-spacing: .12em; word-spacing: .2em; color: var(--text-2); }
+html[data-theme^="flat-"] h1, html[data-theme^="flat-"] h2, html[data-theme^="flat-"] h3 { letter-spacing: 0; }
+html[data-theme^="flat-"] :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+html[data-theme^="flat-"] ::selection { background: color-mix(in srgb, var(--pink) 35%, transparent); }
+html[data-theme^="flat-"] .tn-range::-webkit-slider-thumb { border-color: var(--pink); }
+html[data-theme^="flat-"] .tn-range::-moz-range-thumb { border-color: var(--pink); }
+html[data-theme="flat-contrast"] .tube, html[data-theme="flat-contrast"] .btn, html[data-theme="flat-contrast"] input,
+html[data-theme="flat-contrast"] select { border-width: 2px; }
+html[data-theme="flat-contrast"] a { text-decoration: underline; }
+
+/* the neon look's own purple-black panels and borders, in the theme's colors */
+html[data-theme^="flat-"] .top { background: color-mix(in srgb, var(--night) 88%, transparent); }
+html[data-theme^="flat-"] .card { background: var(--night-2); }
+html[data-theme^="flat-"] :is(input[type=text], input[type=number], input[type=password], input[type=search], select, textarea) { background: var(--night-3); border-color: var(--line-2); }
+html[data-theme^="flat-"] :is(.car, .accard) { background: var(--night-2); border: 1px solid var(--line-2); }
+html[data-theme^="flat-"] :is(.car:hover, .car.sel) { border: 2px solid var(--c); }
+html[data-theme^="flat-"] :is(.car .pic, .acpic.art, .acpic.none) { background-color: var(--night-3); }
+html[data-theme^="flat-"] :is(.modal .box, .toast .t, .acchip, .gar) { background: var(--night-2); border-color: var(--line-2); }
+html[data-theme^="flat-"] :is(.step, .acsub, .slotpic, .shopchip, .kt, .kt-tag, .favb, .rb, .vb, .gh-mini, .gcar.free .pic, .chip) { border-color: var(--line-2); }
+html[data-theme^="flat-"] :is(.slotpic, .kt) { background: var(--night-3); }
+html[data-theme^="flat-"] :is(.tube.dim, .nav-link .dot, .btn, .note) { border-color: color-mix(in srgb, var(--c) 45%, var(--line-2)); }
+html[data-theme^="flat-"] .nav-link .dot { background: var(--c); }
+html[data-theme^="flat-"] .chip .lamp, html[data-theme^="flat-"] .gs-live .lamp { background: var(--text-3); }
+html[data-theme="flat-contrast"] .nav-link { text-decoration: none; }
+
+/* ---------------------------------------------------------------- light themes: pale text made for a dark wall */
+html:is([data-theme="flat-light"], [data-theme="flat-sand"]) :is(.tn-val.game, .tn-delta.up, .tn-d.up, .green-t) { color: var(--green); }
+html:is([data-theme="flat-light"], [data-theme="flat-sand"]) :is(.tn-val.un, .tn-est, .tn-x, .slotrow .cur.edited) { color: var(--orange); }
+html:is([data-theme="flat-light"], [data-theme="flat-sand"]) :is(.tn-delta.down, .tn-d.down, .red-t) { color: var(--red); }
+html:is([data-theme="flat-light"], [data-theme="flat-sand"]) .tn-val { background: var(--night-3); }
+html:is([data-theme="flat-light"], [data-theme="flat-sand"]) .badge.orange { color: var(--orange); }
+html:is([data-theme="flat-light"], [data-theme="flat-sand"]) .kt-tag.ok { color: var(--green) !important; }
+html:is([data-theme="flat-light"], [data-theme="flat-sand"]) .kt-tag.no { color: var(--red) !important; }
+html:is([data-theme="flat-light"], [data-theme="flat-sand"]) :is(.tn-row, .mo-sec) { border-color: var(--line); }
+html:is([data-theme="flat-light"], [data-theme="flat-sand"]) .tn-row.edited { background: linear-gradient(90deg, color-mix(in srgb, var(--pink) 10%, transparent), transparent 60%); }
+html:is([data-theme="flat-light"], [data-theme="flat-sand"]) .tn-kittot b { color: var(--green); }
+html:is([data-theme="flat-light"], [data-theme="flat-sand"]) .alpha-strip, html:is([data-theme="flat-light"], [data-theme="flat-sand"]) .alpha-strip b { color: var(--red); }
+
+/* ---------------------------------------------------------------- the picker (Settings → Look) */
+.theme .sw i.bgsw { border: 1px solid rgb(127 127 127 / .55); box-shadow: none; }
+html[data-theme^="flat-"] .theme { border: 1px solid var(--line-2); background: var(--night-3); }
+html[data-theme^="flat-"] .theme.on { border: 2px solid var(--pink); }
+html:is([data-theme="flat-light"], [data-theme="flat-sand"]) :is(.tn-tab.on, .tn-cls, .rb.on, .vb.on) { color: #fff; }
+html:is([data-theme="flat-light"], [data-theme="flat-sand"]) .tn-kitbtn.on { color: var(--green); border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); }
+html:is([data-theme="flat-light"], [data-theme="flat-sand"]) .tn-kitrow.on { background: linear-gradient(90deg, color-mix(in srgb, var(--green) 8%, transparent), transparent 70%); }
