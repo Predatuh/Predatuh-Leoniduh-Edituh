@@ -142,7 +142,7 @@
   function countEdits(seed) {
     for (const [file, d] of Object.entries(DRAFT)) {
       const g = d?.garage; if (!g) continue;
-      const keys = new Set(['swap', 'mods', 'upgrades', 'parts', 'plates', 'names'].flatMap(k => Object.keys(g[k] || {})));
+      const keys = new Set(['swap', 'mods', 'upgrades', 'parts', 'plates', 'names', 'bp', 'finish', 'owners', 'specs', 'sirens', 'cond'].flatMap(k => Object.keys(g[k] || {})));
       for (const k of keys) {
         const id = file + '|' + k;
         if (COUNTED.has(id)) continue;
@@ -159,6 +159,7 @@
     d.money ||= {}; d.ammo ||= {}; d.items ||= {}; d.outfitEditor ||= {}; d.removeClothing ||= {}; d.naked ||= []; d.x ||= {};
     d.garage ||= {}; const g = d.garage;
     g.add ||= []; g.plates ||= {}; g.upgrades ||= {}; g.mods ||= {}; g.untrack ||= {}; g.parts ||= {}; g.own ||= {}; g.swap ||= {}; g.reset ||= {}; g.shared ||= []; g.names ||= {}; g.force ||= {};
+    g.bp ||= {}; g.finish ||= {}; g.owners ||= {}; g.specs ||= {}; g.sirens ||= {}; g.cond ||= {}; g.trunks ||= {};   // 1.2.2 car extras
     return d;
   }
   // Every save rebuilds the save from the download with the WHOLE list of edits (engine: patch applies to the original),
@@ -172,7 +173,7 @@
     const g = d.garage || {};
     return Object.keys(d.money || {}).length + Object.keys(d.ammo || {}).length + (d.removeClothing?.all?.length || 0) + (d.naked?.length || 0) + Object.values(d.outfitEditor || {}).reduce((a, x) => a + Object.keys(x?.slots || {}).length, 0) + (g.add || []).length + (g.shared || []).length + Object.keys(g.names || {}).length + Object.keys(g.plates || {}).length + Object.keys(g.own || {}).length + Object.keys(g.reset || {}).length + Object.values(g.swap || {}).reduce((a, x) => a + Object.keys(x).length, 0)
       + Object.values(g.upgrades || {}).reduce((n, a) => n + a.length, 0) + Object.values(g.mods || {}).reduce((n, m) => n + Object.keys(m).length, 0)
-      + Object.keys(g.untrack || {}).length + Object.values(g.parts || {}).reduce((n, x) => n + (x.add || []).length, 0)
+      + Object.keys(g.untrack || {}).length + Object.values(g.parts || {}).reduce((n, x) => n + (x.add || []).length, 0) + cxCount(g)
       + (MORE().count ? MORE().count(d.x || {}) : 0);
   }
   const totalDraft = () => (ST?.slots || []).reduce((n, s) => n + (isDirty(s.file) ? Math.max(1, draftCount(s.file)) : 0), 0);
@@ -853,7 +854,7 @@
     const inG = v => { const f = S.gGarage || ''; if (!f) return true; const sp = spotOf(v.spotId);
       return f === 'outside' ? !!sp?.ambient : f === 'other' ? !sp : sp?.property === f && !sp.ambient; };
     const cards = (G.vehicles || []).filter(v => (!S.gFav || isFav('cars', carFavKey(v))) && inG(v)).map(v => {
-      const id = v.key || v.guid, edited = d.plates[v.key] || d.upgrades[v.key]?.length || Object.keys(d.mods[v.key] || {}).length || d.untrack[v.key];
+      const id = v.key || v.guid, edited = d.plates[v.key] || d.upgrades[v.key]?.length || Object.keys(d.mods[v.key] || {}).length || d.untrack[v.key] || ['bp', 'finish', 'owners', 'specs', 'sirens', 'cond'].some(k => v.key in (d[k] || {})) || d.trunks?.[v.guid];
       return `<button class="car ${v.policeLook ? 'purple' : 'cyan'}${S.sel === id ? ' sel' : ''}" data-act="car" data-id="${esc(id)}">
         <div class="pic" ${carPic(G, v.model)}>${carPic(G, v.model) ? '' : 'NO PHOTO'}</div>
         <div class="nm">${esc(v.label)}</div><div class="meta">${esc(spotText(G, v))}</div>
@@ -887,6 +888,7 @@
       <div class="row"><a class="btn primary lit" href="#/addcar">Add a car</a>${G.freeSpots ? '' : '<span class="muted small">No free garage spot: buy a garage in the game, or replace a car with a build.</span>'}
         ${favN ? `<div class="acsubs" style="margin:0 0 0 auto"><button class="acsub${S.gFav ? '' : ' on'}" data-act="g-fav" data-on="">All cars</button><button class="acsub${S.gFav ? ' on' : ''}" data-act="g-fav" data-on="1">♥ Favorites <span>${favN}</span></button></div>` : ''}</div>
       ${garagesCard}
+      ${cxBulkPlates(s.file, G, d)}
       ${looseCard(G, d)}
       ${sel ? carDetail(G, sel, d) : ''}
       <div class="cars">${adds}${sharedCards}${cards || '<p class="empty">No vehicles in this save.</p>'}</div></div>`;
@@ -961,11 +963,474 @@
       ${v.partsEdit ? `<div class="card"><h3>Reset to stock <span class="badge yellow">experimental</span></h3><p class="muted small" style="margin:-4px 0 10px">Every part back to a stock ${esc(v.label)}: copied parts, swaps, mod-shop parts and upgrades off. The plate stays.</p>
         ${d.reset?.[key] ? `<div class="row"><span class="badge green">resets when you save</span><button class="btn small" data-act="reset-undo" data-key="${esc(key)}">Undo</button></div>` : `<button class="btn small danger" data-act="car-reset" data-key="${esc(key)}" ${stockOf(v.model) ? '' : 'disabled'}>Reset car to stock</button>`}</div>` : ''}
       ${v.key && v.where === 'garage' ? `<div class="card"><div class="row"><h3 style="margin:0">My Builds</h3><button class="btn small" data-act="car-fav" data-key="${esc(carFavKey(v))}" style="margin-left:auto">${isFav('cars', carFavKey(v)) ? '♥ Favorite' : '♡ Add to favorites'}</button><button class="btn small primary lit" data-act="mb-save" data-key="${esc(v.key)}">Save as My Build</button></div><p class="muted small" style="margin:8px 0 0">Keep this car's whole build (every part, wheels, ride height, colors, plate and phone name) on this PC, to drop into any save later or swap in for another car.</p></div>` : ''}
-      ${plate}${phoneName(G, v, d)}${ups}${tracker}${mods}
+      ${plate}${cxPlateGrid(slot().file, G, v, d)}${phoneName(G, v, d)}${ups}${tracker}${mods}
+      ${cxCards(slot().file, G, v, d)}
       <div class="card"><h3>Copy parts <span class="badge yellow">experimental</span></h3><p class="muted small" style="margin:-4px 0 10px">Move the parts that make a car special, like a lift or a blacked-out windshield, from one car to another.</p>
         <div class="row">${v.partWords?.length ? `<button class="btn small primary" data-act="cp-open" data-from="save:${esc(v.key)}">Copy this car’s parts to another car</button>` : ''}${v.partsEdit ? `<button class="btn small" data-act="cp-open" data-to="${esc(v.key)}">Copy parts onto this car</button>` : ''}</div></div>
       <div class="note purple"><b>Ride height and suspension:</b> a save only lists which parts a car has fitted. A truck sits higher or lower only when one of its parts sets that, like the Cultivator Sandking’s lift. Use <b>Copy parts</b> above to try one on another truck.</div>
       ${parts}</div>`;
+  }
+
+  // ================================================================ CAR EXTRAS (1.2.2, Tanner: "lets add 1 2 3 5 6 7 8 9
+  // 10 11"): Save Garage's car tools (1.54.0 to 1.62.0, engine/garage.py) in the neon Garage, each kept in the draft and
+  // written by Save & download with the rest: bulletproof ("bulletproof", 1.61.0), paint finish ("finishes"), full carbon
+  // (the Mod shop's part finish lists, "mods"), registered to ("owners"), police spec and lights ("specs", "sirens"),
+  // condition ("condition"), trunk ("trunks"), plate designs (the plate_front_rear list, "mods"), and presets (Save
+  // Garage's own SGP codes, kept in the same browser store as the classic studio's). All experimental.
+  const cxX = t => `<span class="badge yellow">${esc(t || 'experimental')}</span>`;
+  // ---- BULLETPROOF (garage.py PROTECTION; Save Garage 1.61.0, PRs #395/#397): glass, run-flat tires, body armor
+  const BP_LABEL = {glass: 'Bulletproof windows', tyres: 'Run-flat tires', body: 'Body armor'};
+  const cxBpNow = v => v.protectionStacked ? 'stack' : (v.protection || []).length >= 3 ? 'on' : (v.protection || []).length ? 'part' : 'off';
+  function cxBulletproof(file, v, g) {
+    if (!v.key || !v.protectionEdit) return '';
+    const now = cxBpNow(v), pick = v.key in g.bp ? (g.bp[v.key] === 'stack' ? 'stack' : g.bp[v.key] ? 'on' : 'off') : null, cur = pick || now;
+    const seg = (val, t) => `<button class="tn-seg${cur === val ? ' on' : ''}" data-act="cx-bp" data-key="${esc(v.key)}" data-v="${val}">${t}</button>`;
+    const has = (v.protection || []).map(p => BP_LABEL[p]).join(', ');
+    return `<div class="card${pick ? ' edited' : ''}"><div class="row"><h3 style="margin:0">Bulletproof</h3>${cxX()}${pick ? `<button class="btn small" data-act="cx-bp" data-key="${esc(v.key)}" data-v="" style="margin-left:auto">Undo</button>` : ''}</div>
+      <div class="tn-segs" style="margin-top:10px">${seg('off', 'Off')}${seg('on', 'Bulletproof (3 parts)')}${seg('stack', 'Stacked (5 parts)')}</div>
+      <p class="muted small" style="margin:8px 0 0">Now: ${esc(now === 'stack' ? 'windows plus both tire and armor grades (5 parts)' : has || 'none')}${now === 'part' ? ' (only some of it)' : ''}.${v.protectionWeak ? ' Its body armor is a grade players saw bullets go through: Bulletproof fits the one that stops them.' : ''}</p>
+      <p class="muted small" style="margin:6px 0 0">The game’s own armor parts. Bullets don’t break the windows (a window let down or shot open can’t go back up), shot tires go flat but the car keeps rolling, and the body stops bullets, though explosions can still wreck it. Stacked fits both grades of tires and armor: players saw a higher strength rating with all five. Tested on an Xbox by players, not on a PS5 yet.</p></div>`;
+  }
+  // ---- PAINT FINISH (garage.py PAINT FINISH; Save Garage 1.57.0): the mod shop's Paint Type, color shift ones first
+  function cxFinishName(G, it) {
+    const all = G?.paintFinishes?.items || [], f = all.find(x => x.item === it);
+    if (!f) return 'A finish the game doesn’t name';
+    if (f.name) return f.name;
+    return `Color shift ${all.filter(x => x.shift && !x.name).findIndex(x => x.item === it) + 1}`;
+  }
+  function cxFinish(file, G, v, g) {
+    const items = G?.paintFinishes?.items || [], pf = v.paintFinish;
+    if (!v.key || !items.length || !pf) return '';
+    if (!pf.edit) return pf.why === 'paint_pns' ? `<div class="card"><h3>Paint finish</h3><p class="muted small">This car has a Pay ’n’ Spray respray, so its paint finish is left alone.</p></div>` : '';
+    const pick = g.finish[v.key] || null, now = pf.item || null, cur = pick || now;
+    const chip = f => `<button class="tn-seg${f.item === cur ? ' on' : ''}" data-act="cx-finish" data-key="${esc(v.key)}" data-item="${esc(f.item)}" ${f.seenOn?.length ? `title="As on ${esc(f.seenOn.slice(0, 2).join(', '))}"` : ''}>${esc(cxFinishName(G, f.item))}${f.shop ? '' : ' <span class="tn-x">not sold</span>'}</button>`;
+    return `<div class="card wide${pick ? ' edited' : ''}"><div class="row"><h3 style="margin:0">Paint finish</h3>${cxX()}${pick ? `<button class="btn small" data-act="cx-finish" data-key="${esc(v.key)}" data-item="" style="margin-left:auto">Undo</button>` : ''}</div>
+      <p class="muted small" style="margin:6px 0 10px">Now: <b>${esc(now ? cxFinishName(G, now) : 'stock')}</b>${pick ? ` → <b class="yellow-t">${esc(cxFinishName(G, pick))}</b>` : ''}. The mod shop’s Paint Type, including finishes it never sells. Color shift (holographic, chameleon) changes between the car’s color and its partner color with the light and the angle, so how it looks depends on the car and its colors. Not tested on a PS5 yet.</p>
+      <div class="mo-sec">Color shift</div><div class="tn-segs wrap">${items.filter(f => f.shift).map(chip).join('')}</div>
+      <div class="mo-sec" style="margin-top:10px">Other finishes</div><div class="tn-segs wrap">${items.filter(f => !f.shift).map(chip).join('')}</div></div>`;
+  }
+  // ---- FULL CARBON (expcodes' fork via Save Garage 1.57.0: stCarbon): every part finish list of the car that has a
+  // carbon option set to one weave, through the Mod shop's own lists (so each goes in with its shop row, as the shop does)
+  const CARBON = ['Twill Weave Gloss Carbon', 'Twill Weave Matte Carbon', 'Plain Gloss Carbon', 'Plain Dry Carbon', 'Forged Gloss Carbon', 'Forged Dry Carbon',
+    'Large Twill Weave Gloss Carbon', 'Large Twill Weave Dry Carbon', 'Large Plain Gloss Carbon', 'Large Plain Dry Carbon', 'Large Forged Gloss Carbon', 'Large Forged Dry Carbon'];
+  const cxRaw = p => String(shopName(p) || '');
+  const cxCarbonSlots = (G, v) => (G?.mods?.models?.[v.model] || []).filter(x => /^respray_/.test(x.slot) && (x.options || []).some(p => /carbon/i.test(cxRaw(p))));
+  function cxCarbonOpt(sl, want) {
+    const kind = t => ({weave: /forged/.test(t) ? 'forged' : /plain/.test(t) ? 'plain' : /twill/.test(t) ? 'twill' : '', dry: /dry|matte/.test(t), large: /large/.test(t)});
+    const w = want.toLowerCase(), k = kind(w);
+    let best = null, top = -1;
+    for (const p of sl.options || []) {
+      const t = cxRaw(p).toLowerCase();
+      if (!/carbon/.test(t) || / \+ |package/.test(t)) continue;
+      const c = kind(t), n = t.endsWith(w) ? 100 : (c.weave === k.weave ? 8 : 0) + (c.dry === k.dry ? 4 : 0) + (c.large === k.large ? 2 : 0);
+      if (n > top) { top = n; best = p; }
+    }
+    return best;
+  }
+  const cxSlotNow = (g, v, slotName) => slotName in (g.mods[v.key] || {}) ? g.mods[v.key][slotName] : v.mods?.slots?.[slotName]?.part ?? null;
+  function cxCarbon(file, G, v, g) {
+    if (!v.key || !v.modEdit) return '';
+    const sls = cxCarbonSlots(G, v);
+    if (!sls.length) return '';
+    const have = CARBON.filter(c => sls.some(sl => sl.options.some(p => cxRaw(p).toLowerCase().endsWith(c.toLowerCase()))));
+    const onAll = c => sls.every(sl => cxSlotNow(g, v, sl.slot) === cxCarbonOpt(sl, c));
+    const pend = sls.filter(sl => sl.slot in (g.mods[v.key] || {})).length;
+    const name = c => c.replace(/ Carbon$/, '');
+    return `<div class="card${pend ? ' edited' : ''}"><div class="row"><h3 style="margin:0">Full carbon</h3>${cxX()}<span class="muted small">${nf.format(sls.length)} panels on this car</span>${pend ? `<button class="btn small" data-act="cx-carbon" data-key="${esc(v.key)}" data-c="" style="margin-left:auto">Undo</button>` : ''}</div>
+      <p class="muted small" style="margin:6px 0 10px">Every panel this car’s mod shop can finish in carbon (hood, bumpers, mirrors, roof, trim…) set to one weave, the way the shop writes each one. Fenders and doors stay painted: the game has no carbon for them. Not tested on a PS5 yet.</p>
+      <div class="tn-segs wrap">${have.map(c => `<button class="tn-seg${onAll(c) ? ' on' : ''}" data-act="cx-carbon" data-key="${esc(v.key)}" data-c="${esc(c)}">${esc(name(c))}</button>`).join('')}
+        <button class="tn-seg" data-act="cx-carbon" data-key="${esc(v.key)}" data-c="paint">All painted (stock)</button></div></div>`;
+  }
+  function cxCarbonSet(file, v, c) {
+    const G = S.garage[file], g = draft(file).garage, sls = cxCarbonSlots(G, v);
+    let n = 0;
+    for (const sl of sls) {
+      if (!c) { if (g.mods[v.key]) delete g.mods[v.key][sl.slot]; continue; }
+      const p = c === 'paint' ? (sl.stock?.[0] ?? (sl.nullable ? null : undefined)) : cxCarbonOpt(sl, c);
+      if (p === undefined || (c !== 'paint' && p == null)) continue;
+      const own = v.mods?.slots?.[sl.slot]?.part ?? null;
+      if (v.mods?.slots?.[sl.slot]?.locked) continue;
+      if ((p ?? null) === own) { if (g.mods[v.key]) delete g.mods[v.key][sl.slot]; } else { (g.mods[v.key] ||= {})[sl.slot] = p; n++; }
+    }
+    if (g.mods[v.key] && !Object.keys(g.mods[v.key]).length) delete g.mods[v.key];
+    saveDraft();
+    return n;
+  }
+  // ---- REGISTERED TO (garage.py OWNERS, PR #132 by NexusRisen): Jason, Lucia or both
+  function cxOwner(v, g) {
+    if (!v.key || !v.ownerEdit) return '';
+    const base = v.owner || '', edited = v.key in g.owners, cur = edited ? g.owners[v.key] : base;
+    const seg = (val, t) => `<button class="tn-seg${cur === val ? ' on' : ''}" data-act="cx-owner" data-key="${esc(v.key)}" data-v="${val}">${t}</button>`;
+    return `<div class="card${edited ? ' edited' : ''}"><div class="row"><h3 style="margin:0">Registered to</h3>${cxX()}${edited ? `<button class="btn small" data-act="cx-owner" data-key="${esc(v.key)}" data-v="undo" style="margin-left:auto">Undo</button>` : ''}</div>
+      <div class="tn-segs" style="margin-top:10px">${seg('jason', 'Jason')}${seg('lucia', 'Lucia')}${seg('', 'Both')}</div>
+      <p class="muted small" style="margin:8px 0 0">The game registers each garage car to Jason, to Lucia or to both. Not tested on a PS5: what the game does when it changes isn’t known yet.</p></div>`;
+  }
+  // ---- POLICE (garage.py POLICE SPEC, #155; LIGHTS AND SIREN, 1.54.0)
+  const SIREN_COLORS = {red_blue: 'Red and blue', blue: 'Blue only', amber: 'Amber'};
+  function cxPolice(file, G, v, g) {
+    if (!v.key) return '';
+    const parts = [];
+    if (v.specEdit) {
+      const want = typeof g.specs[v.key] === 'boolean' ? g.specs[v.key] : !!v.policeSpec;
+      const seg = (val, t) => `<button class="tn-seg${want === val ? ' on' : ''}" data-act="cx-spec" data-key="${esc(v.key)}" data-v="${val ? 1 : 0}">${t}</button>`;
+      parts.push(`<div class="tn-row"><div class="tn-rh"><b>Police spec</b>${v.specTested ? '<span class="kt-tag ok">tested on a PS5 (Bison 1800)</span>' : '<span class="kt-tag">not tested on this car yet</span>'}</div><div class="tn-segs">${seg(false, 'Normal')}${seg(true, 'Police')}</div>
+        <p class="tn-note">The game treats it as a police vehicle: traffic made way for a Bison 1800 on its police spec when its siren was on, and the siren sound comes with it. A police vehicle takes no fuel at a gas station and a mod shop won’t work on it, so switch it back before you customize it.</p></div>`);
+    }
+    const opts = G?.sirens?.options || [];
+    if (v.sirenEdit && opts.length) {
+      const kit = G.sirens.kits?.[v.model] || {liveries: [], lights: [], sound: null}, base = {...(v.siren || {}), bar: v.siren?.bar || ''}, st = g.sirens[v.key] || {};
+      const k = esc(v.key), dept = keys => (keys || []).map(x => G.sirens.departments?.[x] || x).join(', ');
+      const curBar = 'bar' in st ? (st.bar || '') : base.bar;
+      parts.push(`<div class="tn-row"><div class="tn-rh"><b>Roof light bar</b></div><select data-act="cx-siren" data-key="${k}" data-f="bar"><option value=""${curBar === '' ? ' selected' : ''}>None (bare roof)</option>${opts.map(o => `<option value="${esc(o.hash)}"${curBar === o.hash ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select>
+        <p class="tn-note">Another light bar from the game’s police cars. On a car whose own police versions use another bar, the game may show it oddly.</p></div>`);
+      if (kit.liveries.length > 1) { const cur = st.livery || base.livery || '';
+        parts.push(`<div class="tn-row"><div class="tn-rh"><b>Department livery</b></div><select data-act="cx-siren" data-key="${k}" data-f="livery">${kit.liveries.some(o => o.hash === cur) ? '' : `<option value="">${cur ? 'As it is now' : 'None'}</option>`}${kit.liveries.map(o => `<option value="${esc(o.hash)}"${cur === o.hash ? ' selected' : ''}>${esc(o.departments?.length ? dept(o.departments) : 'Its own police livery')}</option>`).join('')}</select></div>`); }
+      if (kit.lights.length > 1) { const cur = st.lights || base.lights || '';
+        parts.push(`<div class="tn-row"><div class="tn-rh"><b>Light pattern</b></div><select data-act="cx-siren" data-key="${k}" data-f="lights">${kit.lights.some(o => o.hash === cur) ? '' : `<option value="">${cur ? 'As it is now' : 'None'}</option>`}${kit.lights.map(o => `<option value="${esc(o.hash)}"${cur === o.hash ? ' selected' : ''}>${esc(SIREN_COLORS[o.colours] || 'Red and blue')}${o.departments?.length ? ` (${esc(dept(o.departments))})` : ''}</option>`).join('')}</select></div>`); }
+      if (kit.sound && !base.sound) parts.push(`<label class="check"><input type="checkbox" data-act="cx-siren-snd" data-key="${k}" ${st.sound ? 'checked' : ''}> Add the siren sound part this model’s police cars carry</label>`);
+    }
+    if (!parts.length) return '';
+    const edited = v.key in g.specs || v.key in g.sirens;
+    return `<div class="card${edited ? ' edited' : ''}"><div class="row"><h3 style="margin:0">Police</h3>${cxX()}${edited ? `<button class="btn small" data-act="cx-police-undo" data-key="${esc(v.key)}" style="margin-left:auto">Undo</button>` : ''}</div>${parts.join('')}
+      <p class="muted small" style="margin:8px 0 0">Light bar, livery, lights and siren sound aren’t tested on a PS5 yet.</p></div>`;
+  }
+  // ---- CONDITION (garage.py; vehstats.py): fuel, dirt and damage of a car out in the world, and repair, refuel, clean
+  function cxCondition(v, g) {
+    if (!v.key) return '';
+    const c = v.condition;
+    if (!c) return v.repairCost ? `<div class="card"><h3>Condition</h3><p class="muted small">Parked in a garage, so the save keeps no fuel, dirt or damage for it. Repair bill on this car: $${nf.format(v.repairCost)}.</p></div>` : '';
+    const want = g.cond[v.key] || {}, pct = x => `${nf.format(Math.round(x * 100))}%`;
+    const box = (f, label, need) => `<label class="check"><input type="checkbox" data-act="cx-cond" data-key="${esc(v.key)}" data-f="${f}" ${want[f] ? 'checked' : ''} ${v.conditionEdit && need ? '' : 'disabled'}> ${label}${need ? '' : ' <span class="muted small">(nothing to do)</span>'}</label>`;
+    return `<div class="card${Object.keys(want).length ? ' edited' : ''}"><div class="row"><h3 style="margin:0">Condition</h3>${cxX()}</div>
+      <div class="row" style="margin:8px 0">${c.fuel != null ? `<span class="badge cyan">Fuel ${pct(c.fuel)}</span>` : ''}${c.dirt != null ? `<span class="badge cyan">Dirt ${pct(c.dirt)}</span>` : ''}<span class="badge ${c.damaged ? 'orange' : 'green'}">${c.damaged ? 'Damaged' : 'No damage'}</span>${v.repairCost ? `<span class="badge orange">Repair bill $${nf.format(v.repairCost)}</span>` : ''}</div>
+      <div class="row">${box('repair', 'Repair', c.damaged || !!v.repairCost)}${box('refuel', 'Refuel', c.fuel != null && c.fuel < 1)}${box('clean', 'Clean', c.dirt != null && c.dirt > 0)}</div>
+      <p class="muted small" style="margin:8px 0 0">Written the way the game’s own repair does: fuel full, dirt off. Not tested on a PS5 yet.</p></div>`;
+  }
+  // ---- TRUNK (garage.py TRUNKS; the Garage Trunk Editor, #227 by huoadf): size, and stash bags of loot in its slots
+  function cxTrunkNow(v, g) {
+    const d = g.trunks[v.guid];
+    if (d) return d;
+    const t = v.trunk || {size: 0, slots: []};
+    return {size: t.size || 0, slots: (t.slots || []).filter(sl => sl.slotIndex != null).map(sl => ({slotIndex: sl.slotIndex, item: sl.item, qty: sl.qty || 1, label: sl.label,
+      contents: (sl.contents || []).map(c => ({item: c.item, qty: c.qty || 1, label: c.label}))}))};
+  }
+  function cxTrunk(file, G, v, g) {
+    const C = G?.trunkCatalog;
+    if (!v.guid || !C || v.where !== 'garage' || !v.spotId || !v.key) return '';
+    const t = cxTrunkNow(v, g), edited = !!g.trunks[v.guid], sizes = [...(C.sizes || []), ...(C.sizesExp || [])];
+    const seg = n => `<button class="tn-seg${t.size === n ? ' on' : ''}" data-act="cx-tsize" data-guid="${esc(v.guid)}" data-n="${n}">${n ? `${n} slots` : 'No trunk'}${(C.sizesExp || []).includes(n) ? ' <span class="tn-x">experimental</span>' : ''}</button>`;
+    const label = sl => { const p = (C.presets || []).find(x => x.item === sl.item && x.contents?.[0]?.item === sl.contents?.[0]?.item);
+      if (p) return p.label; const b = (C.bags || []).find(x => x.id === sl.item);
+      return `${b?.label || sl.label || 'Item ' + sl.item}${sl.contents?.length ? ': ' + sl.contents.map(c => `${(C.commodities || []).find(x => x.id === c.item)?.label || c.label || c.item} ×${c.qty}`).join(', ') : ''}`; };
+    const rows = [];
+    for (let i = 0; i < t.size; i++) {
+      const sl = t.slots.find(x => x.slotIndex === i), p = sl && (C.presets || []).find(x => x.item === sl.item && x.contents?.[0]?.item === sl.contents?.[0]?.item && x.contents?.[0]?.qty === sl.contents?.[0]?.qty);
+      rows.push(`<div class="row" style="gap:8px;margin:4px 0"><span class="muted small" style="width:52px">Slot ${i + 1}</span><select data-act="cx-tslot" data-guid="${esc(v.guid)}" data-i="${i}">
+        <option value=""${sl ? '' : ' selected'}>Empty</option>${sl && !p ? `<option value="keep" selected>${esc(label(sl))}</option>` : ''}
+        ${(C.presets || []).map(x => `<option value="${esc(x.id)}"${p?.id === x.id ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select></div>`);
+    }
+    return `<div class="card${edited ? ' edited' : ''}"><div class="row"><h3 style="margin:0">Trunk</h3>${cxX()}${edited ? `<button class="btn small" data-act="cx-tundo" data-guid="${esc(v.guid)}" style="margin-left:auto">Undo</button>` : ''}</div>
+      <div class="tn-segs wrap" style="margin-top:10px">${sizes.map(seg).join('')}</div>
+      ${t.size ? `<div class="row" style="margin:10px 0 4px;gap:8px"><b class="small">Fill every slot with</b><select data-act="cx-tfill" data-guid="${esc(v.guid)}"><option value="">Pick a bag…</option><option value="empty">Empty them all</option>${(C.presets || []).map(x => `<option value="${esc(x.id)}">${esc(x.label)}</option>`).join('')}</select></div>${rows.join('')}` : ''}
+      <p class="muted small" style="margin:8px 0 0">Stash bags of loot to sell at a fence, in the trunk slots. ${v.trunkGame != null ? `The game gives this model ${v.trunkGame ? v.trunkGame + ' slots' : 'no trunk'}. ` : ''}Up to 10 slots is what the game’s own trunks have; 16 is experimental. Not tested on a PS5 yet: keep a backup.</p></div>`;
+  }
+  function cxTrunkSet(file, v, fn) {
+    const g = draft(file).garage, t = JSON.parse(JSON.stringify(cxTrunkNow(v, g)));
+    fn(t, S.garage[file]?.trunkCatalog || {});
+    t.slots = t.slots.filter(sl => sl.slotIndex < t.size).sort((a, b) => a.slotIndex - b.slotIndex);
+    const base = cxTrunkNow(v, {trunks: {}}), sig = x => JSON.stringify([x.size, x.slots.map(sl => [sl.slotIndex, sl.item, sl.qty, (sl.contents || []).map(c => [c.item, c.qty])])]);
+    if (sig(t) === sig(base)) delete g.trunks[v.guid]; else g.trunks[v.guid] = t;
+    saveDraft();
+  }
+  const cxPresetSlot = (C, id, i) => { const p = (C.presets || []).find(x => x.id === id); return p ? {slotIndex: i, item: p.item, qty: p.qty || 1, contents: (p.contents || []).map(c => ({...c}))} : null; };
+  // ---- PLATE DESIGNS (garage.py MODS 1.57.0 PLATES): every design the game has, with its picture
+  function cxPlateGrid(file, G, v, g) {
+    const sl = (G?.mods?.models?.[v.model] || []).find(x => x.slot === 'plate_front_rear');
+    if (!v.key || !v.modEdit || !sl) return '';
+    const cur = cxSlotNow(g, v, 'plate_front_rear'), P = G.mods.plates || {}, q = (S.plq || '').trim().toLowerCase(), grp = S.plg || '';
+    const all = (sl.options || []).map(p => ({p, d: P[p]})).filter(x => x.d);
+    if (!all.length) return '';
+    const groups = (G.mods.plateGroups || []).filter(x => all.some(y => y.d.group === x.key));
+    const shown = all.filter(x => (!grp || x.d.group === grp) && (!q || x.d.name.toLowerCase().includes(q))).sort((a, b) => a.d.name.localeCompare(b.d.name, 'en'));
+    const tile = x => `<button class="cx-pl${x.p === cur ? ' on' : ''}" data-act="cx-plate" data-key="${esc(v.key)}" data-p="${esc(x.p)}" title="${esc(x.d.name)}"><img src="${esc(x.d.img)}" alt="" width="96" height="48" loading="lazy" decoding="async"><span>${esc(x.d.name)}</span>${x.d.seen ? '' : '<i>never seen in a save</i>'}</button>`;
+    const edited = 'plate_front_rear' in (g.mods[v.key] || {});
+    return `<details class="cx-plates"${S.plOpen ? ' open' : ''} data-cxfold="plOpen"><summary><b>Plate design</b> · ${esc(P[cur]?.name || shopName(cur) || 'stock')}${edited ? ' <span class="badge yellow">changed</span>' : ''} <span class="muted small">(${nf.format(all.length)} designs, pick one)</span></summary>
+      <div class="row" style="margin:10px 0;gap:8px"><input type="search" data-act="cx-plq" placeholder="Search plates" value="${esc(S.plq || '')}" data-keep style="width:200px"><select data-act="cx-plg"><option value="">All plates (${nf.format(all.length)})</option>${groups.map(x => `<option value="${esc(x.key)}"${x.key === grp ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select>
+        ${edited ? `<button class="btn small" data-act="cx-plate" data-key="${esc(v.key)}" data-p="undo">Undo</button>` : ''}</div>
+      <div class="cx-plgrid">${shown.map(tile).join('') || '<p class="muted small">No plate matches.</p>'}</div>
+      <p class="muted small">Every plate design the game has, not only the ones its shop sells. “Never seen in a save” ones are written the way the game holds its own plates, but may not show. Experimental.</p></details>`;
+  }
+  // ---- MANY CARS' PLATES (Save Garage 1.57.0 "Change plates on many cars"): one text and/or design onto ticked cars
+  function cxBulkPlates(file, G, g) {
+    const cars = (G.vehicles || []).filter(v => v.key && (v.plateEdit || (v.modEdit && (G.mods?.models?.[v.model] || []).some(x => x.slot === 'plate_front_rear'))));
+    if (cars.length < 2) return '';
+    const B = S.bulk ||= {text: '', design: '', off: {}, q: ''}, P = G.mods?.plates || {};
+    const designs = [...new Set(cars.flatMap(v => (G.mods?.models?.[v.model] || []).find(x => x.slot === 'plate_front_rear')?.options || []))].filter(p => P[p]);
+    const q = B.q.trim().toLowerCase(), byName = {};
+    for (const p of designs) { const n = P[p].name; if (!byName[n]) byName[n] = p; }
+    const tiles = Object.entries(byName).filter(([n]) => !q || n.toLowerCase().includes(q)).sort((a, b) => a[0].localeCompare(b[0], 'en')).map(([n, p]) => `<button class="cx-pl${B.design === n ? ' on' : ''}" data-act="cx-bk-design" data-n="${esc(n)}"><img src="${esc(P[p].img)}" alt="" width="96" height="48" loading="lazy" decoding="async"><span>${esc(n)}</span></button>`).join('');
+    const chosen = cars.filter(v => !B.off[v.key]);
+    return `<details class="card tube yellow cx-bulk"${S.bulkOpen ? ' open' : ''} data-cxfold="bulkOpen"><summary><h2 class="neon yellow soft" style="display:inline;margin:0">Change plates on many cars</h2> <span class="muted small">one plate text and/or design on every car you tick</span></summary>
+      <div class="row" style="margin:12px 0;gap:8px"><input type="text" data-act="cx-bk-text" data-keep maxlength="8" placeholder="Plate text (optional)" value="${esc(B.text)}" style="width:190px;text-transform:uppercase">
+        <input type="search" data-act="cx-bk-q" data-keep placeholder="Search designs" value="${esc(B.q)}" style="width:180px">${B.design ? `<span class="badge cyan">Design: ${esc(B.design)}</span><button class="btn small" data-act="cx-bk-design" data-n="">No design change</button>` : ''}</div>
+      <div class="cx-plgrid small">${tiles}</div>
+      <div class="row" style="margin-top:12px;gap:8px"><div class="mo-sec" style="margin:0">Cars (${chosen.length} of ${cars.length} ticked)</div><button class="btn small" data-act="cx-bk-all" data-on="1">Tick all</button><button class="btn small" data-act="cx-bk-all" data-on="">Untick all</button></div>
+      <div class="row wrap" style="gap:6px 14px">${cars.map(v => `<label class="check"><input type="checkbox" data-act="cx-bk-car" data-key="${esc(v.key)}" ${B.off[v.key] ? '' : 'checked'}> ${esc(v.appName || v.label)}${v.plate ? ` <span class="plate">${esc(v.plate)}</span>` : ''}</label>`).join('')}</div>
+      <div class="row" style="margin-top:12px"><button class="btn primary lit" data-act="cx-bk-go" ${(B.text || B.design) && chosen.length ? '' : 'disabled'}>Set on ${chosen.length} car${chosen.length === 1 ? '' : 's'}</button><span class="muted small">Same text on several cars is fine. A design a car’s list doesn’t have is skipped for that car. Designs are experimental.</span></div></details>`;
+  }
+  const PLATE_OK = to => /^[A-Z0-9]{1,3}( {1,2}[A-Z0-9]{1,3})?$|^[A-Z0-9]{1,6}$/.test(to);
+  // ---- PRESETS (Save Garage 1.57.0 "My presets", SGP1/SGP2/SGP3 codes): a car's Mod shop picks that aren't its
+  // factory ones, by list, under a name; put on another car in one click, or passed on as a code. Kept in the same
+  // browser store as the classic editor's studio ('sg-studio-presets'), so presets made there show here too.
+  const PRE_KEY = 'sg-studio-presets';
+  const preOk = p => !!p && typeof p.name === 'string' && /^[0-9a-f]{8}$/.test(p.model || '') && Array.isArray(p.items) && p.items.length > 0 && p.items.length <= 255;
+  const preAll = () => { try { const j = JSON.parse(localStorage.getItem(PRE_KEY) || '[]'); return Array.isArray(j) ? j.filter(preOk) : []; } catch { return []; } };
+  const prePut = l => { try { localStorage.setItem(PRE_KEY, JSON.stringify(l.slice(0, 200))); } catch { /* full or private */ } };
+  const preId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const slotHash = (G, name) => (G?.mods?.slots || []).find(x => x.slot === name)?.hash || (joaat(name) >>> 0).toString(16).padStart(8, '0');
+  const preFactory = (sl, p) => (p ?? null) === (sl.stock?.[0] ?? null) || (!p && !(sl.stock || []).length);
+  function preTake(file, v, name) {
+    const G = S.garage[file], g = draft(file).garage, items = [];
+    for (const sl of G?.mods?.models?.[v.model] || []) { const p = cxSlotNow(g, v, sl.slot); if (!preFactory(sl, p)) items.push([slotHash(G, sl.slot), p || '']); }
+    return items.length ? {id: preId(), name: String(name || '').trim().slice(0, 40) || 'My preset', model: v.model, at: Date.now(), items: items.slice(0, 255)} : null;
+  }
+  function preApply(file, v, p) {
+    const G = S.garage[file], g = draft(file).garage, list = G?.mods?.models?.[v.model] || [];
+    const by = new Map(list.map(sl => [slotHash(G, sl.slot), sl]));
+    let n = 0, skip = 0;
+    for (const [h, part] of p.items) {
+      const sl = h ? by.get(h) : list.find(x => (x.options || []).includes(part));
+      if (!sl || (part ? !(sl.options || []).includes(part) : sl.nullable === false && !(sl.stock || []).length)) { skip++; continue; }
+      if (v.mods?.slots?.[sl.slot]?.locked) { skip++; continue; }
+      const want = part || (sl.stock?.[0] ?? null), own = v.mods?.slots?.[sl.slot]?.part ?? null;
+      if (want === own) { if (g.mods[v.key]) delete g.mods[v.key][sl.slot]; } else (g.mods[v.key] ||= {})[sl.slot] = want;
+      n++;
+    }
+    if (g.mods[v.key] && !Object.keys(g.mods[v.key]).length) delete g.mods[v.key];
+    saveDraft();
+    return {n, skip};
+  }
+  // the share code module (ui/sharecode2.js + its tables) is loaded the first time a code is made or read
+  let SC2 = null;
+  function sc2Load() {
+    if (SC2) return SC2;
+    const add = src => new Promise((ok, no) => { const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = no; document.head.appendChild(el); });
+    SC2 = (window.SGShareData ? Promise.resolve() : add('sharecode2-data.js')).then(() => window.SGShareCode || add('sharecode2.js')).then(() => window.SGShareCode).catch(e => { SC2 = null; throw e; });
+    return SC2;
+  }
+  const preClean = t => String(t || '').replace(/[­​-‍⁠﻿]/g, '').replace(/[‐-―−﹘﹣－]/g, '-').replace(/\s+/g, '').replace(/^[`'"<“”‘’]+|[`'">“”‘’]+$/g, '');
+  const B64U = t => Uint8Array.from(atob(String(t).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const CRC = (() => { const tb = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; tb[n] = c >>> 0; }
+    return u8 => { let c = 0xffffffff; for (const b of u8) c = tb[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }; })();
+  async function preRead(text) {
+    const t = preClean(text);
+    if (!t) return {err: 'Paste a preset code first.'};
+    if (/^SGV\d{1,3}-/i.test(t) || /^PLE/i.test(t)) return {err: 'That’s a car code. Import it on Garage → Import a build code instead. Preset codes start with SGP.'};
+    const m = /^SGP(\d{1,3})-([A-Za-z0-9_-]*)$/i.exec(t);
+    if (!m) return {err: 'That isn’t a preset code. Preset codes start with SGP.'};
+    const ver = +m[1];
+    if (ver === 3) {
+      let d; try { d = (await sc2Load()).presetDecode(m[2]); } catch (e) { return {err: e?.code === 'share_version' ? 'That preset code is from a newer version of Save Garage.' : 'This preset code is incomplete or was changed. Copy it again in full.'}; }
+      const p = {id: preId(), name: d.name.slice(0, 40) || 'Shared preset', model: d.model, at: Date.now(), items: d.items, shared: true};
+      return preOk(p) ? {p} : {err: 'This preset code is incomplete or was changed.'};
+    }
+    if (ver !== 1 && ver !== 2) return {err: 'That preset code is from a newer version of Save Garage.'};
+    try {
+      const u8 = B64U(m[2]), body = u8.slice(0, -4), crc = ((u8[u8.length - 4] << 24) | (u8[u8.length - 3] << 16) | (u8[u8.length - 2] << 8) | u8[u8.length - 1]) >>> 0;
+      if (CRC(Uint8Array.from([...('SGP' + ver)].map(c => c.charCodeAt(0)).concat([...body]))) !== crc) return {err: 'This preset code is incomplete or was changed.'};
+      let o = 0; const b = () => { if (o >= body.length) throw new Error('short'); return body[o++]; };
+      const hx = () => (((b() << 24) | (b() << 16) | (b() << 8) | b()) >>> 0).toString(16).padStart(8, '0');
+      if (b() !== ver) return {err: 'That preset code is from a newer version of Save Garage.'};
+      const nl = b(), name = new TextDecoder('utf-8', {fatal: true}).decode(body.slice(o, o + nl)); o += nl;
+      const model = hx(), items = [];
+      if (ver === 1) for (let n = b(); n > 0; n--) { const h = hx(), w = hx(); items.push([h, w === '00000000' ? '' : w]); }
+      else { for (let n = b(); n > 0; n--) items.push(['', hx()]); for (let n = b(); n > 0; n--) { const h = hx(), w = hx(); items.push([h, w]); } for (let n = b(); n > 0; n--) items.push([hx(), '']); }
+      const p = {id: preId(), name: name.slice(0, 40) || 'Shared preset', model, at: Date.now(), items, shared: true};
+      return o === body.length && preOk(p) ? {p} : {err: 'This preset code is incomplete or was changed.'};
+    } catch { return {err: 'This preset code is incomplete or was changed.'}; }
+  }
+  function cxPresets(file, G, v, g) {
+    if (!v.key || !v.modEdit || !(G?.mods?.models?.[v.model] || []).length) return '';
+    const mine = preAll(), take = preTake(file, v, ''), carName = m => catIndex(G).get(m)?.label || G.mods?.models?.[m] && m || m;
+    const list = mine.map(p => `<div class="row" style="gap:8px;margin:6px 0"><div class="grow"><b>${esc(p.name)}</b> <span class="muted small">${esc(carName(p.model))} · ${nf.format(p.items.length)} parts${p.shared ? ' · imported' : ''}</span></div>
+        <button class="btn small primary" data-act="cx-pre-apply" data-key="${esc(v.key)}" data-id="${esc(p.id)}">Put on this car</button><button class="btn small" data-act="cx-pre-code" data-id="${esc(p.id)}">Code</button><button class="btn small danger" data-act="cx-pre-del" data-id="${esc(p.id)}">Delete</button></div>
+        ${S.preCode?.id === p.id ? `<textarea class="cx-code" readonly rows="2" onclick="this.select()">${esc(S.preCode.code)}</textarea>` : ''}`).join('');
+    return `<div class="card"><div class="row"><h3 style="margin:0">Presets</h3>${cxX()}<span class="muted small">share codes work with Save Garage (SGP…)</span></div>
+      <p class="muted small" style="margin:6px 0 10px">Save this car’s Mod shop parts (the ones that aren’t its factory parts) under a name, then put them on any car in one click, or share them as a code. A part another car’s list doesn’t have is left out.</p>
+      <div class="row" style="gap:8px"><input type="text" id="cx-pre-name" data-keep maxlength="40" placeholder="Preset name" style="width:200px"><button class="btn small primary lit" data-act="cx-pre-save" data-key="${esc(v.key)}" ${take ? '' : 'disabled'}>Save this car’s parts (${nf.format(take?.items.length || 0)})</button></div>
+      ${list || '<p class="muted small" style="margin:8px 0 0">No presets yet.</p>'}
+      <div class="row" style="gap:8px;margin-top:10px"><input type="text" id="cx-pre-in" data-keep placeholder="Paste a preset code (SGP…)" spellcheck="false" style="width:260px"><button class="btn small" data-act="cx-pre-import">Import code</button></div>
+      ${S.preErr ? `<p class="note red small">${esc(S.preErr)}</p>` : ''}
+      <div class="row" style="margin-top:12px"><button class="btn small danger" data-act="cx-factory" data-key="${esc(v.key)}">Back to factory</button><span class="muted small">Every Mod shop list of this car back to its factory part (lift, wheels and other Tuning picks stay; <b>Reset car to stock</b> above takes everything off).</span></div></div>`;
+  }
+  function cxFactory(file, v) {
+    const G = S.garage[file], g = draft(file).garage;
+    let n = 0;
+    for (const sl of G?.mods?.models?.[v.model] || []) {
+      if (v.mods?.slots?.[sl.slot]?.locked) continue;
+      const want = sl.stock?.[0] ?? (sl.nullable ? null : undefined);
+      if (want === undefined) continue;
+      const own = v.mods?.slots?.[sl.slot]?.part ?? null;
+      if (want === own) { if (g.mods[v.key]) delete g.mods[v.key][sl.slot]; } else { (g.mods[v.key] ||= {})[sl.slot] = want; n++; }
+    }
+    if (g.mods[v.key] && !Object.keys(g.mods[v.key]).length) delete g.mods[v.key];
+    saveDraft();
+    return n;
+  }
+  // every extra card of a car, in the car's page
+  function cxCards(file, G, v, d) {
+    const parts = [cxBulletproof(file, v, d), cxFinish(file, G, v, d), cxCarbon(file, G, v, d), cxPolice(file, G, v, d), cxOwner(v, d), cxTrunk(file, G, v, d), cxCondition(v, d), cxPresets(file, G, v, d)].filter(Boolean);
+    return parts.length ? `<div class="mo-sec" style="margin:16px 0 8px">More for this car (from Save Garage)</div><div class="cx-grid">${parts.join('')}</div>` : '';
+  }
+  // the clicks
+  function cxAct(a, b, s) {
+    const file = s.file, g = draft(file).garage, v = b.dataset.key ? carOf(file, b.dataset.key) : null;
+    switch (a) {
+      case 'cx-bp': { if (!v) return true; const val = b.dataset.v, now = cxBpNow(v);
+        if (!val || val === now) delete g.bp[v.key]; else g.bp[v.key] = val === 'stack' ? 'stack' : val === 'on';
+        saveDraft(); render(true); return true; }
+      case 'cx-finish': { if (!v) return true; const it = b.dataset.item;
+        if (!it || it === v.paintFinish?.item) delete g.finish[v.key]; else g.finish[v.key] = it; saveDraft(); render(true); return true; }
+      case 'cx-carbon': { if (!v) return true; const n = cxCarbonSet(file, v, b.dataset.c);
+        if (b.dataset.c && b.dataset.c !== 'paint') toast(`${n} panel${n === 1 ? '' : 's'} set to ${b.dataset.c}. Save it on Save & download.`, 'green'); render(true); return true; }
+      case 'cx-owner': { if (!v) return true; const val = b.dataset.v;
+        if (val === 'undo' || val === (v.owner || '')) delete g.owners[v.key]; else g.owners[v.key] = val; saveDraft(); render(true); return true; }
+      case 'cx-spec': { if (!v) return true; const want = b.dataset.v === '1';
+        if (want === !!v.policeSpec) delete g.specs[v.key]; else g.specs[v.key] = want; saveDraft(); render(true); return true; }
+      case 'cx-police-undo': if (v) { delete g.specs[v.key]; delete g.sirens[v.key]; saveDraft(); render(true); } return true;
+      case 'cx-tsize': { const car = (S.garage[file]?.vehicles || []).find(c => c.guid === b.dataset.guid); if (car) { cxTrunkSet(file, car, t => { t.size = +b.dataset.n; }); render(true); } return true; }
+      case 'cx-tundo': delete g.trunks[b.dataset.guid]; saveDraft(); render(true); return true;
+      case 'cx-plate': { if (!v) return true; const p = b.dataset.p;
+        if (p === 'undo') { if (g.mods[v.key]) { delete g.mods[v.key].plate_front_rear; if (!Object.keys(g.mods[v.key]).length) delete g.mods[v.key]; } saveDraft(); }
+        else if ((v.mods?.slots?.plate_front_rear?.part ?? null) === p) { if (g.mods[v.key]) { delete g.mods[v.key].plate_front_rear; if (!Object.keys(g.mods[v.key]).length) delete g.mods[v.key]; } saveDraft(); }
+        else shopUse(file, v, {slot: 'plate_front_rear'}, p);
+        render(true); return true; }
+      case 'cx-bk-design': S.bulk.design = b.dataset.n || ''; render(true); return true;
+      case 'cx-bk-all': { const G = S.garage[file]; S.bulk.off = {}; if (!b.dataset.on) for (const c of G?.vehicles || []) if (c.key) S.bulk.off[c.key] = true; render(true); return true; }
+      case 'cx-bk-go': { const G = S.garage[file], B = S.bulk, P = G.mods?.plates || {}, to = B.text.trim().toUpperCase();
+        if (to && !PLATE_OK(to)) { toast('Plate text: use A–Z and 0–9, up to 3, a space, up to 3 more.', 'red'); return true; }
+        let nt = 0, nd = 0, skip = 0;
+        for (const car of (G.vehicles || []).filter(c => c.key && !B.off[c.key])) {
+          if (to && car.plateEdit) { g.plates[car.key] = {key: car.key, from: car.plateState === 'placeholder' ? '' : (car.plate || ''), to}; nt++; }
+          if (B.design) { const sl = (G.mods?.models?.[car.model] || []).find(x => x.slot === 'plate_front_rear'), p = sl?.options?.find(w => P[w]?.name === B.design);
+            if (car.modEdit && p && !car.mods?.slots?.plate_front_rear?.locked) { if ((car.mods?.slots?.plate_front_rear?.part ?? null) !== p) (g.mods[car.key] ||= {}).plate_front_rear = p; nd++; } else skip++; }
+        }
+        saveDraft(); render(true); toast(`Plates set: ${nt ? `text on ${nt} car${nt === 1 ? '' : 's'}` : ''}${nt && nd ? ', ' : ''}${nd ? `design on ${nd}` : ''}${skip ? ` (${skip} skipped: no such design on their list)` : ''}. Save it on Save & download.`, 'green'); return true; }
+      case 'cx-pre-save': { if (!v) return true; const p = preTake(file, v, $('#cx-pre-name')?.value);
+        if (!p) { toast('This car has only its factory parts: nothing to keep.', 'yellow'); return true; }
+        prePut([p, ...preAll()]); S.preErr = ''; toast(`Preset “${p.name}” saved (${p.items.length} parts).`, 'green'); render(true); return true; }
+      case 'cx-pre-apply': { const p = preAll().find(x => x.id === b.dataset.id); if (!v || !p) return true; const r = preApply(file, v, p);
+        toast(`${r.n} part${r.n === 1 ? '' : 's'} put on${r.skip ? `, ${r.skip} left out (not on this car’s lists)` : ''}. Save it on Save & download.`, r.n ? 'green' : 'yellow'); render(true); return true; }
+      case 'cx-pre-del': prePut(preAll().filter(x => x.id !== b.dataset.id)); if (S.preCode?.id === b.dataset.id) S.preCode = null; render(true); return true;
+      case 'cx-pre-code': { const p = preAll().find(x => x.id === b.dataset.id); if (!p) return true;
+        if (S.preCode?.id === p.id) { S.preCode = null; render(true); return true; }
+        const G = S.garage[file];
+        sc2Load().then(sc => { const code = sc.presetEncode(p, G?.mods?.models?.[p.model] || null); S.preCode = {id: p.id, code}; navigator.clipboard?.writeText(code).catch(() => {}); toast('Code copied.', 'green'); render(true); })
+          .catch(() => toast('The share code tables couldn’t be loaded.', 'red'));
+        return true; }
+      case 'cx-pre-import': { const t = $('#cx-pre-in')?.value;
+        preRead(t).then(r => { if (r.err) { S.preErr = r.err; render(true); return; } S.preErr = ''; prePut([r.p, ...preAll()]); toast(`Preset “${r.p.name}” imported (${r.p.items.length} parts). Put it on a car with “Put on this car”.`, 'green'); render(true); });
+        return true; }
+      case 'cx-factory': { if (!v) return true; const n = cxFactory(file, v); toast(n ? `${n} list${n === 1 ? '' : 's'} back to factory. Save it on Save & download.` : 'Already factory.', n ? 'green' : 'yellow'); render(true); return true; }
+    }
+    return false;
+  }
+  // the selects, ticks and text boxes
+  function cxChange(t, s, live) {
+    const a = t.dataset?.act, file = s.file, g = draft(file).garage;
+    if (!a || !a.startsWith('cx-')) return false;
+    const v = t.dataset.key ? carOf(file, t.dataset.key) : null, G = S.garage[file];
+    if (a === 'cx-plq') { S.plq = t.value; if (!live) render(true); else { clearTimeout(cxChange.tm); cxChange.tm = setTimeout(() => render(true), 250); } return true; }
+    if (a === 'cx-bk-q') { (S.bulk ||= {text: '', design: '', off: {}, q: ''}).q = t.value; clearTimeout(cxChange.tm); cxChange.tm = setTimeout(() => render(true), 250); return true; }
+    if (a === 'cx-bk-text') { S.bulk.text = t.value.toUpperCase(); if (!live) render(true); return true; }
+    if (live) return false;
+    switch (a) {
+      case 'cx-plg': S.plg = t.value; render(true); return true;
+      case 'cx-bk-car': if (t.checked) delete S.bulk.off[t.dataset.key]; else S.bulk.off[t.dataset.key] = true; render(true); return true;
+      case 'cx-siren': { if (!v) return true; const st = {...(g.sirens[v.key] || {})}, f = t.dataset.f, base = f === 'bar' ? (v.siren?.bar || '') : (v.siren?.[f] || '');
+        if (t.value === base) delete st[f]; else st[f] = f === 'bar' ? (t.value || null) : t.value;
+        if (Object.keys(st).length) g.sirens[v.key] = st; else delete g.sirens[v.key]; saveDraft(); render(true); return true; }
+      case 'cx-siren-snd': { if (!v) return true; const st = {...(g.sirens[v.key] || {})}; if (t.checked) st.sound = true; else delete st.sound;
+        if (Object.keys(st).length) g.sirens[v.key] = st; else delete g.sirens[v.key]; saveDraft(); render(true); return true; }
+      case 'cx-cond': { if (!v) return true; const c = {...(g.cond[v.key] || {})}; if (t.checked) c[t.dataset.f] = true; else delete c[t.dataset.f];
+        if (Object.keys(c).length) g.cond[v.key] = c; else delete g.cond[v.key]; saveDraft(); render(true); return true; }
+      case 'cx-tslot': { const car = (G?.vehicles || []).find(c => c.guid === t.dataset.guid); if (!car || t.value === 'keep') return true; const i = +t.dataset.i;
+        cxTrunkSet(file, car, (tr, C) => { tr.slots = tr.slots.filter(x => x.slotIndex !== i); const sl = t.value && cxPresetSlot(C, t.value, i); if (sl) tr.slots.push(sl); }); render(true); return true; }
+      case 'cx-tfill': { const car = (G?.vehicles || []).find(c => c.guid === t.dataset.guid); if (!car || !t.value) return true;
+        cxTrunkSet(file, car, (tr, C) => { tr.slots = []; if (t.value !== 'empty') for (let i = 0; i < tr.size; i++) { const sl = cxPresetSlot(C, t.value, i); if (sl) tr.slots.push(sl); } }); render(true); return true; }
+    }
+    return false;
+  }
+  // what goes to the engine (patchBody), the Save page's lines and the change count
+  function cxBody(file, g, garage, notOwned) {
+    const G = S.garage[file], keyed = m => Object.entries(m || {}).filter(notOwned);
+    const bp = keyed(g.bp).map(([key, on]) => ({key, on}));
+    if (bp.length) { garage.bulletproof = bp; garage.experimental = true; }
+    const fin = keyed(g.finish).map(([key, finish]) => ({key, finish}));
+    if (fin.length) { garage.finishes = fin; garage.experimental = true; }
+    const own = keyed(g.owners).map(([key, o]) => ({key, owner: o || null}));
+    if (own.length) { garage.owners = own; garage.experimental = true; }
+    const specs = keyed(g.specs).map(([key, police]) => ({key, police}));
+    if (specs.length) { garage.specs = specs; garage.experimental = true; }
+    const sir = keyed(g.sirens).filter(([, x]) => Object.keys(x).length).map(([key, x]) => ({key, ...x}));
+    if (sir.length) { garage.sirens = sir; garage.experimental = true; }
+    const cond = keyed(g.cond).filter(([, x]) => x.repair || x.refuel || x.clean).map(([key, x]) => ({key, repair: !!x.repair, refuel: !!x.refuel, clean: !!x.clean}));
+    if (cond.length) { garage.condition = cond; garage.experimental = true; }
+    const tr = Object.entries(g.trunks || {}).filter(([guid]) => (G?.vehicles || []).some(c => c.guid === guid && notOwned([c.key])))
+      .map(([guid, t]) => ({guid, size: t.size, ...(t.size ? {slots: t.slots.map(sl => ({slotIndex: sl.slotIndex, item: sl.item, qty: sl.qty || 1, contents: (sl.contents || []).map(c => ({item: c.item, qty: c.qty || 1}))}))} : {})}));
+    if (tr.length) { garage.trunks = tr; garage.experimental = true; }
+  }
+  function cxLines(file, g, carName) {
+    const G = S.garage[file], out = [];
+    for (const [k, on] of Object.entries(g.bp || {})) out.push(`${carName(k)}: ${on === 'stack' ? 'bulletproof, both grades stacked' : on ? 'bulletproof' : 'bulletproof parts off'} (experimental)`);
+    for (const [k, f] of Object.entries(g.finish || {})) out.push(`${carName(k)}: paint finish → ${cxFinishName(G, f)} (experimental)`);
+    for (const [k, o] of Object.entries(g.owners || {})) out.push(`${carName(k)}: registered to ${o ? o[0].toUpperCase() + o.slice(1) : 'both'} (experimental)`);
+    for (const [k, p] of Object.entries(g.specs || {})) out.push(`${carName(k)}: ${p ? 'police' : 'normal'} spec (experimental)`);
+    for (const k of Object.keys(g.sirens || {})) out.push(`${carName(k)}: police lights / siren changed (experimental)`);
+    for (const [k, x] of Object.entries(g.cond || {})) out.push(`${carName(k)}: ${['repair', 'refuel', 'clean'].filter(f => x[f]).join(', ')} (experimental)`);
+    for (const [guid, t] of Object.entries(g.trunks || {})) { const c = (G?.vehicles || []).find(x => x.guid === guid); out.push(`${c ? c.label : 'A car'}: trunk ${t.size ? `${t.size} slots, ${t.slots.length} filled` : 'taken out'} (experimental)`); }
+    return out;
+  }
+  const cxCount = g => ['bp', 'finish', 'owners', 'specs', 'sirens', 'cond', 'trunks'].reduce((n, k) => n + Object.keys(g[k] || {}).length, 0);
+
+  // ---- HANDLING FROM OTHER CARS (Save Garage 1.57.0, expcodes' idea; ui/studio/studio-handling.json): the game's
+  // "Swap the handling ID" list (grip and drag, kind profile) and traction list (tire grip, kind traction). Each option
+  // is a part word whose handling record changes the car's grip, drag or traction on top of its own handling; a car holds
+  // one of each list, so the list's other words come off (as the steering angle). Written as the word alone.
+  let HMV = null;
+  function hmvLoad() { if (HMV) return; HMV = {loading: true}; fetch('studio/studio-handling.json').then(r => r.json()).then(j => { HMV = j?.kinds && j.words ? j : {}; render(true); }).catch(() => { HMV = {}; }); }
+  const HMV_KINDS = {hprofile: ['profile', 'Grip and drag', 'the game’s “Swap the handling ID” list: grip, drag and wheelspin from another car’s handling'],
+    htraction: ['traction', 'Tire grip type', 'the traction list: how the tires grip, from another car’s handling']};
+  const hmvFam = tk => { const k = HMV_KINDS[tk]?.[0], K = HMV?.kinds?.[k]; return K ? [...K.words, ...(K.also || [])] : []; };
+  function hmvNow(file, v, tk) {
+    const sw = draft(file).garage.swap[v.key]?.['tune:' + tk];
+    if (sw) return sw.add[0] || '';
+    const w = tnWords(file, v), K = HMV?.kinds?.[HMV_KINDS[tk][0]];
+    return K ? K.words.find(x => w.includes(x)) || '' : '';
+  }
+  function hmvSet(file, v, tk, pick) {
+    const g = draft(file).garage, w = tnWords(file, v), K = HMV?.kinds?.[HMV_KINDS[tk][0]];
+    if (!K) return;
+    (g.swap[v.key] ||= {}); delete g.swap[v.key]['tune:' + tk];
+    const remove = w.filter(x => (pick ? hmvFam(tk) : K.words).includes(x) && x !== pick), add = pick && !w.includes(pick) ? [pick] : [];
+    if (add.length || remove.length) g.swap[v.key]['tune:' + tk] = {part: null, slot: 'tune', label: HMV_KINDS[tk][1], tune: tk, name: pick ? hmvDesc(pick) : 'stock', add, remove};
+    if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key];
+    saveDraft();
+  }
+  const hmvDesc = w => { const x = HMV?.words?.[w]; return x ? x[2] : w; };
+  function tnHandlingRows(file, v) {
+    hmvLoad();
+    if (!HMV || HMV.loading) return '<div class="tn-row"><p class="muted small"><span class="spin"></span> Loading the handling lists…</p></div>';
+    return Object.entries(HMV_KINDS).map(([tk, [kind, label, what]]) => {
+      const K = HMV.kinds?.[kind];
+      if (!K) return '';
+      const now = hmvNow(file, v, tk), edited = !!draft(file).garage.swap[v.key]?.['tune:' + tk], models = S.garage[file] ? catIndex(S.garage[file]) : null;
+      const from = w => { const m = HMV.words[w]?.[1]; return m ? (models?.get(m)?.label || '') : ''; };
+      const opts = K.words.map(w => [w, hmvDesc(w), from(w)]).sort((a, b) => a[1].localeCompare(b[1], 'en', {numeric: true}));
+      return `<div class="tn-row${edited ? ' edited' : ''}"><div class="tn-rh"><b>${label}</b><span class="muted small">${what}</span><span class="kt-tag">experimental</span>${edited ? `<button class="tn-undo" data-act="tn-hmv" data-key="${esc(v.key)}" data-tk="${tk}" data-w="undo">Undo</button>` : ''}</div>
+        <select data-act="tn-hmv" data-key="${esc(v.key)}" data-tk="${tk}"><option value="">Stock (the car’s own)</option>${opts.map(([w, d, m]) => `<option value="${w}"${now === w ? ' selected' : ''}>${esc(d)}${m ? ` · from the ${esc(m)}` : ''}</option>`).join('')}</select>
+        <p class="tn-note">Each option is another car’s handling part: it changes ${kind === 'profile' ? 'grip, drag and wheelspin' : 'how the tires grip'} on top of this car’s own handling, by the amounts shown. The car keeps one, so this replaces any other of the list. Not tested on a PS5 yet.</p></div>`;
+    }).join('');
   }
 
   // ---- COPY PARTS (experimental): copy part codes FROM one build (a car parked in this save, a standout or a stock
@@ -1741,7 +2206,7 @@
   function tnWins(g, key, e) {
     for (const x of Object.values(g.swap[key] || {})) {
       if (!x.tune) continue;
-      const fam = x.tune === 'tire' ? tnTireAll() : x.tune === 'super' ? [SUPER, TURBO] : x.tune === 'steer' ? STEER_ALL : tnFamCodes(x.tune);
+      const fam = x.tune === 'tire' ? tnTireAll() : x.tune === 'super' ? [SUPER, TURBO] : x.tune === 'steer' ? STEER_ALL : x.tune in HMV_KINDS ? hmvFam(x.tune) : tnFamCodes(x.tune);
       for (const w of fam) if (!x.add.includes(w) && w !== x.keep && e.add.has(w)) e.add.delete(w);
     }
   }
@@ -2062,7 +2527,7 @@
       body = `${tnWheelMenu(s.file, v)}
         ${tnTireMenu(s.file, v)}
         ${TN_ON_TAB.wheels.map(f => tnRow(s.file, v, f)).join('')}`;
-    } else body = (tab === 'align' ? tnSteerRow(s.file, v) : tab === 'height' ? tnKitRow(s.file, v) : '') + TN_ON_TAB[tab].map(f => tnRow(s.file, v, f)).join('');
+    } else body = (tab === 'align' ? tnSteerRow(s.file, v) + (v.virtual ? '' : tnHandlingRows(s.file, v)) : tab === 'height' ? tnKitRow(s.file, v) : '') + TN_ON_TAB[tab].map(f => tnRow(s.file, v, f)).join('');
     const pres = tnPresets(v.model), groups = [...new Set(pres.map(p => p.group))];
     const presetSel = `<div class="tn-preset"><label for="tn-preset"><b>Setup preset</b></label>
         <select id="tn-preset" data-act="tn-preset" data-key="${esc(v.key)}"><option value="">${PRESETS?.loading ? 'Loading presets…' : 'Pick a setup to move the sliders there…'}</option><option value="stock">Stock stance (ride height, camber, offset, tire width back to 0)</option>
@@ -3332,6 +3797,7 @@
     const parts = Object.entries(pm).filter(notOwned).map(([key, e]) => ({key, add: [...e.add], remove: [...e.remove].filter(w => !e.add.has(w)), ...(e.replace ? {replace: true} : {})})).filter(x => x.add.length || x.remove.length);
     if (parts.length) { garage.parts = parts; garage.experimental = true; }
     if (mmSwaps.length) { garage.mmSwaps = mmSwaps; garage.experimental = true; }
+    cxBody(file, g, garage, notOwned);              // 1.2.2 car extras: bulletproof, finish, owners, police, condition, trunks
     if (Object.keys(garage).length) { if (file === AUTOSAVE) garage.autosave = true; body.garage = garage; }
     if (MORE().body) {                              // the ported tools (ple/more*.js); their garage edits join the Garage page's
       const {_garage, ...rest} = MORE().body(d.x || {}, file); Object.assign(body, rest);
@@ -3452,6 +3918,7 @@
     for (const k of Object.keys(g.force || {})) if (g.mods[k]) out.push(`${carName(k)}: parts not on its list written anyway (experimental)`);
     for (const k of Object.keys(g.untrack)) out.push(`${carName(k)}: tracker out`);
     for (const [k, x] of Object.entries(g.parts)) if (x.add?.length) out.push(`${carName(k)}: ${x.add.length} part${x.add.length === 1 ? '' : 's'} copied from ${donorLabel(x.donor)} (experimental)`);
+    out.push(...cxLines(file, g, carName));
     if (MORE().lines) out.push(...MORE().lines(d.x || {}, file));
     return out;
   }
@@ -4030,6 +4497,12 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.2.2', 'Dec 14, 2026', [
+      'New in Garage → pick a car: <b>Bulletproof</b> (bulletproof windows, run-flat tires and body armor, or both grades stacked), <b>Paint finish</b> (Flip, the Glitter Flips, Pearlescent and the color shifts the shop never sells), <b>Full carbon</b> in one click, <b>Police</b> (police spec, light bar, livery, lights, siren sound), <b>Registered to</b> Jason, Lucia or both, <b>Trunk</b> (size and stash bags of loot) and <b>Condition</b> (repair, refuel, clean).',
+      'Plates: pick from <b>all 94 plate designs</b> with pictures, and <b>Change plates on many cars</b> at once on the Garage page.',
+      '<b>Presets</b> on a car’s page: save its Mod shop parts, put them on another car in one click, or share them as a code (Save Garage’s SGP codes work too). Plus <b>Back to factory</b>.',
+      'Tuning → Alignment: <b>Grip and drag</b> and <b>Tire grip type</b>, handling taken from other cars.',
+      'Updated to Save Garage 1.62.0 under the hood.']],
     ['1.2.1', 'Dec 14, 2026', [
       'Bug fixes.']],
     ['1.2.0', 'Dec 14, 2026', [
@@ -4266,6 +4739,7 @@
     if (b.tagName === 'INPUT' || b.tagName === 'SELECT') return;     // handled on change
     e.preventDefault();
     if (MORE().click && await MORE().click(a, b, e)) return;
+    if (a.startsWith('cx-') && s && cxAct(a, b, s)) return;
     switch (a) {
       case 'discover': S.finding = true; render(); try { S.consoles = (await api('/api/discover', {body: {}})).consoles || []; } catch (er) { toast(errText(er), 'red'); } S.finding = false; render(); break;
       case 'console': await act(() => api('/api/console', {body: {host: b.dataset.host}}), 'PS5 selected.'); S.consoles = null; loadLists(); break;
@@ -4537,6 +5011,8 @@
         kitExtraSet(s.file, v, n + +b.dataset.d); M3SIG = ''; render(true); break; }
       case 'tn-up': { const u = draft(s.file).garage.upgrades, k = b.dataset.key, id = b.dataset.up; const on = (u[k] || []).includes(id);
         u[k] = (u[k] || []).filter(x => x !== id); if (!on) u[k].push(id); if (!u[k].length) delete u[k]; saveDraft(); render(true); break; }
+      case 'tn-hmv': { const v = carOf(s.file, b.dataset.key), tk = b.dataset.tk; if (!v || !HMV_KINDS[tk]) break; const g = draft(s.file).garage;
+        delete g.swap[v.key]?.['tune:' + tk]; if (g.swap[v.key] && !Object.keys(g.swap[v.key]).length) delete g.swap[v.key]; saveDraft(); M3SIG = ''; render(true); break; }
       case 'tn-steer': case 'tn-steer-undo': { const v = carOf(s.file, b.dataset.key); if (!v) break;
         if (a === 'tn-steer-undo') { const g = draft(s.file).garage; delete g.swap[v.key]?.['tune:steer']; if (g.swap[v.key] && !Object.keys(g.swap[v.key]).length) delete g.swap[v.key]; saveDraft(); }
         else tnSteerSet(s.file, v, b.dataset.w || ''); render(true); break; }
@@ -4656,6 +5132,8 @@
     if (e.target.dataset?.act === 'viz-paint-c') { vizPaintSet(e.target.dataset.kind, e.target.value); return; }
     const t = e.target, s = slot();
     if (MORE().change && MORE().change(t, e)) return;
+    if (s && cxChange(t, s, false)) return;
+    if (t.dataset?.act === 'tn-hmv' && s) { const v = carOf(s.file, t.dataset.key); if (v && HMV_KINDS[t.dataset.tk]) { hmvSet(s.file, v, t.dataset.tk, t.value); render(true); } return; }
     if (t.id === 'slotpick') { S.file = t.value; S.sel = null; later(); return; }
     if (t.dataset?.act === 'tut-popup') { api('/api/community/settings', {body: {tutorialPopup: t.checked}}).then(out => { S.cs = out; render(true); toast(t.checked ? 'The tutorial pops up when the app opens.' : 'The tutorial won’t pop up. It’s always under Tutorial in the left menu.', 'green'); }).catch(er => toast(errText(er), 'red')); return; }
     if (t.dataset?.act === 'cs-count') { api('/api/community/settings', {body: {count: t.checked}}).then(out => { S.cs = out; render(true); toast(t.checked ? 'This PC is counted in the usage numbers.' : 'This PC isn’t counted any more.', 'green'); }).catch(er => toast(errText(er), 'red')); return; }
@@ -4721,8 +5199,10 @@
       if (!Object.keys(m[v.key]).length) delete m[v.key]; saveDraft(); M3SIG = ''; later();
     }
   });
+  document.addEventListener('toggle', e => { const k = e.target?.dataset?.cxfold; if (k) S[k] = e.target.open; }, true);   // 1.2.2: plate fold-outs stay open
   document.addEventListener('input', e => {
     if (MORE().input && MORE().input(e.target, e)) return;
+    if (slot() && cxChange(e.target, slot(), true)) return;
     if (e.target.id === 'ac-rimq') { (S.acRim ||= {t: '', q: ''}).q = e.target.value; clearTimeout(S.acRT); S.acRT = setTimeout(() => render(), 250); }
     if (e.target.id === 'acq') { (S.ac ||= {cat: 'ready', sub: '', q: ''}).q = e.target.value; clearTimeout(S.acT); S.acT = setTimeout(() => render(), 250); }
     if (e.target.id === 'ip') S.ip = e.target.value;

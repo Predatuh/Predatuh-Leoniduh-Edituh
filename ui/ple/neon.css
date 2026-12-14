@@ -908,3 +908,25 @@ body.is-alpha .beta-sign { display: none; }
 .plat-row .tn-seg { min-width: 86px; }
 .xb-who { font-size: 16px; }
 .xb-saves { margin-top: 10px; }
+
+/* 1.2.2 car extras (Garage → a car): Save Garage's tools as neon cards */
+.cx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+.cx-grid > .card { margin: 0; }
+.card.edited { box-shadow: inset 3px 0 0 var(--yellow, #ffe14d); }
+.tn-segs.wrap { flex-wrap: wrap; }
+.cx-plates { margin: 10px 0; padding: 10px 14px; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; }
+.cx-plates > summary, .cx-bulk > summary { cursor: pointer; }
+.cx-plgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; max-height: 360px; overflow: auto; padding: 4px; }
+.cx-plgrid.small { max-height: 240px; }
+.cx-pl { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(0,0,0,.25); color: inherit; cursor: pointer; font: inherit; font-size: 12px; text-align: center; }
+.cx-pl img { width: 96px; height: 48px; object-fit: contain; }
+.cx-pl i { font-size: 10px; opacity: .7; font-style: normal; }
+.cx-pl:hover { border-color: var(--cyan, #2ef2ff); }
+.cx-pl.on { border-color: var(--pink, #ff2ea6); box-shadow: 0 0 10px var(--pink, #ff2ea6); }
+.cx-code { width: 100%; font: 12px ui-monospace, monospace; margin: 4px 0 8px; }
+.row.wrap { flex-wrap: wrap; }
+[data-theme^="flat-"] .cx-pl.on { box-shadow: none; outline: 2px solid var(--accent, #4f8cff); }
+.cx-grid .tn-seg { padding: 6px 11px; font-size: 14px; }
+.cx-grid .card.wide { grid-column: 1 / -1; }
+.cx-grid .card.wide .tn-segs { gap: 6px; }
+.cx-grid select { max-width: 100%; }
