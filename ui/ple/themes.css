@@ -122,3 +122,9 @@ html[data-theme^="flat-"] .theme.on { border: 2px solid var(--pink); }
 html:is([data-theme="flat-light"], [data-theme="flat-sand"]) :is(.tn-tab.on, .tn-cls, .rb.on, .vb.on) { color: #fff; }
 html:is([data-theme="flat-light"], [data-theme="flat-sand"]) .tn-kitbtn.on { color: var(--green); border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); }
 html:is([data-theme="flat-light"], [data-theme="flat-sand"]) .tn-kitrow.on { background: linear-gradient(90deg, color-mix(in srgb, var(--green) 8%, transparent), transparent 70%); }
+
+/* the top bar's Theme button and its picker (1.1.7) */
+.theme-chip { cursor: pointer; background: transparent; font: inherit; color: var(--text-2); }
+.theme-chip svg { flex: none; }
+.theme-chip:hover { color: var(--text); border-color: var(--pink); }
+.theme-box { width: min(980px, 100%); }

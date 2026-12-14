@@ -231,6 +231,7 @@
         <span class="chip ${c ? 'ok' : ''}"><span class="lamp"></span>${c ? esc(c.name || 'PS5') + ' · ' + esc(c.host) : 'No PS5'}</span>
         <span class="chip ${g.signedIn ? (g.refused ? 'bad' : 'ok') : ''}"><span class="lamp"></span>${g.signedIn ? (g.username ? 'Signed in: ' + esc(g.username) : 'Signed in') : 'Not signed in'}</span>
         <button class="chip gs-chip ${gl.tone}" data-act="gs-details" title="GarlicSaves right now: click for details"><span class="lamp"></span>GarlicSaves: ${esc(gl.word)}</button>
+        <button class="chip theme-chip" data-act="theme-open" title="Change how the app looks"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.9 1.8-1.8 0-.5-.2-.9-.5-1.3-.3-.3-.5-.8-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.5" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>Theme</button>
       </div>`;
     if ($('#top').innerHTML !== html && !(document.activeElement?.id === 'slotpick')) $('#top').innerHTML = html;
   }
@@ -1146,7 +1147,7 @@
   const TN = {
     wheel: {label: 'Wheel / Rim Size', stem: 'wheel_size', up: 'increase', down: 'decrease', axles: true, pair: 'stack', min: 1, max: 42, game: [1, 27], tested: [1, 42],
       note: '1–27 game default limit · 28–42 stable additional (a bigger wheel on the 27 rim; past 42 the game makes it smaller again). Front and rear can differ for a donk stagger.'},
-    width: {label: 'Tire width', stem: 'wheel_width', up: 'increase', down: 'decrease', axles: true, pair: 'stack', min: 0, max: 15, game: [0, 3], tested: [0, 10],
+    width: {label: 'Tire / wheel width', stem: 'wheel_width', up: 'increase', down: 'decrease', axles: true, pair: 'stack', min: 0, max: 15, game: [0, 3], tested: [0, 10],
       note: 'How fat the tire is. Works up to 10 (Yosemite, PS5).'},
     spacing: {label: 'Wheel offset', stem: 'wheel_spacing', up: 'increase', down: 'decrease', axles: true, pair: 'split', min: -30, max: 30, game: [-8, 10], tested: [0, 30],
       note: 'How far out the wheels sit (poke). 10 is the ~8" push the off-road lift gives a car; 30 is the most the game takes.'},
@@ -1410,7 +1411,7 @@
           <span class="tn-rw" style="--z:0%;--zf:0"><input type="range" class="tn-range" data-act="tn-kitx" data-keep data-key="${k}" min="0" max="${KIT_X_MAX}" step="1" value="${n}" style="--bg:${bg}" aria-label="Extra height on top of the lift kit" ${dis}></span>
           <button class="tn-step" data-act="tn-kitx-step" data-key="${k}" data-d="1" aria-label="More" ${dis}>+</button>
           <output class="tn-val test">+${n}</output></div></div>
-      <p class="tn-note tn-kittot">${on ? (x == null ? `Ride height is set below (${h.F === h.R ? tnTxt('height', h.F) : `front ${tnTxt('height', h.F)}, rear ${tnTxt('height', h.R)}`}). Moving Extra sets front and rear to the kit’s +20 plus Extra.` : `Ride height: lift kit +20${n ? ` + extra +${n}` : ''} = <b>+${20 + n}</b> front and rear.`) : 'One click puts on the whole kit: +20 ride height, +10 offset (about 8" push-out), +2 tire width, the big wheel (32 on Wheel / Rim Size; a bigger wheel you picked stays), and the kit’s grip parts. Takes any drop and air suspension off.'}</p>
+      <p class="tn-note tn-kittot">${on ? (x == null ? `Ride height is set below (${h.F === h.R ? tnTxt('height', h.F) : `front ${tnTxt('height', h.F)}, rear ${tnTxt('height', h.R)}`}). Moving Extra sets front and rear to the kit’s +20 plus Extra.` : `Ride height: lift kit +20${n ? ` + extra +${n}` : ''} = <b>+${20 + n}</b> front and rear.`) : 'One click puts on the whole kit: +20 ride height, +10 offset (about 8" push-out), +2 tire / wheel width, the big wheel (32 on Wheel / Rim Size; a bigger wheel you picked stays), and the kit’s grip parts. Takes any drop and air suspension off.'}</p>
       <p class="tn-note">Extra lifts the front and rear on top of the kit’s +20, up to +50 in all (tested on a PS5). For a squat or a rake, set front and rear apart with the Ride height sliders below: they keep the kit on.</p></div>`;
   }
   // on save: a tuning pick wins over the same kind of part another pick adds (a kit's raise 20 under a ride height of 40)
@@ -1744,7 +1745,7 @@
     const presetSel = `<div class="tn-preset"><label for="tn-preset"><b>Setup preset</b></label>
         <select id="tn-preset" data-act="tn-preset" data-key="${esc(v.key)}"><option value="">${PRESETS?.loading ? 'Loading presets…' : 'Pick a setup to move the sliders there…'}</option><option value="stock">Stock stance (ride height, camber, offset, tire width back to 0)</option>
           ${groups.map(gname => `<optgroup label="${esc(gname)}">${pres.filter(p => p.group === gname).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}</select>
-        <span class="muted small">Moves the ride height, offset and tire width sliders to that setup. Camber stays where you set it, and your wheels and tires stay; edit from there.</span></div>`;
+        <span class="muted small">Moves the ride height, offset and tire / wheel width sliders to that setup. Camber stays where you set it, and your wheels and tires stay; edit from there.</span></div>`;
     const changes = Object.keys(d.swap[v.key] || {}).filter(k => k.startsWith('tune:') || k === 'perf:engine' || k === 'addon:liftkit').length + (d.upgrades[v.key]?.length || 0);
     return `<div class="page">${pageHead('Tuning', 'cyan', 'Forza-style tuning: pick a setup or drag a slider, see the number, then Save &amp; download.')}
       <div class="note yellow small"><b>Experimental.</b> Every number here is a part in the car’s record. Past the blue part of a slider is untested: the game may ignore it. Try it on a backup.</div>
@@ -3451,6 +3452,11 @@
     ['flat-sand', 'Sand', 'Warm light beige with copper.', ['#f4efe6', '#b45309', '#0f766e', '#9d174d'], 'flat'],
     ['flat-contrast', 'High Contrast', 'Black and white with yellow: the easiest to read.', ['#000000', '#ffd400', '#00e5ff', '#ffffff'], 'flat']];
   const themeNow = () => document.documentElement.dataset.theme || '';
+  // the picker: Settings → Look and the top bar's Theme button (1.1.7, Tanner: "a button on top that says theme")
+  const themeGrid = () => [['neon', 'Neon', 'Glowing neon signs on a brick wall.'], ['flat', 'Clean', 'No neon: plain colors, plain text.']].map(([gk, gn, gd]) => `<div class="mo-sec" style="margin:12px 0 2px">${gn}</div><p class="muted small" style="margin:0 0 8px">${gd}</p>
+        <div class="themes">${THEMES.filter(x => x[4] === gk).map(([k, n, d, c]) => `<button class="theme ${gk}${themeNow() === k ? ' on' : ''}" data-act="theme" data-t="${k}"><span class="sw">${c.map((x, i) => `<i class="${gk === 'flat' && !i ? 'bgsw' : ''}" style="background:${x};color:${x}"></i>`).join('')}</span><b>${esc(n)}</b><span class="muted small">${esc(d)}</span></button>`).join('')}</div>`).join('');
+  const themeBox = () => modal(`<div class="box tube pink theme-box"><div class="row" style="justify-content:space-between;align-items:center"><h2 class="neon pink soft" style="margin:0">Theme</h2><button class="btn small" data-act="theme-close">Done</button></div>
+    <p class="muted small" style="margin:6px 0 0">Click one: it changes right away and stays picked next time. Also in Settings → Look.</p>${themeGrid()}</div>`);
   function themeSet(t, keep = true) {
     if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
     if (keep) api('/api/community/settings', {body: {theme: t}}).then(out => { S.cs = out; }).catch(() => toast('Couldn’t keep the theme for next time.', 'orange'));
@@ -3587,8 +3593,7 @@
             <label class="stack" style="gap:4px"><span class="stat-label">Server address (empty: the app’s own)</span><input type="text" id="cs-url" data-keep value="${cs.customUrl ? esc(cs.url) : ''}" placeholder="https://….workers.dev"></label>
             <div class="row"><button class="btn small" data-act="cs-save-adv">Save</button>${cs.admin ? '<a class="btn small" href="#/admin">Admin page</a><button class="btn small danger" data-act="cs-admin-clear">Forget the admin key</button>' : ''}</div></div></details></div>
       <div class="card tube pink"><h2 class="neon pink soft">Look</h2><p class="sub">Pick how the app looks. It changes right away and stays picked next time.</p>
-        ${[['neon', 'Neon', 'Glowing neon signs on a brick wall.'], ['flat', 'Clean', 'No neon: plain colors, plain text.']].map(([gk, gn, gd]) => `<div class="mo-sec" style="margin:12px 0 2px">${gn}</div><p class="muted small" style="margin:0 0 8px">${gd}</p>
-        <div class="themes">${THEMES.filter(x => x[4] === gk).map(([k, n, d, c]) => `<button class="theme ${gk}${themeNow() === k ? ' on' : ''}" data-act="theme" data-t="${k}"><span class="sw">${c.map((x, i) => `<i class="${gk === 'flat' && !i ? 'bgsw' : ''}" style="background:${x};color:${x}"></i>`).join('')}</span><b>${esc(n)}</b><span class="muted small">${esc(d)}</span></button>`).join('')}</div>`).join('')}</div>
+        ${themeGrid()}</div>
       <div class="card tube yellow"><h2 class="neon yellow soft">Updates</h2>
         <div class="row" style="margin-bottom:10px"><span class="muted small">This copy is version ${esc(ST.appVersion || '')}.</span><button class="btn small" data-act="news">What’s new</button></div>
         ${ST.devCopy ? `<p class="sub"><b>This is the DEV COPY:</b> it runs your project folder from source, so it never updates itself from GitHub; its changes are the files in that folder. It keeps its own data (admin key, GarlicSaves sign-in, pairing, downloads) in <b>PredatuhLeoniduhEdituh-Dev</b>, apart from the copy installed from GitHub, which works the way everyone else’s does.</p>` : desk ? `<p class="sub">On every start the app checks your GitHub repository’s latest release. If it’s newer, it downloads the installer, installs it and starts again by itself.</p>
@@ -3693,7 +3698,9 @@
   const CHANGES = [
     ['1.1.7', 'Dec 14, 2026', [
       '10 new <b>Clean</b> themes in Settings → Look, with no neon: Basic Dark, Basic Light, AMOLED Black, Slate, Graphite, Midnight Blue, Forest, Crimson, Sand and High Contrast. The four neon themes are still there.',
-      'The theme you pick now stays picked when you close and open the app.']],
+      'A <b>Theme</b> button at the top of every page to change the look in one click.',
+      'The theme you pick now stays picked when you close and open the app.',
+      'Tuning: the width slider is now called <b>Tire / wheel width</b> (it makes the wheels and tires fatter).']],
     ['1.1.6', 'Dec 14, 2026', [
       '<b>Ride height</b> now goes up to <b>+50</b>, tested on a PS5 on lifted trucks.',
       '<b>Mod shop highest lift</b>: the Extra slider always works, even after you set the height by hand, and <b>Install</b> starts clean from the kit’s +20. With the kit on, the Ride height sliders keep it on, so you can squat or rake a lifted truck.']],
@@ -3975,7 +3982,9 @@
         if (p.kind === 'com') api('/api/community/act', {body: {id: p.cid, act: 'added'}}).catch(() => {}); break; }
       case 'ac-pm-3d': { const p = allBuilds().find(x => x.id === b.dataset.id); if (p) acPreview3d(p); break; }
       case 'ac-undo': { const g = draft(s.file).garage, id = b.dataset.id; const [gone] = (id[0] === 's' ? g.shared : g.add).splice(+id.slice(1), 1); pendingDrop(g, gone); saveDraft(); render(true); break; }
-      case 'theme': themeSet(b.dataset.t || ''); render(true); break;
+      case 'theme': themeSet(b.dataset.t || ''); if (!$('#modal').hidden && $('#modal .theme-box')) themeBox(); render(true); break;
+      case 'theme-open': themeBox(); break;
+      case 'theme-close': modal(''); break;
       case 'fav': await favToggle(b.dataset.kind, b.dataset.key); break;
       case 'home-favs': S.gFav = true; location.hash = '#/garage'; break;
       case 'untrack-all': { const G = S.garage[s.file]; if (!G) break; const u = draft(s.file).garage.untrack; for (const v of G.vehicles || []) if (v.key && v.trackerKind && (v.trackerEdit || v.trackerExp)) u[v.key] = true; saveDraft(); render(true); break; }
