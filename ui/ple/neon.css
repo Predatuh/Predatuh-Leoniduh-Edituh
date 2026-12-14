@@ -840,3 +840,16 @@ textarea:focus { border-color: var(--cyan-core); box-shadow: 0 0 6px var(--cyan)
 .tut .tut-help li .s { margin-top: 3px; font-size: 14px; }
 .modal .box.tut-big { width: auto; max-width: 96vw; max-height: 96vh; padding: 16px; }
 .modal .box.tut-big img { display: block; max-width: 100%; max-height: calc(96vh - 90px); width: auto; height: auto; margin: 0 auto; border-radius: 12px; }
+/* GarlicSaves right now (Dec 14): the light at the top, the line on jobs, the "it isn't you" card */
+button.chip.gs-chip { cursor: pointer; }
+button.chip.gs-chip:hover { border-color: rgb(255 255 255 / .35); color: var(--text); }
+.gs-live { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; color: var(--text-2); }
+.gs-live .lamp { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #3b3350; }
+.gs-live.ok .lamp { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.gs-live.warn .lamp { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); }
+.gs-live.bad .lamp { background: var(--red); box-shadow: 0 0 6px var(--red); }
+.gs-blame .gs-title { font-size: 16px; margin-bottom: 4px; }
+.gs-blame p { margin: 0 0 6px; line-height: 1.5; }
+.gs-blame details { margin-top: 6px; }
+.gs-rows li { padding: 8px 14px; }
+.gs-rows li .t { font-variant-numeric: tabular-nums; }

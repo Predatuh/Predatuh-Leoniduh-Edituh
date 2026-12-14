@@ -140,7 +140,7 @@
         else toast('Your saves are downloaded and ready to edit.', 'green'); }
       if (j.status === 'done' && j.kind === 'upload') { S.sendDeleted = false; toast('Your save is back on the PS5.', 'green', 9000); }
       if (j.status === 'done' && j.kind === 'recover' && S.ret) { S.ret = null; S.retTo = null; S.garage = {}; toast('Your file is in that save now. Send it back to the PS5 below.', 'green', 9000); }
-      if (j.status === 'error') toast(errText(j.error) , 'red', 9000);
+      if (j.status === 'error') toast(GS_SIDE.includes(j.error?.code) ? 'GarlicSaves isn’t working right now. It isn’t you or the app: more on the page.' : errText(j.error), 'red', 9000);
     }
     render();
   }
@@ -218,7 +218,8 @@
     if ($('#ver').innerHTML !== ver) $('#ver').innerHTML = ver;
   }
   function renderTop() {
-    const s = slot(), g = ST.garlic || {}, c = ST.console;
+    gsWant(false);
+    const s = slot(), g = ST.garlic || {}, c = ST.console, gl = gsLight();
     const pick = slots().length > 1 ? `<select id="slotpick" data-keep aria-label="Save">${slots().map(x => `<option value="${esc(x.file)}"${x.file === s?.file ? ' selected' : ''}>${esc(slotName(x))}${draftCount(x.file) ? ' •' : ''}</option>`).join('')}</select>`
       : s ? `<b>${esc(slotName(s))}</b>` : '<span class="muted">No save open</span>';
     const n = totalDraft();
@@ -228,9 +229,123 @@
         ${ST.readyToUpload ? '<a class="chip warn" href="#/save"><span class="lamp"></span>Ready to download</a>' : ''}
         ${jobRunning() ? `<span class="chip warn"><span class="spin"></span>${esc(STAGE[ST.job.stage] || 'Working')}</span>` : ''}
         <span class="chip ${c ? 'ok' : ''}"><span class="lamp"></span>${c ? esc(c.name || 'PS5') + ' · ' + esc(c.host) : 'No PS5'}</span>
-        <span class="chip ${g.signedIn ? (g.refused ? 'bad' : 'ok') : ''}"><span class="lamp"></span>${g.signedIn ? 'GarlicSaves' + (g.username ? ': ' + esc(g.username) : '') : 'Not signed in'}</span>
+        <span class="chip ${g.signedIn ? (g.refused ? 'bad' : 'ok') : ''}"><span class="lamp"></span>${g.signedIn ? (g.username ? 'Signed in: ' + esc(g.username) : 'Signed in') : 'Not signed in'}</span>
+        <button class="chip gs-chip ${gl.tone}" data-act="gs-details" title="GarlicSaves right now: click for details"><span class="lamp"></span>GarlicSaves: ${esc(gl.word)}</button>
       </div>`;
     if ($('#top').innerHTML !== html && !(document.activeElement?.id === 'slotpick')) $('#top').innerHTML = html;
+  }
+
+  // ---- GARLICSAVES RIGHT NOW (Dec 14, Tanner: when a download won't decrypt or a send-back fails because GarlicSaves is
+  // down, say it isn't the player or the app and there's nothing to do until it's back; and a GarlicSaves light that says
+  // whether its queue is open). From the engine's /api/garlic/stats (engine/garlicstats.py: GarlicSaves' public stats,
+  // kept 30 s, backed off after a failure). Asked every 30 s while a GarlicSaves job runs, a GarlicSaves problem is on
+  // screen or the details are open, else every 3 minutes, and only while the window shows. As in Save Garage, GarlicSaves'
+  // paid queue is never counted or offered here, and for an account with Priority a closed free queue isn't the reason.
+  const GS = {data: null, fail: false, at: 0, busy: false, hot: 0};
+  const GS_HOT = 30000, GS_IDLE = 180000, GS_FRESH = 240;      // ms, ms, s (an answer older than that isn't "right now")
+  // the errors that come from GarlicSaves' side (its servers, its queue, its key service, its decrypts and encrypts)
+  const GS_SIDE = ['garlic_unreachable', 'garlic_unavailable', 'garlic_queue_cap', 'garlic_rate_limited', 'garlic_result_pending',
+    'key_timeout', 'key_service_busy', 'key_queue_cap', 'key_rate_limited', 'key_gate_cap', 'send_keys_late', 'resign_failed',
+    'signin_unreachable', 'signin_unavailable', 'decrypt_failed', 'decrypt_bad', 'decrypt_bad_backup', 'enc_decrypt_failed',
+    'enc_decrypt_bad', 'enc_decrypt_bad_backup'];
+  const GS_DECRYPT = ['decrypt_failed', 'decrypt_bad', 'decrypt_bad_backup', 'enc_decrypt_failed', 'enc_decrypt_bad', 'enc_decrypt_bad_backup'];
+  // the job stages that wait on GarlicSaves
+  const GS_STAGES = ['key_retry', 'key_rate_wait', 'key_gate', 'key_queue_wait', 'line_wait', 'decrypting', 'encrypting', 'preparing', 'resigning', 'resign_check', 'enc_decrypting'];
+  const gsJob = () => jobRunning() && GS_STAGES.includes(ST.job.stage);
+  const gsHot = () => { GS.hot = Date.now() + 600000; };
+  function gsWant(force) {
+    const now = Date.now();
+    if (GS.busy || (document.hidden && !force)) return;
+    if (!force && now - GS.at < (now < GS.hot || gsJob() || $('#modal .gs-box') ? GS_HOT : GS_IDLE)) return;
+    GS.busy = true; GS.at = now;
+    api('/api/garlic/stats').then(d => { GS.fail = d?.ok !== true; GS.data = GS.fail ? null : {...d, got: Date.now()}; }, () => { /* the engine itself: no news */ })
+      .finally(() => { GS.busy = false; if (!ST) return; if ($('#modal .gs-box')) gsModal(); renderTop(); render(); });
+  }
+  const gsAge = d => (d.age || 0) + (d.got ? (Date.now() - d.got) / 1000 : 0);
+  const gsNow = () => GS.data && gsAge(GS.data) <= GS_FRESH ? GS.data : null;
+  const gsPrio = () => ST?.garlic?.priority === true;
+  const gsShut = d => !!d && (d.closed === true || d.cooldown === true);
+  const gsReopen = d => { const left = gsShut(d) && Number.isFinite(d.reopenIn) && d.reopenIn > 0 ? d.reopenIn - gsAge(d) : 0; return left > 0 ? (left < 60 ? 'under a minute' : `about ${Math.ceil(left / 60)} min`) : ''; };
+  const gsWeak = d => !!d && [d.decryptRate, d.encryptRate].some(r => Number.isFinite(r) && r < 50);
+  // the light: tone (ok / warn / bad / '' for not known yet) and its words
+  function gsLight() {
+    const d = gsNow();
+    if (!d) return GS.fail ? {tone: 'bad', word: 'not answering'} : {tone: '', word: 'checking…'};
+    if (d.workers === 0) return {tone: 'bad', word: 'down'};
+    if (gsShut(d)) return gsPrio() ? {tone: 'warn', word: 'very busy'} : {tone: 'warn', word: d.closed ? 'queue closed' : 'queue paused'};
+    if (gsWeak(d)) return {tone: 'warn', word: 'having trouble'};
+    return {tone: 'ok', word: d.closed === false ? 'queue open' : 'up'};
+  }
+  // "GarlicSaves right now: free queue open · 12 waiting · 21 workers online" ('' when there's nothing to say)
+  function gsLine() {
+    const d = gsNow();
+    if (!d) return GS.fail ? 'GarlicSaves right now: not answering' : '';
+    if (d.workers === 0) return 'GarlicSaves right now: no workers online';
+    const mine = gsPrio() && gsShut(d), when = gsReopen(d);
+    const items = [mine ? 'very busy, your account’s Priority still applies' : d.closed ? 'free queue closed' : d.cooldown ? 'free queue paused' : d.closed === false ? 'free queue open' : '',
+      Number.isFinite(d.freeQueued) && !mine ? `${nf.format(d.freeQueued)} waiting` : '',
+      d.workers === 1 ? '1 worker online' : Number.isFinite(d.workers) ? `${nf.format(d.workers)} workers online` : '',
+      when && !mine ? `reopens in ${when}` : ''].filter(Boolean);
+    return items.length ? 'GarlicSaves right now: ' + items.join(' · ') : '';
+  }
+  const gsLive = () => { const l = gsLine(), t = gsLight().tone; return l ? `<div class="gs-live ${t}"><span class="lamp"></span>${esc(l)}</div>` : ''; };
+  // a GarlicSaves error: what happened, said plainly. '' for errors that aren't GarlicSaves' side. retry: a Try again button
+  // what: what GarlicSaves couldn't do ('decrypt your saves'), from the job's kind (GS_WHAT)
+  const GS_WHAT = {download: 'decrypt your saves', 'enc-open': 'decrypt your save', 'send-prep': 'encrypt your save for the PS5', patch: 'encrypt your edited save',
+    recover: 'encrypt your file', 'enc-export': 'encrypt your save', upload: 'send your save back'};
+  function gsBlame(e, retry = '', what = '') {
+    const code = e?.code;
+    if (!GS_SIDE.includes(code)) return '';
+    gsHot(); gsWant(false);
+    const d = gsNow(), dec = GS_DECRYPT.includes(code), when = gsReopen(d);
+    const NOT_YOU = 'This isn’t you or the app.', SAFE = 'Your PS5, your network and Predatuh’s Leoniduh Edituh are fine, and your saves are safe on this PC.';
+    const WAIT = 'There’s nothing else you or the app can do until GarlicSaves is back up. Keep an eye on the GarlicSaves light at the top: when it turns green, try again.';
+    what = ['key_timeout', 'key_service_busy', 'key_queue_cap', 'key_rate_limited', 'key_gate_cap', 'send_keys_late'].includes(code) ? 'give the PS5 its transfer keys' : what || (dec ? 'decrypt your saves' : 'finish this');
+    let tone = 'red', title, why;
+    if (d && d.workers === 0) {
+      title = 'GarlicSaves is down right now';
+      why = `${NOT_YOU} GarlicSaves, the service this app (and Save Garage) uses to decrypt and encrypt PS5 saves, has no workers online, so it can’t ${what}. ${SAFE} ${WAIT}`;
+    } else if (d && gsShut(d) && !gsPrio()) {
+      tone = 'yellow'; title = `GarlicSaves’ queue is ${d.closed ? 'closed' : 'paused'} right now`;
+      why = `${NOT_YOU} GarlicSaves is up, but its free queue isn’t taking new jobs${when ? ` (it reopens in ${when})` : ''}, so it couldn’t ${what}. ${SAFE} There’s nothing else you or the app can do until the queue opens again. Keep an eye on the GarlicSaves light at the top: when it says the queue is open, try again.`;
+    } else if (!d && GS.fail) {
+      title = 'GarlicSaves isn’t answering';
+      why = `Predatuh’s Leoniduh Edituh can’t reach GarlicSaves at all. If websites open on this PC, GarlicSaves is down: it isn’t you or the app. Your PS5 and your saves are fine: they stay safe on this PC. ${WAIT}`;
+    } else if (d && gsWeak(d)) {
+      title = 'GarlicSaves is having trouble right now';
+      why = `${NOT_YOU} GarlicSaves is up, but many of its jobs are failing right now${Number.isFinite(d.decryptRate) ? ` (${d.decryptRate}% of decrypts and ${Number.isFinite(d.encryptRate) ? d.encryptRate + '% of encrypts' : 'some encrypts'} work)` : ''}. ${SAFE} Wait a while, then try again.`;
+    } else if (d) {
+      tone = 'yellow'; title = dec ? 'GarlicSaves couldn’t decrypt it' : 'GarlicSaves had a problem with this';
+      why = dec ? 'GarlicSaves is up right now, so this was most likely a short problem on its side. Wait a few minutes, then try again. If the same save fails again, make a new manual save in GTA VI and download again.'
+        : `GarlicSaves is up right now, so this was most likely a short problem on its side, not you or the app. ${SAFE} Wait a minute, then try again.`;
+    } else {
+      title = 'GarlicSaves didn’t get this done';
+      why = `${NOT_YOU} The problem is on GarlicSaves’ side. ${SAFE} Checking GarlicSaves now…`;
+    }
+    return `<div class="note ${tone} gs-blame"><div class="gs-title"><b>${esc(title)}</b></div><p>${esc(why)}</p>${gsLive()}
+      <details><summary class="muted small">What GarlicSaves said</summary><p class="muted small" style="margin:6px 0 0">${esc(errText(e))}${code ? ` (${esc(code)})` : ''}</p></details>
+      <div class="row" style="margin-top:8px">${retry}<button class="btn small" data-act="gs-details">GarlicSaves status</button></div></div>`;
+  }
+  // the light's details
+  function gsModal() {
+    const d = gsNow(), L = gsLight(), when = gsReopen(d);
+    const head = !d ? (GS.fail ? 'GarlicSaves isn’t answering. If websites open on this PC, GarlicSaves is down; downloads can’t be decrypted and edits can’t be sent back until it’s back.' : 'Checking GarlicSaves…')
+      : d.workers === 0 ? 'GarlicSaves is down: no workers are online, so downloads can’t be decrypted and edits can’t be sent back until it’s back.'
+      : gsShut(d) && !gsPrio() ? `GarlicSaves is up, but its free queue is ${d.closed ? 'closed' : 'paused'}${when ? ` (it reopens in ${when})` : ''}: new decrypts, encrypts and transfer keys wait until it opens.`
+      : gsShut(d) ? 'GarlicSaves is very busy. Your account’s Priority still applies.'
+      : gsWeak(d) ? 'GarlicSaves is up, but many of its jobs are failing right now.'
+      : 'GarlicSaves is up and its queue is open: downloads, edits and send-backs should go through.';
+    const row = (k, v) => v === '' || v == null ? '' : `<li><div class="grow"><div class="s">${esc(k)}</div></div><div class="t">${esc(String(v))}</div></li>`;
+    const rows = !d ? '' : `<ul class="list gs-rows">${row('Free queue', d.closed === true ? `closed${when ? `, reopens in ${when}` : ''}` : d.cooldown ? `paused${when ? `, reopens in ${when}` : ''}` : d.closed === false ? 'open' : 'not known')}
+      ${gsPrio() && gsShut(d) ? '' : row('Waiting in the free queue', Number.isFinite(d.freeQueued) ? nf.format(d.freeQueued) : '')}${row('Workers online', Number.isFinite(d.workers) ? nf.format(d.workers) : '')}
+      ${row('Decrypts working', Number.isFinite(d.decryptRate) ? d.decryptRate + '%' : '')}${row('Encrypts working', Number.isFinite(d.encryptRate) ? d.encryptRate + '%' : '')}</ul>`;
+    const age = d ? Math.round(gsAge(d)) : null;
+    modal(`<div class="box tube ${L.tone === 'ok' ? 'green' : L.tone === 'warn' ? 'yellow' : L.tone === 'bad' ? 'red' : 'cyan'} gs-box" style="width:min(560px,94vw)">
+      <h2 class="neon ${L.tone === 'ok' ? 'green' : L.tone === 'warn' ? 'yellow' : L.tone === 'bad' ? 'red' : 'cyan'} soft" style="margin-top:0">GarlicSaves right now</h2>
+      <p>${esc(head)}</p>${rows}
+      <p class="muted small" style="margin-top:12px">GarlicSaves is the service that decrypts your PS5 saves so they can be edited, then encrypts and signs them again and gives the PS5 its transfer keys. This app and Save Garage both use it. When it’s down or its queue is closed, that’s on GarlicSaves’ side: your PS5, your network and this app are fine, and your saves stay safe on this PC.</p>
+      <p class="muted small">${age != null ? `From GarlicSaves ${age < 60 ? 'just now' : `${Math.round(age / 60)} min ago`}.` : ''} The light checks again every few minutes, and every 30 seconds while a GarlicSaves job runs.</p>
+      <div class="row" style="margin-top:12px"><button class="btn small primary lit" data-act="gs-refresh" ${GS.busy ? 'disabled' : ''}>${GS.busy ? '<span class="spin"></span> Checking…' : 'Check now'}</button><button class="btn small" data-act="modal-close">Close</button></div></div>`);
   }
 
   // ---- shared pieces
@@ -249,14 +364,14 @@
     // which edit the engine refused and why (job.error.part / field), so a refusal names the page to fix (Predatuh)
     const PART_PAGE = {garage: 'Garage / Copy parts / Garage extras', completion: '100% completion', world: 'Lucia & Jason / World / Teleport', items: 'Wardrobe extras', outfitEditor: 'Wardrobe', equip: 'Wardrobe', naked: 'Wardrobe', guns: 'Weapons & gear', stats: 'Stats', raw: 'Save data'};
     const where = j.error?.part ? `<div class="muted small" style="margin-top:6px">Refused in: <b>${esc(j.error.part)}</b>${PART_PAGE[String(j.error.part).split('.')[0]] ? ` (${esc(PART_PAGE[String(j.error.part).split('.')[0]])})` : ''}${j.error.field ? ` · ${esc(j.error.field)}` : ''}</div>` : '';
-    const err = j.status === 'error' ? `<div class="note red"><b>That didn’t work.</b> ${esc(errText(j.error))}${j.error?.code ? ` <span class="muted small">(${esc(j.error.code)})</span>` : ''}${where}</div>${modErrHtml(j.error)}` : '';
+    const err = j.status === 'error' ? gsBlame(j.error, '', GS_WHAT[j.kind]) || `<div class="note red"><b>That didn’t work.</b> ${esc(errText(j.error))}${j.error?.code ? ` <span class="muted small">(${esc(j.error.code)})</span>` : ''}${where}</div>${modErrHtml(j.error)}` : '';
     const wait = j.wait ? `<span class="muted small">Trying again in ${nf.format(j.wait)} s</span>` : '';
     return `<div class="job card tube ${j.status === 'error' ? 'red' : j.status === 'done' ? 'green' : 'pink'}">
       <div class="row"><h3 style="margin:0">${j.status === 'running' ? '<span class="spin"></span> ' : ''}${esc(STAGE[j.stage] || (j.status === 'done' ? 'Done' : 'Working'))}</h3>${wait}
         ${j.status === 'running' ? '<button class="btn danger small" data-act="cancel" style="margin-left:auto">Cancel</button>' : ''}</div>
       ${steps ? `<div class="steps">${steps}</div>` : ''}
       ${pct != null ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="muted small">${nf.format(p.files)} of ${nf.format(p.total)} files</div>` : ''}
-      ${help ? `<div class="note cyan">${esc(help)}</div>` : ''}${accounts}${err}
+      ${help ? `<div class="note cyan">${esc(help)}</div>` : ''}${j.status === 'running' && GS_STAGES.includes(j.stage) ? gsLive() : ''}${accounts}${err}
       ${j.log?.length ? `<details><summary class="muted small">Details</summary><pre class="log">${esc(j.log.slice(-40).join('\n'))}</pre></details>` : ''}
     </div>`;
   }
@@ -2968,7 +3083,7 @@
     return c && c.done && !c.ready && Date.now() - c.at < 60000 ? c : null;
   }
   const KEY_WHY = {worker: 'Your PS5’s helper isn’t answering', unreachable: 'Can’t reach GarlicSaves', limited: 'Your sign-in reached GarlicSaves’ limit for now',
-    paused: 'Giving GarlicSaves a moment', busy: 'GarlicSaves is busy right now'};
+    paused: 'Giving GarlicSaves a moment', busy: 'GarlicSaves is busy right now', closed: 'GarlicSaves’ free queue is closed right now', down: 'GarlicSaves is down right now'};
   // PS5 system software from 14.40: Save Garage's own notes say a send-back doesn't finish on some of those consoles yet
   const fwNum = f => { const m = /^(\d+)\.(\d+)/.exec(String(f || '')); return m ? +m[1] + +m[2] / 100 : 0; };
   const newFirmware = () => fwNum(ST.console?.firmware) >= 14.40;
@@ -2999,7 +3114,7 @@
       : ps === 'failed' ? `<div class="note red"><b>Don’t delete the save on your PS5 yet.</b> GarlicSaves couldn’t get your save ready just now; nothing is lost. <button class="btn small" data-act="send-prep">Try again</button></div>`
       : ps === 'needed' ? `<div class="note cyan"><b>First, your save gets encrypted${to ? ' and signed' : ''}.</b> Keep the save on your PS5 for now. <button class="btn small primary" data-act="send-prep" ${busy ? 'disabled' : ''}>Get it ready</button></div>`
       : ps === 'ready' ? `<div class="note green"><b>Your save is ready to send.</b> It’s encrypted${to ? ` and signed for ${esc(to.name || to.id)}` : ''}, before you change anything on the PS5.</div>` : '';
-    const keys = uploading || ps !== 'ready' ? '' : kb ? `<div class="note yellow"><b>${esc(KEY_WHY[kb.why] || KEY_WHY.busy)}.</b> Don’t delete your PS5 save yet: the PS5 needs a key from GarlicSaves to take the save.${kb.seconds ? ` Asking again in ${nf.format(kb.seconds)} s.` : ''} <button class="btn small" data-act="key-check">Check again</button></div>`
+    const keys = uploading || ps !== 'ready' ? '' : kb ? `<div class="note yellow"><b>${esc(KEY_WHY[kb.why] || KEY_WHY.busy)}.</b> Don’t delete your PS5 save yet: the PS5 needs a key from GarlicSaves to take the save.${kb.why !== 'worker' ? ' That’s on GarlicSaves’ side, not you or the app: there’s nothing to do until it can give keys again.' : ''}${kb.seconds ? ` Asking again in ${nf.format(kb.seconds)} s.` : ''} <button class="btn small" data-act="key-check">Check again</button>${kb.why !== 'worker' ? gsLive() : ''}</div>`
       : !S.keyCheck?.done ? '<p class="muted small"><span class="spin"></span> Checking GarlicSaves…</p>' : '';
     const ready = ps === 'ready' && keysOk && ST.backupReady === true;
     const steps = uploading || !ready ? '' : `<ol class="send-steps">
@@ -3116,7 +3231,7 @@
       <p class="sub">Your edited ${retName(R)} goes into a save of this PS5 download. Choose the save it replaces: your file takes its place and keeps that save’s mission title on the PS5. The other saves go back as they are.</p>${dl}
       <div class="stack" style="gap:6px;margin-top:8px">${list.map(s => `<label class="check"><input type="radio" name="ret-to" data-act="ret-to" value="${esc(s.file)}" ${s.file === pick ? 'checked' : ''}> ${esc(slotName(s))} <span class="muted small">(${esc(s.inner || s.file)})${waitingDecrypt(s) ? ' · not decrypted yet' : ''}</span></label>`).join('')}</div>
       ${cross ? '<div class="note yellow">This moves progress between the Autosave and a manual save. Continue in the game loads the Autosave.</div>' : ''}
-      ${waiting ? (target.decrypt === 'failed' ? `<div class="note red">That save didn’t decrypt${target.decryptError ? `: ${esc(errText(target.decryptError))}` : ''}. <button class="btn small" data-act="decrypt-slot" data-file="${esc(target.file)}">Try again</button></div>`
+      ${waiting ? (target.decrypt === 'failed' ? gsBlame(target.decryptError, `<button class="btn small primary" data-act="decrypt-slot" data-file="${esc(target.file)}">Try again</button>`, 'decrypt that save') || `<div class="note red">That save didn’t decrypt${target.decryptError ? `: ${esc(errText(target.decryptError))}` : ''}. <button class="btn small" data-act="decrypt-slot" data-file="${esc(target.file)}">Try again</button></div>`
         : `<p class="muted small" style="margin-top:8px"><span class="spin"></span> GarlicSaves is decrypting that save first (it has to be, to swap your file in). This takes a moment.</p>`) : ''}
       <div class="row" style="margin-top:10px"><button class="btn primary lit" data-act="ret-attach" data-file="${esc(pick)}" ${!target || waiting || busy ? 'disabled' : ''}>Put my file in this save</button><button class="btn small" data-act="ret-cancel">Cancel</button></div></div>`;
   }
@@ -3142,12 +3257,13 @@
     api('/api/decrypt-slot', {body: {file: s.file, selectionId: ST.selectionId, retry: !!retry}}).then(() => poll()).catch(e => toast(errText(e), 'red', 8000));
   }
   function viewDecrypting(s) {
+    gsHot();                                    // GarlicSaves' light checks every 30 s while a save waits on it
     if (s.decrypt === 'waiting' || (s.decrypt === 'failed' && !S.decAsked?.[(ST.selectionId || '') + s.file])) { if (s.decrypt === 'waiting') decryptAsk(s); }
     const failed = s.decrypt === 'failed';
     return `<div class="page">${pageHead(slotName(s), 'cyan')}
       <div class="card tube ${failed ? 'red' : 'cyan'}">${failed ? `<h2 class="neon red soft" style="margin-top:0">This save didn’t decrypt</h2>
-        <p>${esc(s.decryptError ? errText(s.decryptError) : 'GarlicSaves couldn’t decrypt it just now.')}</p><div class="row"><button class="btn primary lit" data-act="decrypt-slot" data-file="${esc(s.file)}">Try again</button></div>`
-        : `<h2 class="neon cyan soft" style="margin-top:0"><span class="spin"></span> Decrypting this save</h2><p>GarlicSaves is decrypting ${esc(slotName(s))} from your PS5 download. It opens here by itself in a moment.</p>${s.decrypt === 'queued' ? '<p class="muted small">Waiting its turn in GarlicSaves’ queue.</p>' : ''}`}
+        ${gsBlame(s.decryptError, `<button class="btn small primary lit" data-act="decrypt-slot" data-file="${esc(s.file)}">Try again</button>`, 'decrypt this save') || `<p>${esc(s.decryptError ? errText(s.decryptError) : 'GarlicSaves couldn’t decrypt it just now.')}</p><div class="row"><button class="btn primary lit" data-act="decrypt-slot" data-file="${esc(s.file)}">Try again</button></div>`}`
+        : `<h2 class="neon cyan soft" style="margin-top:0"><span class="spin"></span> Decrypting this save</h2><p>GarlicSaves is decrypting ${esc(slotName(s))} from your PS5 download. It opens here by itself in a moment.</p>${s.decrypt === 'queued' ? '<p class="muted small">Waiting its turn in GarlicSaves’ queue.</p>' : ''}${gsLive()}`}
         ${slots().length > 1 ? '<p class="muted small" style="margin-top:10px">Other saves can be picked at the top while this one decrypts.</p>' : ''}</div></div>`;
   }
 
@@ -3604,6 +3720,8 @@
       case 'ret-use-old': if (S.ret) { S.ret.useOld = true; await retNext(); } break;
       case 'ret-next': await retNext(); break;
       case 'decrypt-slot': { const x = slots().find(y => y.file === b.dataset.file); if (x) decryptAsk(x, true); render(true); break; }
+      case 'gs-details': gsModal(); if (!gsNow() || gsAge(GS.data) > 60) gsWant(true); break;
+      case 'gs-refresh': gsWant(true); gsModal(); break;
       case 'tut-jump': document.getElementById(b.dataset.id)?.scrollIntoView({behavior: 'smooth', block: 'start'}); break;
       case 'tut-pic': modal(`<div class="box tube yellow tut-big"><div class="row" style="margin-bottom:10px"><span class="muted small grow">${esc(b.dataset.alt || '')}</span><button class="btn small" data-act="modal-close">Close</button></div><img src="${esc(b.dataset.src)}" alt="${esc(b.dataset.alt || '')}"></div>`); break;
       case 'open': try { if (DESK()) { await DESK().open_url(b.dataset.url); break; } } catch { /* fall through */ } window.open(b.dataset.url, '_blank', 'noopener'); break;
