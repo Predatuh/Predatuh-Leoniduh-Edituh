@@ -947,3 +947,12 @@ body.is-alpha .beta-sign { display: none; }
   .mx-grid, .tn-layout { grid-template-columns: 1fr; }
   .mx-grid.pin > .mx-stage, .tn-layout.pin > .tn-left { position: static; max-height: none; overflow: visible; }
 }
+
+/* Garage (Dec 14): Mod shop / Tuning straight from a car */
+div.car[role="button"] { color: inherit; font: inherit; }
+.car-go { display: flex; gap: 8px; margin-top: 2px; }
+.car-go .btn { flex: 1; justify-content: center; }
+.car-big-go { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 4px; }
+.car-big-go .btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 18px; font-size: 20px; text-align: left; }
+.car-big-go .btn span { font-size: 13px; font-weight: 400; opacity: .8; }
+@media (max-width: 700px) { .car-big-go { grid-template-columns: 1fr; } }

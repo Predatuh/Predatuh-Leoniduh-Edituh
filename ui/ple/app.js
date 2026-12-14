@@ -855,10 +855,12 @@
       return f === 'outside' ? !!sp?.ambient : f === 'other' ? !sp : sp?.property === f && !sp.ambient; };
     const cards = (G.vehicles || []).filter(v => (!S.gFav || isFav('cars', carFavKey(v))) && inG(v)).map(v => {
       const id = v.key || v.guid, edited = d.plates[v.key] || d.upgrades[v.key]?.length || Object.keys(d.mods[v.key] || {}).length || d.untrack[v.key] || ['bp', 'finish', 'owners', 'specs', 'sirens', 'cond'].some(k => v.key in (d[k] || {})) || d.trunks?.[v.guid];
-      return `<button class="car ${v.policeLook ? 'purple' : 'cyan'}${S.sel === id ? ' sel' : ''}" data-act="car" data-id="${esc(id)}">
+      const tunable = v.key && v.partsEdit;
+      return `<div class="car ${v.policeLook ? 'purple' : 'cyan'}${S.sel === id ? ' sel' : ''}" data-act="car" data-id="${esc(id)}" role="button" tabindex="0">
         <div class="pic" ${carPic(G, v.model)}>${carPic(G, v.model) ? '' : 'NO PHOTO'}</div>
         <div class="nm">${esc(v.label)}</div><div class="meta">${esc(spotText(G, v))}</div>
-        <div class="tags">${isFav('cars', carFavKey(v)) ? '<span class="badge pink" title="Favorite">♥</span>' : ''}${v.plate ? `<span class="plate">${esc(v.plate)}</span>` : ''}${v.trackerKind ? '<span class="badge orange">tracker</span>' : ''}${v.tagged ? '<span class="badge red">red tag</span>' : ''}${edited ? '<span class="badge yellow">edited</span>' : ''}</div></button>`;
+        <div class="tags">${isFav('cars', carFavKey(v)) ? '<span class="badge pink" title="Favorite">♥</span>' : ''}${v.plate ? `<span class="plate">${esc(v.plate)}</span>` : ''}${v.trackerKind ? '<span class="badge orange">tracker</span>' : ''}${v.tagged ? '<span class="badge red">red tag</span>' : ''}${edited ? '<span class="badge yellow">edited</span>' : ''}</div>
+        ${tunable ? `<div class="car-go"><button class="btn small primary" data-act="go-car" data-to="mods" data-key="${esc(v.key)}">Mod shop</button><button class="btn small" data-act="go-car" data-to="tune" data-key="${esc(v.key)}">Tuning</button></div>` : ''}</div>`;
     }).join('');
     // CARS YOU PICKED (Dec 12): where each goes, and Tune it right away (no saving first)
     const pendCard = c => { const i = +c.pick.slice(1), where = c.replaces ? `In place of your ${esc(carOf(s.file, c.replaces)?.label || 'car')}` : c.spotId ? `Goes in ${esc(spotName(G, c.spotId))}` : c.standout ? 'Goes in the spot you picked' : '<span class="red-t">No free garage spot</span>';
@@ -955,6 +957,7 @@
         }).join('')}</div>`; }).join('')}</div>` : v.modWhy && v.modWhy !== 'no_slots' ? `<div class="card"><h3>Body parts</h3><p class="muted">Parts can’t be changed on this car (${esc(({not_parked: 'it isn’t parked in a garage spot', no_record: 'it has no parts record yet: drive it once in the game and save', shared: 'its record is shared', street_record: 'it was last saved on the street'})[v.modWhy] || v.modWhy)}).</p></div>` : '';
     const parts = (v.installedParts || []).length ? `<details class="card"><summary class="stat-label" style="cursor:pointer">Shop parts this car has bought (its save rows)</summary><ul class="list" style="margin-top:10px">${v.installedParts.map(p => `<li>${esc(typeof p === 'string' ? p : (p.label || p.slot))}</li>`).join('')}</ul></details>` : '';
     return `<div class="card tube cyan detail"><div class="row"><h2 class="neon cyan soft" style="margin:0">${esc(v.label)}</h2><span class="muted">${esc(spotText(G, v))}</span><button class="btn small" data-act="car" data-id="" style="margin-left:auto">Close</button></div>
+      ${key && v.partsEdit ? `<div class="car-big-go"><button class="btn primary lit" data-act="go-car" data-to="mods" data-key="${esc(key)}"><b>Mod shop</b><span>rims, body parts, paint finish, carbon, armor, plates</span></button><button class="btn lit" data-act="go-car" data-to="tune" data-key="${esc(key)}"><b>Tuning</b><span>lift, stance, wheel size, engine, handling</span></button></div>` : ''}
       ${v.cloneable ? `<div class="card tube ${d.own[key] ? 'green' : 'pink'}"><h3>Make it yours <span class="badge yellow">experimental · untested on a PS5</span></h3>
         <p class="muted small" style="margin:-4px 0 10px">For a car you found in the world and can’t register: swaps it for your own copy in the same spot. Same model, every part (lift, wheels, tint, the lot) and the same plate, written the way the game writes a car you bought. Any tracker comes out. Shop parts it had bought show as stock in the Mod shop.</p>
         ${d.own[key] ? `<div class="row"><span class="badge green">will be made yours when you save</span><button class="btn small" data-act="own-undo" data-key="${esc(key)}">Undo</button></div>`
@@ -4790,6 +4793,7 @@
     if (b.tagName === 'INPUT' || b.tagName === 'SELECT') return;     // handled on change
     e.preventDefault();
     if (MORE().click && await MORE().click(a, b, e)) return;
+    if (a === 'go-car') { (S.mx ||= {key: null, slot: null, q: '', prev: null, n: 60, only3d: true}).key = b.dataset.key; S.mx.slot = null; S.mx.shop = null; S.mx.prev = null; location.hash = b.dataset.to === 'tune' ? '#/tune' : '#/mods'; return; }
     if (a === 'cx-goshop') { (S.mx ||= {key: null, slot: null, q: '', prev: null, n: 60, only3d: true}).key = b.dataset.key; S.mx.slot = null; S.mx.shop = null; location.hash = '#/mods'; return; }
     if (a.startsWith('cx-') && s && cxAct(a, b, s)) return;
     switch (a) {
@@ -5023,7 +5027,7 @@
       case 'tn-cust': S.acOpen = b.dataset.pick; location.hash = b.dataset.pick[0] === 's' ? '#/showroom' : '#/addcar'; break;
       case 'mx-open': (S.mx ||= {key: null, slot: null, q: '', prev: null, n: 60, only3d: true}).key = b.dataset.key; S.mx.slot = null; S.mx.shop = null; S.mx.prev = null; location.hash = '#/mods'; break;
       case 'tn-open': (S.mx ||= {key: null, slot: null, q: '', prev: null, n: 60, only3d: true}).key = b.dataset.key; S.mx.slot = null; location.hash = '#/tune'; break;
-      case 'g-garage': S.gGarage = b.dataset.id || ''; render(true); break;
+      case 'g-garage': S.gGarage = b.dataset.id || ''; S.sel = null; render(true); break;   // Dec 14: another garage closes the open car
       case 'tn-step': case 'tn-same': case 'tn-undo': { const G = S.garage[s.file], v = carOf(s.file, b.dataset.key), f = b.dataset.f; if (!v || !TN[f]) break;
         if (a === 'tn-undo') { const g = draft(s.file).garage; if (g.swap[v.key]) { delete g.swap[v.key]['tune:' + f]; if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key]; } saveDraft(); render(true); break; }
         const T = TN[f], now = tnNow(s.file, v, f), clamp = n => Math.max(T.min, Math.min(T.max, n)), dd = +b.dataset.d, ax = b.dataset.ax;
@@ -5272,6 +5276,7 @@
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !$('#modal').hidden) modal('');
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('div.car[role="button"]')) { e.preventDefault(); e.target.click(); }
     if (e.key === 'Enter' && e.target.matches('input[data-money], input[data-ammo]')) e.target.blur();   // blur commits it (change)
   });
   // drop a save file anywhere on Home
