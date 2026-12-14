@@ -822,3 +822,21 @@ textarea:focus { border-color: var(--cyan-core); box-shadow: 0 0 6px var(--cyan)
 .acct-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 14px; text-align: left; }
 .acct-btn .acct-sub { font-size: 12px; font-weight: 400; opacity: .85; }
 .acct-btn .acct-new { color: #2effa0; font-weight: 700; }
+/* the Tutorial page and its pop-up (Dec 14) */
+.tut .tut-jumps { gap: 6px; }
+.tut .tut-step { scroll-margin-top: 16px; }
+.tut .tut-step p { margin: 0 0 10px; line-height: 1.55; }
+.tut .tut-n { display: inline-block; margin-right: 10px; padding: 1px 10px; border-radius: 999px; border: 1px solid currentColor; font: 600 13px var(--f-text); letter-spacing: .06em; text-transform: uppercase; vertical-align: 4px; text-shadow: none; }
+.tut .tut-list { margin: 0 0 12px; padding-left: 22px; line-height: 1.55; }
+.tut .tut-list li { margin: 4px 0; }
+.tut .tut-pics { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.tut-pic { display: block; width: 100%; margin: 6px 0 14px; padding: 0; border: 0; background: none; cursor: zoom-in; text-align: left; }
+.tut-pic.narrow { width: min(460px, 100%); }
+.tut-pic img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 10px 30px rgb(0 0 0 / .45); }
+.tut-pic:hover img, .tut-pic:focus-visible img { border-color: rgb(255 255 255 / .4); }
+.tut .tut-pages li { display: grid; grid-template-columns: 150px 1fr; align-items: baseline; }
+.tut .tut-pages a.t { color: inherit; }
+.tut .tut-help li { display: block; }
+.tut .tut-help li .s { margin-top: 3px; font-size: 14px; }
+.modal .box.tut-big { width: auto; max-width: 96vw; max-height: 96vh; padding: 16px; }
+.modal .box.tut-big img { display: block; max-width: 100%; max-height: calc(96vh - 90px); width: auto; height: auto; margin: 0 auto; border-radius: 12px; }

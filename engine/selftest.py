@@ -52,6 +52,10 @@ def run():
     for rel in ('index.html', 'classic.html', 'ple/app.js', 'ple/neon.css', 'ple/errors.js', 'ple/vehhandling.json',
                 'app.js', 'styles.css'):
         say((app.UI / rel).is_file(), 'page file ui/%s' % rel)
+    # the Tutorial page's pictures (Dec 14)
+    pics = ('1-home', '2-pair', '3-download', '4-account', '5-tuning', '6-save', '7-send')
+    lost = [p for p in pics if not (app.UI / 'ple' / 'tutorial' / (p + '.webp')).is_file()]
+    say(not lost, 'Tutorial pictures ui/ple/tutorial%s' % (': missing ' + ', '.join(lost) if lost else ''))
     import pagecheck
     missing = pagecheck.check(app.UI)
     say(not missing, 'every file index.html loads%s' % (': missing ' + ', '.join(missing) if missing else ''))

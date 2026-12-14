@@ -84,7 +84,10 @@ def public_settings(data_dir, ple):
     d = _conf(data_dir)
     return {'url': server_url(data_dir, ple), 'maker': d.get('maker') or '', 'admin': bool(d.get('adminKey')),
             'customUrl': bool(d.get('url')), 'mod': bool(d.get('modKey')), 'modName': d.get('modName') or '',
-            'count': d.get('count') is not False}
+            'count': d.get('count') is not False,
+            # the Tutorial pop-up when the app opens (Dec 14), until the player ticks "Don't show the tutorial again"; kept in
+            # this PC's data folder, as the window's own storage doesn't last from one start to the next
+            'tutorialPopup': d.get('tutorialPopup') is not False}
 
 
 MODKEY = re.compile(r'^mod-[A-Za-z0-9]{32}$')
@@ -104,6 +107,8 @@ def set_settings(data_dir, ple, body):
             d['url'] = str(body.get('url') or '').strip()[:200]
         if 'count' in body:
             d['count'] = body.get('count') is not False
+        if 'tutorialPopup' in body:
+            d['tutorialPopup'] = body.get('tutorialPopup') is not False
         _write(data_dir, d)
     if 'modKey' in body:                         # a mod key the owner gave this player: checked with the server first
         k = str(body.get('modKey') or '').strip()

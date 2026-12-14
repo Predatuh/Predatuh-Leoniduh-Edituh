@@ -37,7 +37,7 @@
   const STAGE_AT = {key_retry: 'connecting', key_rate_wait: 'connecting', key_queue_wait: 'connecting', key_gate: 'connecting', pair_key_retry: 'pair_waiting_console', choose_account: 'reading_list', resigning: 'preparing', resign_check: 'preparing', waiting_receipts: 'transferring', local_saved: 'ready_to_upload'};
   // what to do on the PS5 while a stage waits for it
   const STAGE_HELP = {
-    pair_waiting_console: 'On the PS5 open Settings → System → System Software → Data Transfer within 5 minutes, and pick this PC. (Your PS5 lists it as “Save Garage”.)',
+    pair_waiting_console: 'On the PS5 open Settings → System → System Software → Data Transfer within 5 minutes, and pick this PC. (Your PS5 lists it as “Save Garage Pairing”.)',
     need_power: 'When the PS5 asks, press its power button once (a short press).',
     waiting_console: 'First delete GTA VI’s saved data on the PS5 (it can’t receive a save it already has). Then open Settings → System → System Software → Data Transfer on the PS5 and pick this PC (listed as “Save Garage”).',
     console_connected: 'The PS5 is connected. Keep this app open until it says your save is back.',
@@ -149,13 +149,14 @@
   // ---- routing
   // GARAGE FIRST (Dec 11): the car pages come first, with their own icons; the rest of the save under "Your save"
   const ROUTES = [
-    ['home', 'Home', 'pink', false],
+    ['home', 'Home', 'pink', false], ['tutorial', 'Tutorial', 'yellow', false],
     ['garage', 'Garage', 'cyan', true], ['mods', 'Mod shop', 'purple', true], ['tune', 'Tuning', 'cyan', true], ['addcar', 'Add a car', 'green', true], ['showroom', 'Showroom', 'yellow', true],
     ['parts', 'Copy parts', 'pink', true], ['garagex', 'Garage extras', 'cyan', true],
     ['overview', 'Overview', 'purple', true], ['money', 'Money', 'green', true], ['ammo', 'Ammo', 'orange', true], ['wardrobe', 'Wardrobe', 'pink', true], ['looks', 'Wardrobe extras', 'pink', true], ['gear', 'Weapons & gear', 'orange', true], ['player', 'Lucia & Jason', 'cyan', true], ['world', 'World & map', 'green', true],
     ['teleport', 'Teleport', 'purple', true], ['completion', '100% completion', 'yellow', true], ['stats', 'Stats', 'cyan', true], ['trophies', 'Trophies', 'yellow', true], ['savedata', 'Save data', 'red', true],
     ['tools', 'More tools', 'yellow', true], ['save', 'Save & download', 'pink', true]];
   const NAV_ICON = {home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
+    tutorial: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6"/><path d="M12 16.8v.2"/>',
     garage: '<path d="M3 21V9l9-5 9 5v12"/><path d="M6 21v-8h12v8"/><path d="M6 16.5h12"/>',
     mods: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
     tune: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
@@ -178,7 +179,7 @@
     const r = S.route;
     const needSave = ROUTES.find(x => x[0] === r)?.[3];
     const views = {home: viewHome, overview: viewOverview, money: viewMoney, ammo: viewAmmo, garage: viewGarage, addcar: viewAddCar, mods: viewMods, tune: viewTune, parts: viewParts, wardrobe: viewWardrobe, tools: viewTools,
-      save: viewSave, settings: viewSettings, credits: viewCredits, admin: viewAdmin, showroom: () => viewAddCar({showroom: true}), ...(MORE().views || {})};
+      save: viewSave, settings: viewSettings, credits: viewCredits, admin: viewAdmin, tutorial: viewTutorial, showroom: () => viewAddCar({showroom: true}), ...(MORE().views || {})};
     const html = (needSave && !hasSave() && !CAR_ROUTES.includes(r)) ? viewNoSave() : (needSave && r !== 'save' && hasSave() && waitingDecrypt(slot())) ? viewDecrypting(slot()) : (views[r] || viewHome)();
     if (r === 'save' && ST) sendAuto();
     const v = $('#view');
@@ -3316,6 +3317,9 @@
     const cs = S.cs || {};
     let host = ''; try { host = cs.url ? new URL(cs.url).host : ''; } catch { host = ''; }
     return `<div class="page">${pageHead('Settings', 'yellow')}
+      <div class="card tube yellow"><h2 class="neon yellow soft">Tutorial</h2>
+        <label class="check"><input type="checkbox" data-act="tut-popup" ${cs.tutorialPopup !== false ? 'checked' : ''}> Show the tutorial pop-up when the app opens</label>
+        <div class="row" style="margin-top:10px"><a class="btn small" href="#/tutorial">Open the tutorial</a></div></div>
       <div class="card tube green"><h2 class="neon green soft">Community</h2>
         <p class="sub">${cs.url ? `Community builds come from ${esc(host)}.` : 'The community server isn’t set up in this copy of the app yet.'} Builds you post show your GarlicSaves username as who made them: ${ST.garlic?.signedIn && ST.garlic?.username ? `<b>${esc(ST.garlic.username)}</b>` : 'sign in to GarlicSaves on Home to post'}.</p>
         ${cs.url ? `<label class="check" style="margin-top:10px"><input type="checkbox" data-act="cs-count" ${cs.count !== false ? 'checked' : ''}> Count this PC in the app’s usage numbers</label>
@@ -3424,6 +3428,123 @@
       <div class="card"><h3>Fonts, pictures and code</h3><p class="muted small">Neonderthaw, Monoton and Tilt Neon (the neon signs), Archivo and Onest: SIL Open Font License 1.1. Weapon and vehicle pictures from GTA Wiki; GTA VI artwork © Rockstar Games. This is a fan-made tool, not made, approved or endorsed by Rockstar Games or Take-Two Interactive. three.js and meshoptimizer: MIT.</p></div></div>`;
   }
 
+  // ================================================================ TUTORIAL
+  // TUTORIAL (Dec 14, Tanner: "add a tutorial tab on the left so they can open it anytime"): every step from finding the
+  // PS5 to loading the edited save in GTA VI, with pictures (ui/ple/tutorial, red rings on what to press). The same words
+  // as the tutorial doc. The pop-up that offers it when the app opens is tutPrompt below.
+  const tutPic = (f, alt, narrow) => `<button class="tut-pic${narrow ? ' narrow' : ''}" data-act="tut-pic" data-src="ple/tutorial/${f}" data-alt="${esc(alt)}" title="Click to see it bigger"><img src="ple/tutorial/${f}" alt="${esc(alt)}" loading="lazy"></button>`;
+  const tutGo = (href, label) => `<div class="row" style="margin-top:12px"><a class="btn small primary lit" href="${href}">${label}</a></div>`;
+  const TUT_STEPS = [['tut-1', 'Find your PS5'], ['tut-2', 'Sign in'], ['tut-3', 'Pair'], ['tut-4', 'Download'], ['tut-5', 'Edit'], ['tut-6', 'Save'], ['tut-7', 'Send back'], ['tut-more', 'Other ways'], ['tut-help', 'Problems']];
+  function tutStep(id, n, tone, title, body) {
+    return `<div class="card tube ${tone} tut-step" id="${id}"><h2 class="neon ${tone} soft">${n ? `<span class="tut-n">Step ${n}</span>` : ''}${title}</h2>${body}</div>`;
+  }
+  function viewTutorial() {
+    const P = [['garage', 'Garage', 'See every garage and what’s parked in it. Click a car to edit it.'],
+      ['mods', 'Mod shop', 'Change a car’s parts (rims, bumpers, hoods, lights and more) with a 3D view.'],
+      ['tune', 'Tuning', 'Sliders for ride height, camber, wheel and rim size, plus tires, engine and upgrades, with estimated stats.'],
+      ['addcar', 'Add a car', 'Add any car to a free garage spot. The wrench button adds it and opens Tuning so you can set it up first.'],
+      ['showroom', 'Showroom', 'Builds from the Community and your own My Builds, ready to add to your garage.'],
+      ['parts', 'Copy parts', 'Put the parts that make one car special (a lift, a blacked-out windshield) onto another car. Experimental.'],
+      ['money', 'Money', 'Set your bank account, cash and savings, up to the game’s limits.']];
+    const HELP = [['<b>Find my PS5</b> finds nothing', 'Check the PS5 is on and both are on your home network, not a guest Wi-Fi. Type the PS5’s IP and press <b>Use this IP</b>. If Windows Firewall asks, allow the app on private networks.'],
+      ['The PS5 doesn’t list <b>Save Garage Pairing</b>, or shows CE-112025-1', 'Press <b>Start pairing</b> first, then open Data Transfer within 5 minutes. Set your Windows network to Private and turn on Network discovery and File and printer sharing (Settings → Network &amp; internet → Advanced network settings → Advanced sharing settings). Turn off any VPN. Still stuck: pair over your phone’s hotspot once.'],
+      ['Nothing happens after the power button', 'Make sure GTA VI is closed and the PS5 is on its home screen. Press the button once more for one second. Still nothing: press <b>Cancel</b>, restart the PS5 (Control Center → Power → Restart PS5) and download again.'],
+      ['GarlicSaves is busy or has a queue', 'Let the app wait its turn. Don’t delete the save on your PS5 while it waits.'],
+      ['The PS5 shows a network error right after you pick <b>Save Garage</b>', 'Open <b>If the PS5 shows a network error</b> under the send card and tick <b>Send over IPv4</b>, then send again.'],
+      ['The send didn’t finish', 'Your edited save is safe on your PC. If the PS5 save is already deleted, press <b>Send it again</b>. Or press <b>Undo all edits</b> to put your original saves back, and send those. Some PS5s on system software 14.40 don’t finish a send-back yet; this comes from the Save Garage engine.'],
+      ['The game starts a new game or your edits are missing', 'Load the edited save from Story Mode → Load Game; <b>Continue</b> loads the Autosave. Check you downloaded from, and sent to, the account you play on.'],
+      ['The save won’t load', 'Delete the GTA VI save on the PS5 again, press <b>Put the originals back</b>, then send again.']];
+    return `<div class="page tut">${pageHead('Tutorial', 'yellow', 'Every step, from finding your PS5 to loading your edited save in GTA VI. The red rings in the pictures show what to press; click a picture to see it bigger.')}
+      <div class="row tut-jumps">${TUT_STEPS.map(([id, l], i) => `<button class="chipbtn" data-act="tut-jump" data-id="${id}">${i < 7 ? `${i + 1} · ` : ''}${l}</button>`).join('')}</div>
+      ${tutStep('tut-start', 0, 'cyan', 'Before you start', `<p>This app edits your GTA VI story saves on a Windows PC and sends them straight back to your PS5. The whole trip happens inside the app: you don’t need the GarlicSaves website or GarlicTransfer.</p>
+        <p><b>What you need</b></p><ul class="tut-list"><li>A PS5 with GTA VI and at least one story save.</li><li>This PC on the same home network as the PS5 (Wi-Fi or cable).</li>
+          <li>A GarlicSaves account. GarlicSaves decrypts your saves so they can be edited, then encrypts and signs them again for your PS5.</li><li>About 15 minutes the first time. After that, an edit takes a few minutes.</li></ul>
+        <p>Everything starts on the <b>Home</b> page, in the card <b>Get saves from your PS5</b>. Its four lights turn on as you go: <b>PS5 found</b>, <b>Signed in</b>, <b>Paired</b> and <b>Saves downloaded</b>. Steps 1 to 4 light them up one by one. Then you edit, save, and send the save back.</p>
+        ${tutPic('1-home.webp', 'The Get saves from your PS5 card on Home, with the buttons for steps 1 to 4 circled', true)}`)}
+      ${tutStep('tut-1', 1, 'pink', 'Find your PS5', `<p>The app looks for your PS5 on your network and remembers it. This lights up <b>PS5 found</b>.</p>
+        <ol class="tut-list"><li>Turn the PS5 on. Rest mode works too if <b>Stay Connected to the Internet</b> is on (PS5: Settings → System → Power Saving → Features Available in Rest Mode).</li>
+          <li>On <b>Home</b>, under <b>1 · Your PS5</b>, press <b>Find my PS5</b>.</li><li>Your PS5 shows up in a list. Press <b>Use this PS5</b>.</li></ol>
+        <p>If no PS5 answers, type its IP address in the box and press <b>Use this IP</b>. You find the IP on the PS5 under Settings → Network → Connection Status → View Connection Status.</p>
+        <p class="muted small">When you close and reopen the app, it may ask you to pick the PS5 again. Your sign-in and pairing are remembered.</p>${tutGo('#/home', 'Go to Home')}`)}
+      ${tutStep('tut-2', 2, 'purple', 'Sign in to GarlicSaves', `<p>You sign in with a code, so your GarlicSaves password never goes into the app. This lights up <b>Signed in</b>.</p>
+        <ol class="tut-list"><li>Under <b>2 · GarlicSaves</b>, press <b>Sign in to GarlicSaves</b>.</li><li>The app shows a link and a code. Press <b>Open GarlicSaves</b>, or copy the link into your browser. Use that exact page, not the GarlicSaves home page.</li>
+          <li>Sign in to your GarlicSaves account there if it asks.</li><li>Type the code where it asks for one, and approve.</li><li>Go back to the app. It carries on by itself and shows <b>Signed in as</b> your GarlicSaves name.</li></ol>
+        <p class="muted small">The code only works for a few minutes. If it runs out, press <b>Sign in to GarlicSaves</b> again for a new one. Your GarlicSaves name is also the name your builds show under on the Community page.</p>${tutGo('#/home', 'Go to Home')}`)}
+      ${tutStep('tut-3', 3, 'cyan', 'Pair with your PS5', `<p>Pairing lets your PS5 and your PC swap saves. You do it once per PS5, and again only after a PS5 system update. This lights up <b>Paired</b>.</p>
+        <ol class="tut-list"><li>Under <b>3 · Pair</b>, press <b>Start pairing</b>.</li><li>Within 5 minutes, on the PS5 open Settings → System → System Software → <b>Data Transfer</b>.</li>
+          <li>Pick <b>Save Garage Pairing</b> from the list. This app uses Save Garage’s engine, so your PS5 lists your PC under that name.</li>
+          <li>The PS5 then says it can’t transfer data. That’s expected: the pairing already happened. Press back on the PS5.</li></ol>
+        ${tutPic('2-pair.webp', 'Pairing: press Start pairing, then on the PS5 pick Save Garage Pairing in Data Transfer', true)}
+        <p>The app shows <b>Paired</b>. If the app asks you to pick <b>Save Garage Pairing</b> again, do it; the app keeps listening.</p>${tutGo('#/home', 'Go to Home')}`)}
+      ${tutStep('tut-4', 4, 'green', 'Download your saves', `<p>The app copies your GTA VI saves from the PS5 to your PC, and GarlicSaves decrypts them. This lights up <b>Saves downloaded</b>.</p>
+        <p><b>Get ready first</b></p><ul class="tut-list"><li>In GTA VI, save to a manual slot (pause menu → Game → Save). A manual save keeps your edits best.</li><li>Close GTA VI, so the PS5 is on its home screen (not in rest mode).</li></ul>
+        <p><b>Download</b></p><ol class="tut-list"><li>Under <b>4 · Download</b>, press <b>Download my saves</b>.</li>
+          <li>When the app says <b>Press the PS5 power button</b>, press the power button on the console for about one second, then let go. It beeps. Holding it longer turns the PS5 off.</li>
+          <li>Wait. The PS5 restarts into transfer mode during the download and restarts again when it’s done.</li>
+          <li>If more than one PS5 account has GTA VI saves, the app asks which one. Pick the account you play on: each button shows when that account last saved, and the newest is marked.</li>
+          <li>The app says <b>Your saves are ready to edit</b>.</li></ol>
+        <div class="tut-pics">${tutPic('3-download.webp', 'Downloading: press Download my saves, then the PS5 power button when the app asks', true)}${tutPic('4-account.webp', 'Choosing the PS5 account: pick the one you play on', true)}</div>
+        <p class="muted small">One save is decrypted right away. Each other save is decrypted the first time you open it, which takes a moment. The app keeps your original saves on your PC, so you can always put them back.</p>${tutGo('#/home', 'Go to Home')}`)}
+      ${tutStep('tut-5', 5, 'yellow', 'Edit your save', `<p>Pick the save at the top of the page, then use the pages in the left menu. Nothing is written into the save yet: every change waits in a list until you save it in step 6, so you can try things freely.</p>
+        <ul class="list tut-pages">${P.map(([r, l, d]) => `<li><a class="t" href="#/${r}">${l}</a><div class="s">${d}</div></li>`).join('')}
+          <li><span class="t">Everything else</span><div class="s">Ammo, Wardrobe, Weapons &amp; gear, Lucia &amp; Jason, World &amp; map, Teleport, 100% completion, Stats and more: one page each.</div></li></ul>
+        ${tutPic('5-tuning.webp', 'The Tuning page: pick a car, pick a tab, then pick a part or drag a slider')}
+        <p><b>Good to know</b></p><ul class="tut-list"><li>Cars you add show <b>adding on save</b> in the Mod shop and Tuning, and you can change them before saving.</li>
+          <li>New cars only go into indoor garage spots. The app never parks a car outside, because cars parked outside can crash the game when they spawn.</li>
+          <li>The 3D views are a guide, not an exact picture of how the car looks in the game.</li><li>Options marked experimental may not work in every save. Keep that in mind before you send.</li></ul>`)}
+      ${tutStep('tut-6', 6, 'pink', 'Save your edits', `<p>Saving writes your whole edit list into the save on your PC. Open <b>Save &amp; download</b> at the bottom of the left menu.</p>
+        <ol class="tut-list"><li>Each save you changed has a card with your edit list and the badge <b>unsaved changes</b>. Read the list to check it’s what you want.</li>
+          <li>Press <b>Save these edits</b>. The app applies them and gets the save ready to send.</li><li>The badge turns to <b>saved</b>.</li></ol>
+        ${tutPic('6-save.webp', 'A save with unsaved changes: press Save these edits')}
+        <ul class="tut-list"><li>Changed your mind? <b>Throw the changes away</b> empties the list before you save.</li>
+          <li>Want to change a car you just added? After saving, press <b>Keep editing this result</b>. The saved save opens for more edits, with no trip to the PS5.</li>
+          <li>If a card says <b>A pick the save will refuse</b>, a part you picked doesn’t belong to that car. Press <b>Take it out</b>, then save. <b>Write it anyway</b> is experimental: keep a backup if you use it.</li></ul>${tutGo('#/save', 'Go to Save &amp; download')}`)}
+      ${tutStep('tut-7', 7, 'green', 'Send it back to your PS5', `<p>The card <b>Send it back to your PS5</b> on the Save &amp; download page does the rest: GarlicSaves encrypts and signs your save, and the PS5 takes it over its own Data Transfer.</p>
+        <div class="note red"><b>The order matters: don’t delete anything on the PS5 until the app says your save is ready to send.</b></div>
+        <ol class="tut-list"><li>Wait for <b>Your save is ready to send</b>. The app starts this by itself after you save. If it says GarlicSaves couldn’t get it ready, press <b>Try again</b>; nothing is lost.</li>
+          <li>Delete the GTA VI save on the PS5: Settings → Saved Data and Game/App Settings → Saved Data (PS5) → Upload or Delete from Console Storage → Delete → Grand Theft Auto VI. The PS5 only takes a save back once its old one is gone, and your original is backed up on your PC.</li>
+          <li>In the app, tick <b>I deleted the GTA VI save on my PS5</b>.</li><li>Press <b>Send save to PS5</b>.</li>
+          <li>On the PS5, open Settings → System → System Software → <b>Data Transfer</b>, pick <b>Save Garage</b>, then <b>Start Transfer</b>.</li>
+          <li>Keep the app open until it says <b>Your save is back on the PS5</b>.</li></ol>
+        ${tutPic('7-send.webp', 'Send it back: tick the box after deleting the PS5 save, then Send save to PS5')}
+        <p><b>Load it in GTA VI</b></p><p>Start GTA VI and go to Story Mode → Load Game. Load the save you edited, not the Autosave: <b>Continue</b> loads the Autosave. Check your edits before you play on.</p>
+        <p><b>Sending to another account</b></p><p>If the PS5 has more than one account, <b>Send it to</b> lets you pick one. The app signs the save for that account first. On the PS5, switch to that account before you delete its GTA VI save.</p>${tutGo('#/save', 'Go to Save &amp; download')}`)}
+      ${tutStep('tut-more', 0, 'purple', 'Other ways to use it', `<p><b>A save file from your PC</b></p><p>For a decrypted save you already have, like one a friend sent you:</p>
+        <ol class="tut-list"><li>On <b>Home</b>, under <b>Saves on this PC</b>, click <b>Open a decrypted save file</b> and pick it (SARC0001 to SARC0010, or memory.dat for the Autosave).</li>
+          <li>Edit it and save it as in steps 5 and 6.</li><li>On <b>Save &amp; download</b>, press <b>Send this file to my PS5</b>.</li>
+          <li>Your file goes into one of the saves of a download from your PS5, so it gets your own account and game copy. If something is missing (PS5, sign-in, pairing or a download), Home shows <b>Your file is waiting to go to your PS5</b> with the next step lit.</li>
+          <li>Pick the save your file replaces, press <b>Put my file in this save</b>, then send it back as in step 7.</li></ol>
+        <p><b>Build cars without a save open</b></p><p>The car pages (Garage, Mod shop, Tuning, Add a car, Showroom) also work with no save open. Pick cars, set them up, and keep them in <b>My Builds</b>. Later, add a build to any save from the Showroom.</p>
+        <p><b>My Builds and Community</b></p><p>On the <b>Showroom</b>, <b>My Builds</b> holds the builds you saved, and you can edit them. <b>Community</b> shows builds other players posted: rate them, favorite them and add them to your garage. <b>Post a build</b> shares yours under your GarlicSaves name, with a description and up to 4 in-game photos.</p>`)}
+      ${tutStep('tut-help', 0, 'red', 'If something goes wrong', `<p>Your original saves stay on your PC the whole time, so a failed step never loses them.</p>
+        <ul class="list tut-help">${HELP.map(([q, a]) => `<li><div class="t">${q}</div><div class="s">${a}</div></li>`).join('')}</ul>
+        <p class="muted small">Still stuck? Open an issue on the <button class="link" data-act="open" data-url="https://github.com/Predatuh/Predatuh-Leoniduh-Edituh/issues">GitHub page</button> and say which step you were on and what the app showed.</p>`)}
+      <p class="muted small">You can turn the tutorial pop-up on or off in <a href="#/settings">Settings</a>.</p></div>`;
+  }
+  // the pop-up when the app opens, until the player ticks "Don't show the tutorial again" (kept in this PC's data folder,
+  // community.json tutorialPopup: the window's own storage is lost each start, as the app picks a new port every time)
+  function tutPrompt(tries = 0) {
+    if (S.tutAsked) return;
+    if (!S.cs) { if (tries < 20) setTimeout(() => tutPrompt(tries + 1), 500); return; }
+    if (S.cs.tutorialPopup === false || S.route === 'tutorial' || !$('#modal').hidden) return;
+    S.tutAsked = true;
+    modal(`<div class="box tube yellow tut-pop" style="width:min(540px,94vw)"><h2 class="neon yellow soft" style="margin-top:0">Show the tutorial?</h2>
+      <p>It walks you through every step, with pictures: finding your PS5, signing in to GarlicSaves, pairing, downloading your saves, editing, saving and sending them back to your PS5.</p>
+      <p class="muted small">You can open it any time from <b>Tutorial</b> in the left menu.</p>
+      <label class="check" style="margin-top:12px"><input type="checkbox" id="tut-never"> Don’t show the tutorial again</label>
+      <div class="row" style="margin-top:16px"><button class="btn primary lit" data-choice="show">Show tutorial</button><button class="btn small" data-choice="">Not now</button></div></div>`);
+    $('#modal').onclick = async e => {
+      const b = e.target.closest('[data-choice]'); if (!b) return;
+      const never = !!$('#tut-never')?.checked;
+      $('#modal').onclick = null; modal('');
+      if (b.dataset.choice === 'show') location.hash = '#/tutorial';
+      if (never) {
+        try { S.cs = await api('/api/community/settings', {body: {tutorialPopup: false}}); toast('The tutorial won’t pop up again. It’s always under Tutorial in the left menu.', 'cyan', 7000); }
+        catch (er) { toast(errText(er), 'red'); }
+      }
+    };
+  }
+
   // ================================================================ dialogs
   function modal(html) { const m = $('#modal'); m.innerHTML = html; m.hidden = !html; }
   function ask(title, body, choices) {
@@ -3483,6 +3604,8 @@
       case 'ret-use-old': if (S.ret) { S.ret.useOld = true; await retNext(); } break;
       case 'ret-next': await retNext(); break;
       case 'decrypt-slot': { const x = slots().find(y => y.file === b.dataset.file); if (x) decryptAsk(x, true); render(true); break; }
+      case 'tut-jump': document.getElementById(b.dataset.id)?.scrollIntoView({behavior: 'smooth', block: 'start'}); break;
+      case 'tut-pic': modal(`<div class="box tube yellow tut-big"><div class="row" style="margin-bottom:10px"><span class="muted small grow">${esc(b.dataset.alt || '')}</span><button class="btn small" data-act="modal-close">Close</button></div><img src="${esc(b.dataset.src)}" alt="${esc(b.dataset.alt || '')}"></div>`); break;
       case 'open': try { if (DESK()) { await DESK().open_url(b.dataset.url); break; } } catch { /* fall through */ } window.open(b.dataset.url, '_blank', 'noopener'); break;
       case 'copy': try { await navigator.clipboard.writeText(b.dataset.text); toast('Copied.', 'green', 2000); }
         catch { const t = document.createElement('textarea'); t.value = b.dataset.text; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); toast('Copied.', 'green', 2000); } break;
@@ -3813,6 +3936,7 @@
     const t = e.target, s = slot();
     if (MORE().change && MORE().change(t, e)) return;
     if (t.id === 'slotpick') { S.file = t.value; S.sel = null; later(); return; }
+    if (t.dataset?.act === 'tut-popup') { api('/api/community/settings', {body: {tutorialPopup: t.checked}}).then(out => { S.cs = out; render(true); toast(t.checked ? 'The tutorial pops up when the app opens.' : 'The tutorial won’t pop up. It’s always under Tutorial in the left menu.', 'green'); }).catch(er => toast(errText(er), 'red')); return; }
     if (t.dataset?.act === 'cs-count') { api('/api/community/settings', {body: {count: t.checked}}).then(out => { S.cs = out; render(true); toast(t.checked ? 'This PC is counted in the usage numbers.' : 'This PC isn’t counted any more.', 'green'); }).catch(er => toast(errText(er), 'red')); return; }
     if (t.dataset?.act === 'send-deleted') { S.sendDeleted = t.checked; render(true); return; }
     if (t.dataset?.act === 'send-to') { S.sendTo = t.value || null; S.sendDeleted = false; render(true); return; }
@@ -3918,7 +4042,7 @@
   // ---- start
   S.route = route();
   window.addEventListener('pywebviewready', () => { loadUpd(); loadCode(); updBanner(); });
-  poll().then(() => { loadLists(); loadCs(); render(true); });
+  poll().then(() => { loadLists(); loadCs(); render(true); setTimeout(tutPrompt, 600); });
   startPolling();
   setInterval(updBanner, 2000);
   setInterval(() => { if (S.route === 'home' && !jobRunning()) loadLists(); }, 15000);
