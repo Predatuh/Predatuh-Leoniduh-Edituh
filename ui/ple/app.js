@@ -4551,6 +4551,9 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.2.3', 'Dec 14, 2026', [
+      'Garage: every car has <b>Mod shop</b> and <b>Tuning</b> buttons, on its card and big ones at the top of its page, that open with that car picked.',
+      'Garage: picking another garage closes the car you had open.']],
     ['1.2.2', 'Dec 14, 2026', [
       'New in Garage → pick a car: <b>Bulletproof</b> (bulletproof windows, run-flat tires and body armor, or both grades stacked), <b>Paint finish</b> (Flip, the Glitter Flips, Pearlescent and the color shifts the shop never sells), <b>Full carbon</b> in one click, <b>Police</b> (police spec, light bar, livery, lights, siren sound), <b>Registered to</b> Jason, Lucia or both, <b>Trunk</b> (size and stash bags of loot) and <b>Condition</b> (repair, refuel, clean).',
       'Plates: pick from <b>all 94 plate designs</b> with pictures, and <b>Change plates on many cars</b> at once on the Garage page.',
