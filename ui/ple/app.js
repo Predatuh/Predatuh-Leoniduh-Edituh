@@ -1320,6 +1320,7 @@
   // its tools/gen_studiohandling.py; the idea is expcodes') finds two that change it, both on the '78 Tulip M-100's list:
   // 54° and 75° (1.31 radians, what the game's special '90 Elegy drift build carries; Save Garage tested it on a PS5 on
   // another car). The save keeps only the word: no angle between or past these can be written. Stock cars turn 26–48°.
+  // Released in 1.1.4 without a PS5 test of its own (Tanner: "remove the untested wording … skip testing phase").
   // The list's other words (STEER_ALSO) come off when one of these goes on, as Save Garage does: a car holds one.
   const STEER = [['831d42b5', 54], ['ae9699a7', 75]], STEER_ALSO = ['14d18e6b', '33d4605e', '7f9363ed', 'a2afe62a', 'c5b10419', 'df13dedd'];
   const STEER_ALL = [...STEER.map(x => x[0]), ...STEER_ALSO];
@@ -1343,7 +1344,7 @@
     const now = tnSteerNow(file, v), h = vhOf(v.model), stock = h?.steer ? ` ${Math.round(h.steer)}°` : '';
     const btn = (w, n) => `<button class="tn-seg${now === w ? ' on' : ''}" data-act="tn-steer" data-key="${esc(v.key)}" data-w="${w}">${n}</button>`;
     return `<div class="tn-row"><div class="tn-rh"><b>Steering angle</b><span class="muted small">how far the front wheels turn</span>${draft(file).garage.swap[v.key]?.['tune:steer'] ? `<button class="tn-undo" data-act="tn-steer-undo" data-key="${esc(v.key)}">Undo</button>` : ''}</div>
-      <div class="tn-segs">${btn('', `Stock${stock}`)}${btn('831d42b5', '54° <span class="tn-x">untested</span>')}${btn('ae9699a7', '75° drift')}</div>
+      <div class="tn-segs">${btn('', `Stock${stock}`)}${btn('831d42b5', '54°')}${btn('ae9699a7', '75° drift')}</div>
       <p class="tn-note">For drifting and tight turns: the front wheels turn further, the grip stays the same. These are the game’s own steering options; 75° is what the game’s special ’90 Elegy drift build carries, and Save Garage tested it on a PS5 on another car. The save keeps which option is on, not a number, so there is nothing between or past these (stock cars turn about 26–48°).</p></div>`;
   }
   // on save: a tuning pick wins over the same kind of part another pick adds (a kit's raise 20 under a ride height of 40)
@@ -3603,6 +3604,8 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.1.4', 'Dec 14, 2026', [
+      'New <b>Steering angle</b> in Tuning → Alignment, for drift cars: <b>Stock</b>, <b>54°</b> or <b>75° drift</b>, the game’s own steering options (75° is what its special ’90 Elegy drift build carries). Most cars turn about 40° stock.']],
     ['1.1.3', 'Dec 14, 2026', [
       'The 3D view puts rims where they go: a rim picked from another car now sits on your car’s own wheels, sized to its tire the way the game sizes it (before, it could pop up in the wrong spot or inside the body).',
       'The 3D view shows your <b>ride height</b>, <b>camber</b>, <b>wheel offset</b> and <b>Wheel / Rim Size</b>: lifts, drops, squats and rakes tilt the car, and the tires stay on the ground.',
