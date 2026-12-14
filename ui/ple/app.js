@@ -888,7 +888,6 @@
       <div class="row"><a class="btn primary lit" href="#/addcar">Add a car</a>${G.freeSpots ? '' : '<span class="muted small">No free garage spot: buy a garage in the game, or replace a car with a build.</span>'}
         ${favN ? `<div class="acsubs" style="margin:0 0 0 auto"><button class="acsub${S.gFav ? '' : ' on'}" data-act="g-fav" data-on="">All cars</button><button class="acsub${S.gFav ? ' on' : ''}" data-act="g-fav" data-on="1">♥ Favorites <span>${favN}</span></button></div>` : ''}</div>
       ${garagesCard}
-      ${cxBulkPlates(s.file, G, d)}
       ${looseCard(G, d)}
       ${sel ? carDetail(G, sel, d) : ''}
       <div class="cars">${adds}${sharedCards}${cards || '<p class="empty">No vehicles in this save.</p>'}</div></div>`;
@@ -963,8 +962,8 @@
       ${v.partsEdit ? `<div class="card"><h3>Reset to stock <span class="badge yellow">experimental</span></h3><p class="muted small" style="margin:-4px 0 10px">Every part back to a stock ${esc(v.label)}: copied parts, swaps, mod-shop parts and upgrades off. The plate stays.</p>
         ${d.reset?.[key] ? `<div class="row"><span class="badge green">resets when you save</span><button class="btn small" data-act="reset-undo" data-key="${esc(key)}">Undo</button></div>` : `<button class="btn small danger" data-act="car-reset" data-key="${esc(key)}" ${stockOf(v.model) ? '' : 'disabled'}>Reset car to stock</button>`}</div>` : ''}
       ${v.key && v.where === 'garage' ? `<div class="card"><div class="row"><h3 style="margin:0">My Builds</h3><button class="btn small" data-act="car-fav" data-key="${esc(carFavKey(v))}" style="margin-left:auto">${isFav('cars', carFavKey(v)) ? '♥ Favorite' : '♡ Add to favorites'}</button><button class="btn small primary lit" data-act="mb-save" data-key="${esc(v.key)}">Save as My Build</button></div><p class="muted small" style="margin:8px 0 0">Keep this car's whole build (every part, wheels, ride height, colors, plate and phone name) on this PC, to drop into any save later or swap in for another car.</p></div>` : ''}
-      ${plate}${cxPlateGrid(slot().file, G, v, d)}${phoneName(G, v, d)}${ups}${tracker}${mods}
-      ${cxCards(slot().file, G, v, d)}
+      ${plate}${phoneName(G, v, d)}${ups}${tracker}${mods}
+      <div class="note purple"><b>Bulletproof, paint finish, full carbon, plate designs, police, trunk, presets and more</b> are in the <a href="#/mods" data-act="cx-goshop" data-key="${esc(key)}">Mod shop</a> with this car picked.</div>
       <div class="card"><h3>Copy parts <span class="badge yellow">experimental</span></h3><p class="muted small" style="margin:-4px 0 10px">Move the parts that make a car special, like a lift or a blacked-out windshield, from one car to another.</p>
         <div class="row">${v.partWords?.length ? `<button class="btn small primary" data-act="cp-open" data-from="save:${esc(v.key)}">Copy this car’s parts to another car</button>` : ''}${v.partsEdit ? `<button class="btn small" data-act="cp-open" data-to="${esc(v.key)}">Copy parts onto this car</button>` : ''}</div></div>
       <div class="note purple"><b>Ride height and suspension:</b> a save only lists which parts a car has fitted. A truck sits higher or lower only when one of its parts sets that, like the Cultivator Sandking’s lift. Use <b>Copy parts</b> above to try one on another truck.</div>
@@ -1144,7 +1143,7 @@
   }
   const cxPresetSlot = (C, id, i) => { const p = (C.presets || []).find(x => x.id === id); return p ? {slotIndex: i, item: p.item, qty: p.qty || 1, contents: (p.contents || []).map(c => ({...c}))} : null; };
   // ---- PLATE DESIGNS (garage.py MODS 1.57.0 PLATES): every design the game has, with its picture
-  function cxPlateGrid(file, G, v, g) {
+  function cxPlateGrid(file, G, v, g, inline) {
     const sl = (G?.mods?.models?.[v.model] || []).find(x => x.slot === 'plate_front_rear');
     if (!v.key || !v.modEdit || !sl) return '';
     const cur = cxSlotNow(g, v, 'plate_front_rear'), P = G.mods.plates || {}, q = (S.plq || '').trim().toLowerCase(), grp = S.plg || '';
@@ -1154,7 +1153,7 @@
     const shown = all.filter(x => (!grp || x.d.group === grp) && (!q || x.d.name.toLowerCase().includes(q))).sort((a, b) => a.d.name.localeCompare(b.d.name, 'en'));
     const tile = x => `<button class="cx-pl${x.p === cur ? ' on' : ''}" data-act="cx-plate" data-key="${esc(v.key)}" data-p="${esc(x.p)}" title="${esc(x.d.name)}"><img src="${esc(x.d.img)}" alt="" width="96" height="48" loading="lazy" decoding="async"><span>${esc(x.d.name)}</span>${x.d.seen ? '' : '<i>never seen in a save</i>'}</button>`;
     const edited = 'plate_front_rear' in (g.mods[v.key] || {});
-    return `<details class="cx-plates"${S.plOpen ? ' open' : ''} data-cxfold="plOpen"><summary><b>Plate design</b> · ${esc(P[cur]?.name || shopName(cur) || 'stock')}${edited ? ' <span class="badge yellow">changed</span>' : ''} <span class="muted small">(${nf.format(all.length)} designs, pick one)</span></summary>
+    return `<details class="cx-plates"${S.plOpen || inline ? ' open' : ''} data-cxfold="plOpen"><summary><b>Plate design</b> · ${esc(P[cur]?.name || shopName(cur) || 'stock')}${edited ? ' <span class="badge yellow">changed</span>' : ''} <span class="muted small">(${nf.format(all.length)} designs, pick one)</span></summary>
       <div class="row" style="margin:10px 0;gap:8px"><input type="search" data-act="cx-plq" placeholder="Search plates" value="${esc(S.plq || '')}" data-keep style="width:200px"><select data-act="cx-plg"><option value="">All plates (${nf.format(all.length)})</option>${groups.map(x => `<option value="${esc(x.key)}"${x.key === grp ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select>
         ${edited ? `<button class="btn small" data-act="cx-plate" data-key="${esc(v.key)}" data-p="undo">Undo</button>` : ''}</div>
       <div class="cx-plgrid">${shown.map(tile).join('') || '<p class="muted small">No plate matches.</p>'}</div>
@@ -1278,9 +1277,9 @@
     return n;
   }
   // every extra card of a car, in the car's page
-  function cxCards(file, G, v, d) {
-    const parts = [cxBulletproof(file, v, d), cxFinish(file, G, v, d), cxCarbon(file, G, v, d), cxPolice(file, G, v, d), cxOwner(v, d), cxTrunk(file, G, v, d), cxCondition(v, d), cxPresets(file, G, v, d)].filter(Boolean);
-    return parts.length ? `<div class="mo-sec" style="margin:16px 0 8px">More for this car (from Save Garage)</div><div class="cx-grid">${parts.join('')}</div>` : '';
+  function cxCards(file, G, v, d) {   // the Mod shop, under the 3D view (1.2.2, Tanner: "those should be under mod shop not garage")
+    const parts = [cxFinish(file, G, v, d), cxBulletproof(file, v, d), cxCarbon(file, G, v, d), cxPolice(file, G, v, d), cxOwner(v, d), cxTrunk(file, G, v, d), cxCondition(v, d), cxPresets(file, G, v, d)].filter(Boolean);
+    return parts.length ? `<div class="card tube pink" style="margin-top:16px"><h2 class="neon pink soft" style="margin:0 0 4px">More for your ${esc(v.appName || v.label)}</h2><p class="muted small" style="margin:0 0 12px">Armor, paint finish, carbon, police gear, who it’s registered to, the trunk, and presets. Plate designs are under Shop options → Plate design above.</p><div class="cx-grid">${parts.join('')}</div></div>` : '';
   }
   // the clicks
   function cxAct(a, b, s) {
@@ -2745,7 +2744,9 @@
         <p class="muted small" style="margin-top:8px">Click a part to see it on the car. “Use this” puts it in your edits. A part from another model sits where it sits on that car (a bumper may float, as in the game); wheels go on this car’s hubs.</p></div>`;
     }
     const shopX = !sl && X.shop && shopSlots(s.file, v).find(x => x.slot === X.shop);
-    if (shopX) {
+    if (shopX && shopX.slot === 'plate_front_rear' && (G.mods?.plates && Object.keys(G.mods.plates).length)) {   // 1.2.2: the 94 plate designs as pictures
+      browser = `<div class="card tube cyan mx-browser"><div class="row"><h3 style="margin:0">Plate design</h3><button class="btn small" data-act="mx-close" style="margin-left:auto">← All</button></div>${cxPlateGrid(s.file, G, v, d, true)}</div>`;
+    } else if (shopX) {
       const now = shopNow(s.file, v, shopX), size = shopX.slot === 'wheel_rim_size';
       let opts = [...shopX.options];
       if (size) opts.sort((a, b) => sizeNum(a) - sizeNum(b));
@@ -2800,7 +2801,9 @@
           <div class="row" style="margin-top:12px">${sw.length || md.length ? `<span class="muted small">${sw.length + md.length} change${sw.length + md.length === 1 ? '' : 's'} on this car</span>` : ''}
             ${d.reset[v.key] || v.virtual ? '' : `<button class="btn small danger" data-act="car-reset" data-key="${esc(v.key)}" ${stockOf(v.model) ? '' : 'disabled title="No stock build of this model is known"'}>Reset car to stock</button>`}
             ${sw.length || md.length || d.reset[v.key] ? `<button class="btn small" data-act="mx-undo-car" style="margin-left:auto">Undo this car’s changes</button><a class="btn small primary lit" href="#/save">Save & download →</a>` : ''}</div></div>`}
-      </div></div>`;
+      </div>
+      ${v.virtual ? '' : cxCards(s.file, G, v, d, true)}
+      ${cxBulkPlates(s.file, G, d)}</div>`;
   }
   // 3D WARNING (Dec 12): over every 3D view, fading in and out in red: the 3D models aren't the game's (ride height, wheel
   // size past the game's levels, offsets and the like aren't shown as the game shows them)
@@ -4739,6 +4742,7 @@
     if (b.tagName === 'INPUT' || b.tagName === 'SELECT') return;     // handled on change
     e.preventDefault();
     if (MORE().click && await MORE().click(a, b, e)) return;
+    if (a === 'cx-goshop') { (S.mx ||= {key: null, slot: null, q: '', prev: null, n: 60, only3d: true}).key = b.dataset.key; S.mx.slot = null; S.mx.shop = null; location.hash = '#/mods'; return; }
     if (a.startsWith('cx-') && s && cxAct(a, b, s)) return;
     switch (a) {
       case 'discover': S.finding = true; render(); try { S.consoles = (await api('/api/discover', {body: {}})).consoles || []; } catch (er) { toast(errText(er), 'red'); } S.finding = false; render(); break;
