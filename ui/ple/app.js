@@ -3571,6 +3571,11 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.1.3', 'Dec 14, 2026', [
+      'The 3D view puts rims where they go: a rim picked from another car now sits on your car’s own wheels, sized to its tire the way the game sizes it (before, it could pop up in the wrong spot or inside the body).',
+      'The 3D view shows your <b>ride height</b>, <b>camber</b>, <b>wheel offset</b> and <b>Wheel / Rim Size</b>: lifts, drops, squats and rakes tilt the car, and the tires stay on the ground.',
+      'The <b>Tuning</b> page has the 3D view on top too: let go of a slider and the car redraws. Under it, a rough estimate of the rim and tire size in inches.',
+      'Test builds of the app show <b>ALPHA</b> and a red strip on every page, so a copy that isn’t released to everyone yet is easy to tell apart.']],
     ['1.1.2', 'Dec 14, 2026', [
       'New <b>Tutorial</b> tab in the left menu: every step from finding your PS5 to loading your edited save in GTA VI, with pictures that circle what to press. A pop-up offers it when the app opens; tick “Don’t show the tutorial again” to stop it (Settings can turn it back on).',
       'New <b>GarlicSaves light</b> at the top of every page: whether GarlicSaves is up, whether its queue is open or closed, and when a closed queue reopens. Click it for the details.',
@@ -4217,10 +4222,22 @@
   document.addEventListener('dragleave', () => $('#drop')?.classList.remove('over'));
   document.addEventListener('drop', e => { if (S.route !== 'home') return; e.preventDefault(); $('#drop')?.classList.remove('over'); openFile(e.dataTransfer.files[0]); });
 
+  // ALPHA (Dec 14): a TEST BUILD (the updater found this copy newer than GitHub's latest release: a pre-release, not
+  // released to everyone yet) shows ALPHA in place of BETA, and a strip on top of every page. Once the build is
+  // promoted it's the latest release, and both go. Never on the DEV COPY (it has its own sign) or the browser page
+  function alphaSign(u) {
+    const on = !!u?.testBuild && !ST?.devCopy;
+    document.body.classList.toggle('is-alpha', on);
+    if (on && !$('#alpha-sign')) {
+      $('.logo')?.insertAdjacentHTML('beforeend', '<span class="alpha-sign flicker-b" id="alpha-sign" title="Alpha: a test build, not released to everyone yet">ALPHA</span>');
+      $('#banner')?.insertAdjacentHTML('beforebegin', `<div class="alpha-strip" id="alpha-strip" role="note"><b>ALPHA TEST BUILD</b> · v${esc(u.current || '')} isn’t released to everyone yet. Things may break: keep a backup of your save.</div>`);
+    } else if (!on) { $('#alpha-sign')?.remove(); $('#alpha-strip')?.remove(); }
+  }
   // ---- the desktop app's updater: a banner while it updates
   async function updBanner() {
     if (!DESK()) return;
     try { S.upd = await DESK().update_status(); } catch { return; }
+    alphaSign(S.upd);
     const u = S.upd, b = $('#banner');
     const show = ['downloading', 'downloaded', 'installing'].includes(u.status) || (u.status === 'available' && u.settings?.auto === false);
     b.hidden = !show;

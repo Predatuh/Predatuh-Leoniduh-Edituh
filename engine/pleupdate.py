@@ -45,7 +45,7 @@ class Updater:
         self.exe_name = exe_name
         self.lock = threading.Lock()
         self.st = {'status': 'idle', 'current': current, 'latest': None, 'error': None, 'progress': None,
-                   'total': None, 'checked': None, 'notes': None}
+                   'total': None, 'checked': None, 'notes': None, 'testBuild': False}
 
     # ---- settings
     def settings(self):
@@ -120,7 +120,11 @@ class Updater:
         tag = rel.get('tag_name') or ''
         asset = next((a for a in rel.get('assets') or [] if str(a.get('name', '')).lower().endswith('setup.exe')), None)
         latest, cur = parse(tag), parse(self.current)
+        # a TEST BUILD (Dec 14): this copy is newer than the latest release, so it's a pre-release nobody updates to yet
+        # (release.yml publishes test builds as pre-releases; /releases/latest skips them). The page shows ALPHA for it,
+        # and it goes away by itself once that build is promoted (the same Setup.exe becomes the latest release)
         info = {'latest': tag.lstrip('v') or None, 'notes': rel.get('html_url'), 'checked': time.time(), 'error': None,
+                'testBuild': bool(latest and cur and cur > latest),
                 'asset': {'url': asset['url'], 'name': asset['name'], 'size': asset.get('size')} if asset else None}
         if latest and cur and latest > cur and asset:
             self._set(status='available', **info)
