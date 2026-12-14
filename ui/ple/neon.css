@@ -884,3 +884,22 @@ body.is-alpha .beta-sign { display: none; }
 .tn-kitrow .kt-tag { margin-left: 8px; }
 .tn-kittot b { color: #9effc9; font-size: 15px; }
 .tn-step:disabled, .tn-range:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Tuning: the Tires and Wheels menus (1.1.9): closed until clicked, then types, then a type's list */
+.tn-mopen { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; margin-top: 8px;
+  padding: 11px 14px; border-radius: 11px; border: 1.5px solid rgb(255 255 255 / .18); background: rgb(255 255 255 / .04);
+  color: var(--text); font: 500 15px var(--f-neon); text-align: left; }
+.tn-mopen:hover { border-color: var(--cyan-core); }
+.tn-menu.open .tn-mopen { border-color: var(--pink-core); }
+.tn-mchev { flex: none; font-size: 13px; color: var(--cyan-core); white-space: nowrap; }
+.tn-menu .tn-segs { margin-top: 10px; }
+.tn-mcats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 10px; }
+.tn-mcat { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; cursor: pointer; padding: 11px 13px; border-radius: 11px;
+  border: 1.5px solid rgb(255 255 255 / .16); background: rgb(255 255 255 / .04); color: var(--text); font: 500 15px var(--f-neon); text-align: left; }
+.tn-mcat span { font-size: 12px; color: var(--text-3); }
+.tn-mcat:hover { border-color: var(--cyan-core); }
+.tn-mcat.has { border-color: var(--pink-core); }
+.tn-mcat.has span { color: var(--pink-core); }
+.tn-mback { display: flex; align-items: center; gap: 10px; margin: 12px 0 8px; }
+.tn-mback b { font: 600 14px var(--f-neon); letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); }
+.tn-rims { max-height: 460px; }
