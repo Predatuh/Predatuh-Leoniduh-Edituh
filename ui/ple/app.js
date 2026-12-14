@@ -1004,7 +1004,7 @@
     const pick = g.finish[v.key] || null, now = pf.item || null, cur = pick || now;
     const chip = f => `<button class="tn-seg${f.item === cur ? ' on' : ''}" data-act="cx-finish" data-key="${esc(v.key)}" data-item="${esc(f.item)}" ${f.seenOn?.length ? `title="As on ${esc(f.seenOn.slice(0, 2).join(', '))}"` : ''}>${esc(cxFinishName(G, f.item))}${f.shop ? '' : ' <span class="tn-x">not sold</span>'}</button>`;
     return `<div class="card wide${pick ? ' edited' : ''}"><div class="row"><h3 style="margin:0">Paint finish</h3>${cxX()}${pick ? `<button class="btn small" data-act="cx-finish" data-key="${esc(v.key)}" data-item="" style="margin-left:auto">Undo</button>` : ''}</div>
-      <p class="muted small" style="margin:6px 0 10px">Now: <b>${esc(now ? cxFinishName(G, now) : 'stock')}</b>${pick ? ` → <b class="yellow-t">${esc(cxFinishName(G, pick))}</b>` : ''}. The mod shop’s Paint Type, including finishes it never sells. Color shift (holographic, chameleon) changes between the car’s color and its partner color with the light and the angle, so how it looks depends on the car and its colors. Not tested on a PS5 yet.</p>
+      <p class="muted small" style="margin:6px 0 10px">Now: <b>${esc(now ? cxFinishName(G, now) : 'stock')}</b>${pick ? ` → <b class="yellow-t">${esc(cxFinishName(G, pick))}</b>` : ''}. The 3D view shows a rough look of it. The mod shop’s Paint Type, including finishes it never sells. Color shift (holographic, chameleon) changes between the car’s color and its partner color with the light and the angle, so how it looks depends on the car and its colors. Not tested on a PS5 yet.</p>
       <div class="mo-sec">Color shift</div><div class="tn-segs wrap">${items.filter(f => f.shift).map(chip).join('')}</div>
       <div class="mo-sec" style="margin-top:10px">Other finishes</div><div class="tn-segs wrap">${items.filter(f => !f.shift).map(chip).join('')}</div></div>`;
   }
@@ -2536,18 +2536,18 @@
     return `<div class="page">${pageHead('Tuning', 'cyan', 'Forza-style tuning: pick a setup or drag a slider, see the number, then Save &amp; download.')}
       <div class="note yellow small"><b>Experimental.</b> Every number here is a part in the car’s record. Past the blue part of a slider is untested: the game may ignore it. Try it on a backup.</div>
       <div class="cars mini-row">${carRow}</div>
+      <div class="tn-layout${pin3d() ? ' pin' : ''}"><div class="tn-left">
       <div class="card tube purple mx-stage tn-3d"><div class="m3-wrap"><div id="m3-slot" class="m3-slot"></div>${M3_WARN}</div>
-        <div class="row" style="margin-top:8px"><button class="btn small" data-act="m3-reset">Reset view</button><span class="muted small" id="m3-msg">${esc(M3MSG)}</span></div></div>
-      <div class="tn-grid">
+        <div class="row" style="margin-top:8px"><button class="btn small" data-act="m3-reset">Reset view</button><label class="check small" title="The 3D view stays on screen while you scroll the menus"><input type="checkbox" data-act="pin3d" ${pin3d() ? 'checked' : ''}> Keep 3D in view</label><span class="muted small" id="m3-msg">${esc(M3MSG)}</span></div></div>
         <div class="card tube cyan tn-side"><h3 style="margin:0 0 4px">${esc(v.appName || v.label)}</h3><p class="muted small" style="margin:0 0 12px">${esc(v.label)}${v.plate ? ' · ' + esc(v.plate.replace(/\s+/g, ' ')) : ''}</p>
           ${s.workbench ? `<div class="note cyan small" style="margin:0 0 12px"><b>Build mode.</b> No save open: this car is kept as a build when you press <b>Save to My Builds</b>. Engine upgrades go on once it's in a save.</div>` : ''}${v.virtual && !s.workbench ? `<div class="note green small" style="margin:0 0 12px"><b>Not in the save yet.</b> ${v.replaces ? 'It goes in place of your ' + esc(carOf(s.file, v.replaces)?.label || 'car') : v.spotId ? 'It goes in ' + esc(spotName(G, v.spotId)) : v.standout ? 'A standout goes in the spot you picked' : 'It goes in the first free garage spot'} when you save, with everything you set here. No need to save it in first.</div>` : ''}
           ${tnStats(s.file, v)}
-          <div class="tn-legend"><span><i class="g"></i>the game’s own cars</span><span><i class="t"></i>tested on a PS5</span><span><i class="u"></i>untested</span></div></div>
-        <div class="card tube purple tn-main">${presetSel}<div class="tn-tabs" role="tablist">${TN_TABS.map(([k, n]) => `<button class="tn-tab${tab === k ? ' on' : ''}" role="tab" aria-selected="${tab === k}" data-act="tn-tab" data-t="${k}">${n}</button>`).join('')}</div>
+          <div class="tn-legend"><span><i class="g"></i>the game’s own cars</span><span><i class="t"></i>tested on a PS5</span><span><i class="u"></i>untested</span></div></div></div>
+        <div class="tn-right"><div class="card tube purple tn-main">${presetSel}<div class="tn-tabs" role="tablist">${TN_TABS.map(([k, n]) => `<button class="tn-tab${tab === k ? ' on' : ''}" role="tab" aria-selected="${tab === k}" data-act="tn-tab" data-t="${k}">${n}</button>`).join('')}</div>
           <div class="tn-body">${body}</div>
           <div class="row" style="margin-top:14px">${changes ? `<span class="muted small">${changes} tuning change${changes === 1 ? '' : 's'} on this car</span>` : '<span class="muted small">No changes yet</span>'}
             <a class="btn small" href="#/mods">Mod shop (rims, body parts) →</a>${v.mbId ? `<button class="btn small primary lit" data-act="wb-update" data-key="${esc(v.key)}" title="Write these changes back over this build in My Builds">Update build</button>` : ''}${s.workbench ? `<button class="btn small ${v.mbId ? '' : 'primary lit'}" data-act="wb-save" data-key="${esc(v.key)}" style="margin-left:auto">${v.mbId ? 'Save as a new build' : 'Save to My Builds'}</button>` : changes ? `<a class="btn small primary lit" href="#/save" style="margin-left:auto">Save &amp; download →</a>` : ''}</div></div>
-      </div></div>`;
+      </div></div></div>`;
   }
   // the record's words of a car with the draft on top (Copy parts' adds, the swaps' removals)
   function carWords(file, v) {
@@ -2760,10 +2760,10 @@
     return `<div class="page">${pageHead('Leonida Customs', 'purple', 'Swap rims, tyres, bumpers and more from any car onto yours, and see it in 3D before you save.')}
       <div class="note yellow small"><b>Experimental.</b> Parts from other models aren’t tested on a PS5 yet. Try it on a backup.</div>
       <div class="cars mini-row">${carRow}</div>
-      <div class="mx-grid">
+      <div class="mx-grid${pin3d() ? ' pin' : ''}">
         <div class="card tube purple mx-stage"><div class="m3-wrap"><div id="m3-slot" class="m3-slot"></div>${M3_WARN}</div>
-          <div class="row" style="margin-top:8px"><button class="btn small" data-act="m3-reset">Reset view</button><span class="muted small" id="m3-msg">${esc(M3MSG)}</span></div></div>
-        ${browser || `<div class="card tube purple mx-slots"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">${esc(v.label)}${gv ? '' : ' <span class="badge red">no 3D model of this car</span>'}</h3><button class="btn small" data-act="mb-save" data-key="${esc(v.key)}" ${v.virtual ? 'hidden' : ''} style="margin-left:auto">Save as My Build</button></div>
+          <div class="row" style="margin-top:8px"><button class="btn small" data-act="m3-reset">Reset view</button><label class="check small" title="The 3D view stays on screen while you scroll the menus"><input type="checkbox" data-act="pin3d" ${pin3d() ? 'checked' : ''}> Keep 3D in view</label><span class="muted small" id="m3-msg">${esc(M3MSG)}</span></div></div>
+        <div class="mx-col">${browser || `<div class="card tube purple mx-slots"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">${esc(v.label)}${gv ? '' : ' <span class="badge red">no 3D model of this car</span>'}</h3><button class="btn small" data-act="mb-save" data-key="${esc(v.key)}" ${v.virtual ? 'hidden' : ''} style="margin-left:auto">Save as My Build</button></div>
           ${own.map(slotRow).join('')}
           ${more.length ? `<details ${X.slot && more.some(x => x.hash === X.slot) ? 'open' : ''}><summary class="muted small" style="margin-top:10px">More slots any car can try</summary>${more.map(slotRow).join('')}</details>` : ''}
           ${(() => { const L = shopSlots(s.file, v); if (!L.length) return '';
@@ -2801,10 +2801,14 @@
           <div class="row" style="margin-top:12px">${sw.length || md.length ? `<span class="muted small">${sw.length + md.length} change${sw.length + md.length === 1 ? '' : 's'} on this car</span>` : ''}
             ${d.reset[v.key] || v.virtual ? '' : `<button class="btn small danger" data-act="car-reset" data-key="${esc(v.key)}" ${stockOf(v.model) ? '' : 'disabled title="No stock build of this model is known"'}>Reset car to stock</button>`}
             ${sw.length || md.length || d.reset[v.key] ? `<button class="btn small" data-act="mx-undo-car" style="margin-left:auto">Undo this car’s changes</button><a class="btn small primary lit" href="#/save">Save & download →</a>` : ''}</div></div>`}
-      </div>
-      ${v.virtual ? '' : cxCards(s.file, G, v, d, true)}
-      ${cxBulkPlates(s.file, G, d)}</div>`;
+        ${v.virtual ? '' : cxCards(s.file, G, v, d, true)}
+        ${cxBulkPlates(s.file, G, d)}</div>
+      </div></div>`;
   }
+  // KEEP 3D IN VIEW (Dec 14, Tanner: "menus on the sides and the model in the middle and the viewer scrolls with the page to
+  // always see what youre doing"): Mod shop and Tuning pin the 3D view (and Tuning's numbers) beside the menus while the
+  // page scrolls. On by default; the switch under the view turns it off (this PC's browser storage)
+  const pin3d = () => { try { return localStorage.getItem('ple-pin3d') !== '0'; } catch { return true; } };
   // 3D WARNING (Dec 12): over every 3D view, fading in and out in red: the 3D models aren't the game's (ride height, wheel
   // size past the game's levels, offsets and the like aren't shown as the game shows them)
   const M3_WARN = '<div class="m3-warn" aria-hidden="true">3D VIEW IS NOT AN ACCURATE REPRESENTATION OF HOW THE CAR WILL APPEAR IN GAME</div>';
@@ -2830,10 +2834,53 @@
     };
     return {f: ax('F'), r: ax('R')};
   }
+  // PAINT FINISH IN 3D (1.2.2, Tanner: "have the car change to the finish the use chooses"): the 3D car's paint (the
+  // materials the viewer marks sgPaint, a clear-coated MeshPhysicalMaterial) set to look like the finish picked in the
+  // Mod shop, else the car's own: color shifts as a thin film (three.js iridescence, the film thickness from the game's
+  // number), chrome and brushed metal as metal, matte and satin rougher, metallic and glitter shinier. A look, not the
+  // game's own shader. Carbon isn't drawn: in these 3D files the hood, roof and trim are one piece with the body.
+  function cxFinishLook(G, it) {
+    const f = it && (G?.paintFinishes?.items || []).find(x => x.item === it);
+    if (!f) return null;
+    const n = String(f.name || '').toLowerCase(), met = /metallic/.test(n);
+    if (f.shift) return {p: {metalness: 0.55, roughness: 0.22, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.8}, range: [120, 220 + 260 * (f.film || 1.5)]};
+    if (/chrome/.test(n)) return {p: {metalness: 1, roughness: 0.04, clearcoat: 1}};
+    if (/brushed/.test(n)) return {p: {metalness: 1, roughness: 0.38, clearcoat: 0}};
+    if (/matte/.test(n)) return {p: {metalness: met ? 0.5 : 0.05, roughness: 0.85, clearcoat: 0}};
+    if (/satin/.test(n)) return {p: {metalness: met ? 0.5 : 0.15, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.4}};
+    if (/pearl/.test(n)) return {p: {metalness: 0.4, roughness: 0.3, clearcoat: 1, iridescence: 0.45, iridescenceIOR: 1.5}, range: [200, 500]};
+    if (/glitter|flake/.test(n)) return {p: {metalness: 0.7, roughness: 0.3, clearcoat: 1}};
+    if (met) return {p: {metalness: 0.6, roughness: 0.3, clearcoat: 1}};
+    if (/smooth/.test(n)) return {p: {metalness: 0.2, roughness: 0.2, clearcoat: 1}};
+    if (/gloss/.test(n)) return {p: {metalness: 0.1, roughness: 0.25, clearcoat: 1}};
+    return null;
+  }
+  function m3Finish() {
+    const s = slot(), v = carOf(s?.file, S.mx?.key), root = M3V?.view?.vehicle?.root;
+    if (!v || !root) return;
+    const G = S.garage[s.file], it = draft(s.file).garage.finish?.[v.key] || v.paintFinish?.item || null, L = cxFinishLook(G, it), sig = v.key + '|' + it;
+    if (root.userData.cxFin === sig) return;
+    root.userData.cxFin = sig;
+    root.traverse(o => {
+      if (!o.isMesh) return;
+      for (const m of [].concat(o.material)) {
+        if (!m?.userData?.sgPaint) continue;
+        const B = m.userData.cxBase ||= {metalness: m.metalness, roughness: m.roughness, clearcoat: m.clearcoat, clearcoatRoughness: m.clearcoatRoughness,
+          iridescence: m.iridescence || 0, iridescenceIOR: m.iridescenceIOR || 1.3, range: [...(m.iridescenceThicknessRange || [100, 400])]};
+        const was = m.iridescence || 0;
+        Object.assign(m, {metalness: B.metalness, roughness: B.roughness, clearcoat: B.clearcoat, clearcoatRoughness: B.clearcoatRoughness, iridescence: B.iridescence, iridescenceIOR: B.iridescenceIOR});
+        m.iridescenceThicknessRange = [...B.range];
+        if (L) { Object.assign(m, L.p); if (L.range) m.iridescenceThicknessRange = L.range; }
+        if ((was > 0) !== ((m.iridescence || 0) > 0)) m.needsUpdate = true;    // the shader with or without the film
+      }
+    });
+    M3V.view.render?.();
+  }
   async function m3Draw() {
     const s = slot(), G = S.garage[s?.file], X = S.mx;
     const v = carOf(s?.file, X?.key);
     if (!v || !M3V) return;
+    m3Finish();
     const C = M3().ready(), g = draft(s.file).garage, swaps = {};
     for (const [n, p] of Object.entries(g.mods[v.key] || {})) { const sl = C.slotByName[n]; if (sl) swaps[sl.hash] = p; }
     for (const [h, x] of Object.entries(g.swap[v.key] || {})) swaps[h] = x.part;
@@ -2848,6 +2895,7 @@
     try {
       const a = await M3V.show(car, swaps, {keepView: keep, fit, onProgress: (n, t) => t && msg(`Loading the car… ${Math.round(100 * n / t)}%`)});
       if (sig !== M3SIG) return;
+      m3Finish();
       // the fitment rig's sizes (rough estimate, like the badges)
       const fr = a.rig && (a.rig.lf || a.rig.rf), rr = a.rig && (a.rig.lr || a.rig.rr);
       const sz = K => K ? `${K.rimIn ? `≈${Math.round(K.rimIn)} in rim · ` : ''}≈${Math.round(K.tireIn)} in tire` : '';
@@ -5137,6 +5185,7 @@
     const t = e.target, s = slot();
     if (MORE().change && MORE().change(t, e)) return;
     if (s && cxChange(t, s, false)) return;
+    if (t.dataset?.act === 'pin3d') { try { localStorage.setItem('ple-pin3d', t.checked ? '1' : '0'); } catch { /* storage off */ } render(true); return; }
     if (t.dataset?.act === 'tn-hmv' && s) { const v = carOf(s.file, t.dataset.key); if (v && HMV_KINDS[t.dataset.tk]) { hmvSet(s.file, v, t.dataset.tk, t.value); render(true); } return; }
     if (t.id === 'slotpick') { S.file = t.value; S.sel = null; later(); return; }
     if (t.dataset?.act === 'tut-popup') { api('/api/community/settings', {body: {tutorialPopup: t.checked}}).then(out => { S.cs = out; render(true); toast(t.checked ? 'The tutorial pops up when the app opens.' : 'The tutorial won’t pop up. It’s always under Tutorial in the left menu.', 'green'); }).catch(er => toast(errText(er), 'red')); return; }
