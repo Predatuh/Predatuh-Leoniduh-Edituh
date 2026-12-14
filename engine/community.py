@@ -91,7 +91,9 @@ def public_settings(data_dir, ple):
             # the version whose What's new the page showed last (Dec 14): it shows a version's changes once, after an update
             'seenVersion': d.get('seenVersion') if re.fullmatch(r'\d{1,4}\.\d{1,4}\.\d{1,4}', str(d.get('seenVersion') or '')) else None,
             # Settings → Look (1.1.7): kept here, as the window's own storage doesn't last from one start to the next
-            'theme': theme(data_dir)}
+            'theme': theme(data_dir),
+            # Home's PS5 / Xbox switch and the Xbox flow's one-time "experimental" tick (1.2.0)
+            'platform': 'xbox' if d.get('platform') == 'xbox' else 'ps5', 'xboxAck': d.get('xboxAck') is True}
 
 
 THEME = re.compile(r'(?:|gator|sunset|lights|flat-(?:dark|light|amoled|slate|graphite|midnight|forest|crimson|sand|contrast))')
@@ -122,6 +124,10 @@ def set_settings(data_dir, ple, body):
             d['count'] = body.get('count') is not False
         if 'tutorialPopup' in body:
             d['tutorialPopup'] = body.get('tutorialPopup') is not False
+        if 'platform' in body and body.get('platform') in ('ps5', 'xbox'):
+            d['platform'] = body.get('platform')
+        if 'xboxAck' in body:
+            d['xboxAck'] = body.get('xboxAck') is True
         if 'theme' in body and THEME.fullmatch(str(body.get('theme') or '')):
             d['theme'] = str(body.get('theme') or '')
         if 'seenVersion' in body and re.fullmatch(r'\d{1,4}\.\d{1,4}\.\d{1,4}', str(body.get('seenVersion') or '')):

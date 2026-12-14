@@ -100,6 +100,9 @@ html[data-theme^="flat-"] :is(.slotpic, .kt) { background: var(--night-3); }
 html[data-theme^="flat-"] :is(.tube.dim, .nav-link .dot, .btn, .note) { border-color: color-mix(in srgb, var(--c) 45%, var(--line-2)); }
 html[data-theme^="flat-"] .nav-link .dot { background: var(--c); }
 html[data-theme^="flat-"] .chip .lamp, html[data-theme^="flat-"] .gs-live .lamp { background: var(--text-3); }
+html[data-theme^="flat-"] .chip.ok .lamp { background: var(--green); }
+html[data-theme^="flat-"] .chip.warn .lamp { background: var(--yellow); }
+html[data-theme^="flat-"] .chip.bad .lamp { background: var(--red); }
 html[data-theme="flat-contrast"] .nav-link { text-decoration: none; }
 
 /* ---------------------------------------------------------------- light themes: pale text made for a dark wall */
@@ -128,3 +131,6 @@ html:is([data-theme="flat-light"], [data-theme="flat-sand"]) .tn-kitrow.on { bac
 .theme-chip svg { flex: none; }
 .theme-chip:hover { color: var(--text); border-color: var(--pink); }
 .theme-box { width: min(980px, 100%); }
+html[data-theme^="flat-"] .gs-live.ok .lamp { background: var(--green); }
+html[data-theme^="flat-"] .gs-live.warn .lamp { background: var(--yellow); }
+html[data-theme^="flat-"] .gs-live.bad .lamp { background: var(--red); }

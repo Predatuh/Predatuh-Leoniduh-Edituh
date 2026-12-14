@@ -68,7 +68,55 @@
     return j;
   }
   // a detail the engine wrote out for the player says more than the code's stock line (Predatuh: enc_no_export's reasons)
-  const errText = e => (e?.code === 'enc_no_export' && e?.detail && e.detail.length > 30 ? e.detail : null) || (e?.code && ERR[e.code]) || e?.detail || e?.message || String(e);
+  const errText = e => (e?.code === 'enc_no_export' && e?.detail && e.detail.length > 30 ? e.detail : null) || (e?.code && (ERR[e.code] || XBOX_ERR[e.code])) || e?.detail || e?.message || String(e);
+  // XBOX (1.2.0): the classic Xbox page's own error lines (ui/xbox-download.js, LotteWS's Xbox cloud workflow, GPL v3)
+  const XBOX_ERR = {
+    xbox_windows_required:'Xbox cloud saves need Windows and the Xbox app.',
+    xbox_game_missing:'Predatuh’s Leoniduh Edituh hasn’t checked an Xbox account for GTA VI yet. On Home choose Check my Xbox account, then Use this account.',
+    xbox_game_not_played:'GTA VI isn’t in this Xbox account’s game history, and its cloud has no GTA VI saves. Check that the Xbox app is signed in to the account you play GTA VI on, then choose Check Xbox account again. Downloads you already made stay on this PC.',
+    xbox_not_connected:'Confirm your Xbox account first.',
+    xbox_no_download:'Download Xbox saves first.',
+    xbox_no_story_saves:'No editable GTA VI story saves were found in this download.',
+    xbox_save_file_missing:'One of this download’s save files is missing from your computer, so that save couldn’t be opened. Nothing was sent, and no save was changed. Download your Xbox saves again, then try again. If it keeps happening, check whether your antivirus is removing files from the download.',
+    xbox_keys_missing:'Download the format keys before opening or sending a story save.',
+    xbox_only_story_saves:'Only recognised GTA VI story saves can be sent from this editor.',
+    xbox_slot_mismatch:'A save in the editable folder belongs to another slot. Use Open a save from this computer instead: it makes the save fit the slot you choose.',
+    xbox_no_such_slot:'That slot isn’t in this download any more. Download Xbox saves again.',
+    xbox_no_such_save:'Choose a save from the file first.',
+    xbox_no_restore:'There is no verified pre-upload backup to restore.',
+    xbox_no_such_backup:'That backup isn’t on this PC any more. Its list is read again now: choose the saves again.',
+    xbox_backup_other_account:'That backup is of another Xbox account. Sign in with that account to put its saves back.',
+    xbox_readback_failed:'Cloud readback verification failed.',
+    xbox_no_changes:'Nothing to send yet: you haven’t changed anything in this download. Open the editor, make your edits, choose Save edits to this save, then Send to Xbox.',
+    xbox_sent_already:'Nothing new to send: your Xbox has these edits already. Start GTA VI on the Xbox to load them, or make more edits first.',
+    xbox_confirm_needed:'Confirm the send first.',
+    xbox_cloud_failed:'The Xbox cloud step failed. Check that the Xbox app is signed in, close and reopen Predatuh’s Leoniduh Edituh, then try again. If it fails again, restart the PC. Show details says what went wrong.',
+    xbox_folder_failed:'The backup directory could not be selected.',
+    xbox_open_folder_failed:'Predatuh’s Leoniduh Edituh couldn’t open the download folder. Download your Xbox saves again, then try again.',
+    xbox_app_not_found:'Windows couldn’t find the Xbox app for your Windows account. Install or update the Xbox app and Gaming Services from the Microsoft Store, restart the PC, open the Xbox app once and sign in, then try again.',
+    xbox_app_missing:'The Xbox app isn’t installed for your Windows account. Install it from the Microsoft Store, open it once and sign in, then try again.',
+    xbox_helper_failed:'The Xbox app is installed, but Predatuh’s Leoniduh Edituh’s helper couldn’t start inside it. Security software or a Windows policy most likely blocked it. Allow Predatuh’s Leoniduh Edituh in your antivirus or security app, or start Predatuh’s Leoniduh Edituh once with Run as administrator, then try again.',
+    xbox_gaming_services:'The Xbox app’s sign-in parts are missing or out of date. Update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again.',
+    xbox_signed_out:'No account is signed in to the Xbox app. Open the Xbox app, sign in with the account that plays GTA VI, then try again.',
+    xbox_account_changed:'The Xbox app is now signed in to a different account. Go back to Sign in and start again.',
+    xbox_broker_timeout:'The Xbox app didn’t answer in time. Open the Xbox app, check that you’re signed in, then try again.',
+    xbox_broker_failed:'The Xbox app couldn’t sign you in for Predatuh’s Leoniduh Edituh. Open the Xbox app, sign out and back in, then try again.',
+    xbox_profile_check_failed:'The Xbox app is signed in, but Xbox Live didn’t accept its sign-in for Predatuh’s Leoniduh Edituh. Open the Xbox app, sign out, sign back in with the account that plays GTA VI, check that Windows sets the time automatically, restart the PC, then try again. If it still fails, Xbox Live may be having problems: wait an hour, then try again.',
+    xbox_broker_closed:'The link to the Xbox app on this PC kept stopping, even when Predatuh’s Leoniduh Edituh started it again. Open the Xbox app, check that you’re signed in, then try again.',
+    xbox_signin_expired:'The Xbox app’s sign-in ran out, and it didn’t give a new one when Predatuh’s Leoniduh Edituh asked. Open the Xbox app, sign out and back in, then try again.',
+    xbox_cloud_denied:'Xbox cloud storage refused this account. Check that it’s the account that owns and plays GTA VI, then sign in again.',
+    xbox_cloud_not_found:'Xbox cloud storage has no GTA VI saves for this account yet. On your Xbox, start GTA VI while online and save once, go to Home and wait a minute, then choose Check Xbox account again. Downloads you already made stay on this PC.',
+    xbox_cloud_changed:'The cloud save changed after you downloaded it. Download it again, redo your edits, then send.',
+    xbox_save_not_in_cloud:'This save isn’t in your Xbox cloud any more: it may have been deleted on the Xbox, or this download is older than your saves there. Nothing was sent, and no save was changed. Download your Xbox saves again, make your edits on the new download, then send.',
+    xbox_save_ambiguous:'Xbox cloud storage lists this save more than once, so Predatuh’s Leoniduh Edituh can’t tell which one your Xbox uses. Nothing was sent, and no save was changed. Close GTA VI on your Xbox, wait a few minutes, download your Xbox saves again, then send.',
+    xbox_service_busy:'Xbox cloud storage is busy or down right now. Wait a few minutes, then try again.',
+    xbox_network:'Predatuh’s Leoniduh Edituh couldn’t open a connection to Xbox cloud storage from this computer, even after trying again. Check that this computer is online, turn off a VPN or proxy, allow Predatuh’s Leoniduh Edituh in your firewall or antivirus, then try again.',
+    xbox_connection_dropped:'The connection to Xbox cloud storage kept breaking off part way, even on a new connection each time. Wait a minute, then try again.',
+    xbox_cloud_locked:'Another device is using this save right now. Close GTA VI on your Xbox (and any PC running it). If it stays locked, start GTA VI once on the Xbox and quit it properly, send to another slot, or wait 10 minutes, then send again.',
+    xbox_cloud_timeout:'Xbox cloud storage didn’t answer in time. Wait a minute, use a cable or a stronger Wi-Fi signal if you can, then try again.',
+    xbox_windows_arm:'The Xbox app’s sign-in didn’t start for Predatuh’s Leoniduh Edituh on this Windows on ARM PC. Install the latest Windows updates, update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.'
+  }
+
   function toast(msg, tone = 'cyan', ms = 4500) {
     for (const o of [...($('#toast')?.children || [])]) if (o.textContent === msg) o.remove();
     const t = document.createElement('div');
@@ -223,14 +271,15 @@
     const pick = slots().length > 1 ? `<select id="slotpick" data-keep aria-label="Save">${slots().map(x => `<option value="${esc(x.file)}"${x.file === s?.file ? ' selected' : ''}>${esc(slotName(x))}${draftCount(x.file) ? ' •' : ''}</option>`).join('')}</select>`
       : s ? `<b>${esc(slotName(s))}</b>` : '<span class="muted">No save open</span>';
     const n = totalDraft();
-    const html = `<div class="save"><span class="save-label">Save</span>${pick}${ST.localEdit ? '<span class="badge yellow">File on this PC</span>' : ''}</div>
+    const html = `<div class="save"><span class="save-label">Save</span>${pick}${ST.xboxCloudSession ? '<span class="badge green">From your Xbox</span>' : ST.localEdit ? '<span class="badge yellow">File on this PC</span>' : ''}</div>
       <div class="chips">
         ${n ? `<a class="chip hot" href="#/save"><span class="lamp"></span>${n} unsaved edit${n === 1 ? '' : 's'}</a>` : ''}
         ${ST.readyToUpload ? '<a class="chip warn" href="#/save"><span class="lamp"></span>Ready to download</a>' : ''}
         ${jobRunning() ? `<span class="chip warn"><span class="spin"></span>${esc(STAGE[ST.job.stage] || 'Working')}</span>` : ''}
-        <span class="chip ${c ? 'ok' : ''}"><span class="lamp"></span>${c ? esc(c.name || 'PS5') + ' · ' + esc(c.host) : 'No PS5'}</span>
+        ${plat() === 'xbox' ? `<a class="chip ${xc().connected ? 'ok' : xc().identity ? 'warn' : ''}" href="#/home" title="Your Xbox account (Home)"><span class="lamp"></span>${xc().identity?.gamertag ? 'Xbox: ' + esc(xc().identity.gamertag) : 'Xbox: not signed in'}</a>`
+        : `<span class="chip ${c ? 'ok' : ''}"><span class="lamp"></span>${c ? esc(c.name || 'PS5') + ' · ' + esc(c.host) : 'No PS5'}</span>
         <span class="chip ${g.signedIn ? (g.refused ? 'bad' : 'ok') : ''}"><span class="lamp"></span>${g.signedIn ? (g.username ? 'Signed in: ' + esc(g.username) : 'Signed in') : 'Not signed in'}</span>
-        <button class="chip gs-chip ${gl.tone}" data-act="gs-details" title="GarlicSaves right now: click for details"><span class="lamp"></span>GarlicSaves: ${esc(gl.word)}</button>
+        <button class="chip gs-chip ${gl.tone}" data-act="gs-details" title="GarlicSaves right now: click for details"><span class="lamp"></span>GarlicSaves: ${esc(gl.word)}</button>`}
         <button class="chip theme-chip" data-act="theme-open" title="Change how the app looks"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.9 1.8-1.8 0-.5-.2-.9-.5-1.3-.3-.3-.5-.8-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.5" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>Theme</button>
       </div>`;
     if ($('#top').innerHTML !== html && !(document.activeElement?.id === 'slotpick')) $('#top').innerHTML = html;
@@ -368,7 +417,7 @@
     const err = j.status === 'error' ? gsBlame(j.error, '', GS_WHAT[j.kind]) || `<div class="note red"><b>That didn’t work.</b> ${esc(errText(j.error))}${j.error?.code ? ` <span class="muted small">(${esc(j.error.code)})</span>` : ''}${where}</div>${modErrHtml(j.error)}` : '';
     const wait = j.wait ? `<span class="muted small">Trying again in ${nf.format(j.wait)} s</span>` : '';
     return `<div class="job card tube ${j.status === 'error' ? 'red' : j.status === 'done' ? 'green' : 'pink'}">
-      <div class="row"><h3 style="margin:0">${j.status === 'running' ? '<span class="spin"></span> ' : ''}${esc(STAGE[j.stage] || (j.status === 'done' ? 'Done' : 'Working'))}</h3>${wait}
+      <div class="row"><h3 style="margin:0">${j.status === 'running' ? '<span class="spin"></span> ' : ''}${esc(STAGE[j.stage] || XBOX_STAGE[j.stage] || (j.status === 'done' ? 'Done' : XBOX_WORK[j.kind] || 'Working'))}</h3>${wait}
         ${j.status === 'running' ? '<button class="btn danger small" data-act="cancel" style="margin-left:auto">Cancel</button>' : ''}</div>
       ${steps ? `<div class="steps">${steps}</div>` : ''}
       ${pct != null ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="muted small">${nf.format(p.files)} of ${nf.format(p.total)} files</div>` : ''}
@@ -394,10 +443,11 @@
 
   // ================================================================ HOME
   function viewHome() {
+    loadCs();                                   // the PS5 / Xbox choice is kept in community.json (1.2.0)
     const s = slot(), g = ST.garlic || {}, sign = g.signin || {}, c = ST.console;
     const cont = s ? `<div class="card tube green"><h2 class="neon green soft">Pick up where you left off</h2>
-        <p class="sub">${esc(slotName(s))}${slots().length > 1 ? ` and ${slots().length - 1} more` : ''}${ST.localEdit ? ' · a file on this PC' : ' · from your PS5'}</p>
-        <div class="row"><a class="btn go lit" href="#/overview">Open the editor</a>${ST.localEdit ? '<button class="btn small" data-act="local-close">Close this file</button>' : ''}</div></div>` : '';
+        <p class="sub">${esc(slotName(s))}${slots().length > 1 ? ` and ${slots().length - 1} more` : ''}${ST.xboxCloudSession ? ' · from your Xbox' : ST.localEdit ? ' · a file on this PC' : ' · from your PS5'}</p>
+        <div class="row"><a class="btn go lit" href="#/overview">Open the editor</a>${ST.xboxCloudSession ? '<a class="btn small" href="#/save">Send to Xbox</a>' : ST.localEdit ? '<button class="btn small" data-act="local-close">Close this file</button>' : ''}</div></div>` : '';
     // the PS5: four lamps, each with its one action
     const lamp = (ok, label) => `<span class="badge ${ok ? 'green' : 'purple'}">${ok ? '●' : '○'} ${label}</span>`;
     const consoles = S.consoles ? (S.consoles.length ? `<ul class="list">${S.consoles.map(x => `<li><div class="grow"><div class="t">${esc(x.name || 'PS5')}</div><div class="s">${esc(x.host)}</div></div><button class="btn small primary" data-act="console" data-host="${esc(x.host)}">Use this PS5</button></li>`).join('')}</ul>`
@@ -455,15 +505,162 @@
       <h3 style="margin-top:18px">Edited on this PC</h3>${libList}
       <h3 style="margin-top:18px">Earlier PS5 downloads</h3>${dlList}
     </div>`;
+    const platRow = `<div class="plat-row"><span class="stat-label">My console</span><div class="tn-segs">
+        <button class="tn-seg${plat() === 'ps5' ? ' on' : ''}" data-act="plat" data-p="ps5">PS5</button><button class="tn-seg${plat() === 'xbox' ? ' on' : ''}" data-act="plat" data-p="xbox">Xbox</button></div></div>`;
+    const consoleCard = plat() === 'xbox' ? xboxCard() : ps5;
     if (s && hasSave()) return `<div class="page">${retWait()}${garageHome(s)}
-      <h2 class="neon purple soft" style="margin:26px 0 0">Saves</h2>
-      <div class="grid two">${ps5}${pc}</div></div>`;
+      <h2 class="neon purple soft" style="margin:26px 0 0">Saves</h2>${platRow}
+      <div class="grid two">${consoleCard}${pc}</div></div>`;
     return `<div class="page">
       <section class="hero tube pink"><span class="beta-sign big flicker-b" title="Beta: still in testing">BETA</span><span class="sign-script neon pink flicker">Predatuh’s</span><span class="sign neon cyan" style="font-size:clamp(22px,3vw,34px)">LEONIDUH EDITUH</span>
-        <p class="lead" style="margin-top:10px">Edit your GTA VI story saves: money, ammo, your garage and more. Then send them back to your PS5 from Save & download.</p></section>
-      ${retWait()}${cont}
-      <div class="grid two">${ps5}${pc}</div>
+        <p class="lead" style="margin-top:10px">Edit your GTA VI story saves: money, ammo, your garage and more. Then send them back to your ${plat() === 'xbox' ? 'Xbox' : 'PS5'} from Save & download.</p></section>
+      ${retWait()}${cont}${platRow}
+      <div class="grid two">${consoleCard}${pc}</div>
     </div>`;
+  }
+  // ================================================================ XBOX (1.2.0, Dec 14, Tanner: "add it to dev and let me see how
+  // it looks make it as seamless smooth and easy as possible"). The engine's Xbox cloud transfer (engine/xbox_cloud, by
+  // LotteWS, Save Garage pull request #120, GPL v3; EXPERIMENTAL, Windows only, tested on Xbox by players) in the neon
+  // app: Home's PS5 / Xbox switch (community.json platform), then three steps: sign in with the Xbox app and use that
+  // account (/api/xbox-cloud/app, signin, confirm: the account that gets written is always confirmed by a click), Get my
+  // Xbox saves (download, then editor with fetchKeys: one click, then Overview), edit as usual. Save & download sends
+  // them back (patch the unsaved edits, then upload {confirmed:true}: a fresh backup first, only the edited saves
+  // written, read back to check), with Restore backup. The rarer tools (Restore an older save, a save from a file into
+  // a slot, the key file by hand) stay on the classic page.
+  const XBOX_WORK = {'xbox-signin': 'Checking your Xbox account', 'xbox-confirm': 'Connecting to your GTA VI cloud saves', 'xbox-download': 'Downloading your Xbox saves',
+    'xbox-editor': 'Opening your saves in the editor', 'xbox-upload': 'Sending to your Xbox', 'xbox-restore': 'Putting your backup back', 'xbox-putback': 'Putting saves back', 'xbox-backup': 'Saving a backup copy', 'xbox-leave': 'Closing the Xbox saves'};
+  const XBOX_STAGE = {xbox_signing_in: 'Checking your Xbox account', xbox_account_ready: 'Account found', xbox_connecting: 'Connecting to your GTA VI cloud saves', xbox_connected: 'Connected',
+    xbox_downloading: 'Downloading your Xbox saves', xbox_downloaded: 'Downloaded', xbox_editor_ready: 'Open in the editor', xbox_uploading: 'Sending to your Xbox',
+    xbox_uploaded: 'Sent and checked', xbox_restored: 'Backup put back and checked', xbox_lock_wait: 'Waiting: another device is using this save'};
+  const XBOX_JOBS = Object.keys(XBOX_WORK);
+  const xc = () => ST.xboxCloud || {};
+  const plat = () => (S.plat || S.cs?.platform || (ST.xboxCloudSession ? 'xbox' : 'ps5')) === 'xbox' ? 'xbox' : 'ps5';
+  const xbAck = () => !!(S.xbAck ?? S.cs?.xboxAck);
+  const xbBusy = () => jobRunning() || !!S.xbWork;
+  const xbWhen = iso => { const t = Date.parse(iso || ''); return t ? new Date(t).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : ''; };
+  async function platSet(p) {
+    S.plat = p; render(true);
+    // back to the PS5 with Xbox saves open in the editor: the engine puts the PlayStation editor back (classic page's rule)
+    if (p === 'ps5' && ST.xboxCloudSession && !jobRunning()) api('/api/xbox-cloud/leave', {body: {}}).then(poll).catch(() => {});
+    try { S.cs = await api('/api/community/settings', {body: {platform: p}}); } catch { /* kept for this run */ }
+  }
+  // a job started here, waited for to its end; throws the job's error
+  async function xbJob(action, body = {}) {
+    const r = await api('/api/xbox-cloud/' + action, {body});
+    if (!r?.job) return r;
+    for (;;) {
+      await new Promise(res => setTimeout(res, 400));
+      await poll();
+      const j = ST.job || {};
+      if (j.id !== r.job) throw new Error('Another task started. Check its result before trying again.');
+      if (j.status === 'running') continue;
+      if (j.status !== 'done') { const e = new Error(errText(j.error)); e.code = j.error?.code; e.detail = j.error?.detail; throw e; }
+      return j;
+    }
+  }
+  async function xbRun(label, fn) {
+    if (xbBusy()) return;
+    S.xbWork = label; S.xbErr = null; render(true);
+    try { await fn(); } catch (e) { S.xbErr = {code: e.code, text: errText(e)}; } finally { S.xbWork = null; await poll(); render(true); }
+  }
+  // Get my Xbox saves: a fresh download, then open every story save in the editor (the key file comes with it the first
+  // time), then the editor
+  const xbGet = () => xbRun('Getting your Xbox saves', async () => {
+    await xbJob('download');
+    if (!(xc().saves || []).length) { const e = new Error(XBOX_ERR.xbox_no_story_saves); e.code = 'xbox_no_story_saves'; throw e; }
+    await xbJob('editor', {fetchKeys: true});
+    toast('Your Xbox saves are open. Edit them, then Save & download → Send to Xbox.', 'green', 7000);
+    location.hash = '#/overview';
+  });
+  const xbOpen = () => xbRun('Opening your saves in the editor', async () => { await xbJob('editor', {fetchKeys: true}); location.hash = '#/overview'; });
+  function xbSaves(list) {
+    if (!list?.length) return '';
+    return `<ul class="list xb-saves">${list.map(x => `<li><div class="grow"><div class="t">${esc(x.title || x.slot)}${x.percent != null ? ` <span class="muted">(${esc(x.percent)}%)</span>` : ''}</div>
+      <div class="s">${esc(x.slot || '')}${x.savedAt ? ' · saved ' + esc(xbWhen(x.savedAt)) : ''}${x.replaced ? ' · replaced with ' + esc(x.replaced.title || x.replaced.from || 'another save') : ''}</div></div></li>`).join('')}</ul>`;
+  }
+  function xbProblem() {
+    const e = S.xbErr;
+    if (!e) return '';
+    return `<div class="note red" style="margin-top:12px"><b>That didn’t work.</b> ${esc(e.text)}${e.code ? ` <span class="muted small">(${esc(e.code)})</span>` : ''}
+      ${['xbox_cloud_failed', 'xbox_helper_failed', 'xbox_app_not_found'].includes(e.code) ? '<div class="row" style="margin-top:8px"><button class="btn small" data-act="xb-app">Open the Xbox app</button></div>' : ''}</div>`;
+  }
+  function xboxCard() {
+    const c = xc(), busy = xbBusy(), who = c.identity?.gamertag || '';
+    const step = !c.identity ? 1 : !c.connected ? 2 : !c.batch ? 3 : 4;
+    const lamp = (ok, label) => `<span class="badge ${ok ? 'green' : 'purple'}">${ok ? '●' : '○'} ${label}</span>`;
+    const head = `<h2 class="neon green soft">Get saves from your Xbox</h2>
+      <p class="sub">Your GTA VI saves come straight from your Xbox cloud saves, through the Xbox app on this PC. Your Xbox doesn’t need to be connected to this computer.</p>`;
+    if (c.supported === false) return `<div class="card tube green">${head}
+      <div class="note yellow"><b>Xbox saves need Windows and the Xbox app.</b> Open Predatuh’s Leoniduh Edituh on a Windows PC with the Xbox app, signed in to the account you play GTA VI on.</div></div>`;
+    if (!xbAck()) return `<div class="card tube green">${head}
+      <div class="note yellow small" style="margin-top:4px"><b>Before you start</b><ul style="margin:6px 0 0 18px;padding:0">
+        <li>It’s experimental: players use it on Xbox Series X and S, but Microsoft doesn’t offer it to apps like this one, so it may stop working at any time.</li>
+        <li>It uses the Xbox app’s own sign-in. No password is asked for or kept, and only GTA VI’s cloud saves are read.</li>
+        <li>Sending back replaces your GTA VI cloud saves. A fresh backup is downloaded first, and Restore backup puts it back.</li>
+        <li>Close GTA VI on your Xbox and let it finish syncing before you download or send.</li></ul></div>
+      <label class="check" style="margin-top:12px"><input type="checkbox" data-act="xb-ack"> I understand it’s experimental</label></div>`;
+    const s1 = `<div><div class="stat-label">1 · Your Xbox account</div>
+        ${!c.identity ? `<p class="muted small" style="margin:6px 0">Sign in to the Xbox app on this PC with the account you play GTA VI on, then check it here.</p>
+          <div class="row"><button class="btn small" data-act="xb-app" ${busy ? 'disabled' : ''}>Open the Xbox app</button><button class="btn primary lit" data-act="xb-signin" ${busy ? 'disabled' : ''}>Check my Xbox account</button></div>`
+        : `<div class="row" style="margin-top:6px"><span class="xb-who">${c.connected ? '✓ ' : ''}<b>${esc(who || 'Xbox account')}</b></span>
+          ${!c.connected ? `${(c.games || []).length > 1 ? `<select id="xb-game" data-keep>${c.games.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select>` : ''}
+            <button class="btn go lit" data-act="xb-confirm" ${busy || !(c.games || []).length ? 'disabled' : ''}>Use this account</button>` : ''}
+          <button class="btn small" data-act="xb-signin" ${busy ? 'disabled' : ''}>${c.connected ? 'Switch account' : 'Check again'}</button><button class="btn small" data-act="xb-app" ${busy ? 'disabled' : ''}>Open the Xbox app</button></div>
+          ${!c.connected && !(c.games || []).length ? `<p class="muted small">${esc(XBOX_ERR.xbox_game_missing)}</p>` : !c.connected && c.games[0]?.inHistory === false ? '<p class="muted small">GTA VI isn’t in this account’s game history (Xbox privacy settings can hide it). Use this account looks for its GTA VI cloud saves anyway.</p>' : ''}`}</div>`;
+    const s2 = `<div><div class="stat-label">2 · Your saves</div>
+        ${c.connected ? `<div class="row" style="margin-top:6px"><button class="btn go lit" data-act="xb-get" ${busy ? 'disabled' : ''}>${c.batch ? 'Get my Xbox saves again' : 'Get my Xbox saves'}</button>
+          ${c.batch && !c.editorActive ? `<button class="btn small" data-act="xb-open" ${busy ? 'disabled' : ''}>Open the last download</button>` : ''}${c.editorActive ? '<a class="btn small" href="#/overview">Open the editor</a>' : ''}</div>
+          <p class="muted small">${c.batch ? `${c.restored ? 'Last download, kept on this PC. Get them again if you played since.' : 'Downloaded.'} One click downloads them fresh and opens them in the editor.` : 'One click downloads them and opens them in the editor.'}</p>`
+        : c.batch ? `<p class="muted small" style="margin:6px 0">Your last download is on this PC. Use your account above to get them fresh or send edits back.</p>` : '<p class="muted small" style="margin:6px 0">After step 1.</p>'}
+        ${xbSaves(c.saves)}</div>`;
+    const s3 = `<div><div class="stat-label">3 · Edit, then send back</div>
+        <p class="muted small" style="margin:6px 0">Edit in the Garage, Tuning, Money and the rest, then <b>Save & download → Send to Xbox</b>.</p>
+        ${c.editorActive ? '<div class="row"><a class="btn small primary lit" href="#/save">Send to Xbox</a></div>' : ''}</div>`;
+    return `<div class="card tube green">${head}
+      <div class="row">${lamp(!!c.identity, 'Xbox app signed in')}${lamp(c.connected, 'Account in use')}${lamp(!!c.batch, 'Saves downloaded')}${lamp(c.editorActive, 'In the editor')}</div>
+      <hr class="tube-line" style="margin:14px 0">
+      <div class="stack">${s1}${s2}${s3}</div>
+      ${S.xbWork ? `<div class="note cyan" style="margin-top:12px"><span class="spin"></span> <b>${esc(S.xbWork)}…</b></div>` : ''}
+      ${xbProblem()}${jobBox(XBOX_JOBS)}
+      <details style="margin-top:12px"><summary class="muted small">More Xbox tools</summary>
+        <p class="muted small" style="margin:6px 0">Restore an older save, put a save file from this PC into one of your Xbox slots, save a backup copy, or load the key file by hand: on the classic Xbox page.</p>
+        <div class="row"><button class="btn small" data-act="xb-folder" ${c.batch ? '' : 'disabled'}>Open the download folder</button><a class="btn small" href="classic.html">Classic Xbox page</a></div></details>
+    </div>`;
+  }
+  // Save & download with Xbox saves open: Send to Xbox
+  function xboxSendCard(busy) {
+    const c = xc(), t = c.transfer, j = ST.job || {};
+    const sending = (S.xbWork && /Send|backup/i.test(S.xbWork)) || (j.status === 'running' && /^xbox-(upload|restore|putback)$/.test(j.kind || ''));
+    const dirty = slots().some(x => isDirty(x.file));
+    const nothing = !dirty && !c.pending ? (c.sent ? XBOX_ERR.xbox_sent_already : XBOX_ERR.xbox_no_changes) : '';
+    const done = !sending && t?.status === 'verified' ? `<div class="note green"><b>${t.restore ? 'Backup put back and checked.' : 'Sent and checked.'}</b> ${t.restore ? 'The cloud has your saves from before the send.' : 'The cloud has your edited saves.'} Start GTA VI on your Xbox to load them.${t.restore ? '' : ' The % in the game’s save list only changes when the game saves again.'}</div>` : '';
+    return `<div class="card tube green"><h2 class="neon green soft">Send it back to your Xbox</h2>
+      <p class="sub">${c.identity?.gamertag ? `To <b>${esc(c.identity.gamertag)}</b>’s GTA VI cloud saves. ` : ''}Your unsaved edits are saved first. Then a fresh backup of the cloud is kept, only the saves you edited are replaced, and they’re read back to check them.</p>
+      <div class="note yellow small"><b>Close GTA VI on your Xbox first</b> and let it finish syncing. Sending makes Microsoft close the game if it’s still running, and anything not saved there is lost.</div>
+      ${done}${nothing && !sending && !done ? `<p class="muted small" style="margin-top:10px">${esc(nothing)}</p>` : ''}
+      <div class="row" style="margin-top:12px"><button class="btn go lit" data-act="xb-send" ${busy || sending || !!nothing ? 'disabled' : ''}>Send to Xbox</button>
+        ${c.canRestore ? `<button class="btn small" data-act="xb-restore" ${busy || sending ? 'disabled' : ''}>Restore backup</button>` : ''}
+        <a class="btn small" href="#/home">Xbox account and saves</a></div>
+      ${S.xbWork ? `<div class="note cyan" style="margin-top:12px"><span class="spin"></span> <b>${esc(S.xbWork)}…</b></div>` : ''}${xbProblem()}${jobBox(XBOX_JOBS)}</div>`;
+  }
+  async function xbSend(restore) {
+    if (xbBusy()) return;
+    const yes = await ask(restore ? 'Put your backup back on your Xbox?' : 'Send to your Xbox?',
+      `<p>${restore ? 'The saves from before your last send go back to your GTA VI cloud saves.' : 'Your edited saves replace those saves in your GTA VI cloud saves.'} A fresh backup is kept first.</p>
+       <p class="note yellow small"><b>Close GTA VI on your Xbox first.</b> Sending makes Microsoft close the game if it’s running, and anything not saved there is lost.</p>`,
+      [['yes', restore ? 'Put it back' : 'Send to Xbox']]);
+    if (!yes) return;
+    await xbRun(restore ? 'Putting your backup back' : 'Sending to your Xbox', async () => {
+      if (!restore) for (const x of slots()) if (isDirty(x.file)) {     // the unsaved edits first, as Save these edits does
+        const bad = wheelProblems(x.file);
+        if (bad.length) { const e = new Error(`Not sent: these cars would be left without a wheel part. Pick a rim or tire for them first. ${bad.join(' · ')}`); throw e; }
+        S.lastJob = {kind: 'patch', file: x.file, sig: sigOf(x.file), snap: plainDraft(x.file)};
+        const r = await api('/api/patch', {body: patchBody(x.file)});
+        if (r?.job) for (;;) { await new Promise(res => setTimeout(res, 400)); await poll(); const j = ST.job || {}; if (j.id !== r.job || j.status === 'running') continue; if (j.status !== 'done') { const e = new Error(errText(j.error)); e.code = j.error?.code; throw e; } break; }
+      }
+      await xbJob(restore ? 'restore' : 'upload', {confirmed: true});
+      toast(restore ? 'Your backup is back on your Xbox.' : 'Sent to your Xbox. Start GTA VI there to load it.', 'green', 7000);
+    });
   }
   // NEON GARAGE (Dec 11): the home page with a save open. The car things are the big tiles; every garage is a card of
   // its cars, and a car opens in the Mod shop.
@@ -3002,7 +3199,7 @@
       ['trophies', 'Trophies', 'Set the progress behind trophies, profile awards', 'yellow'], ['savedata', 'Save data', 'Every raw value, section by section', 'red']];
     return `<div class="page">${pageHead('More tools', 'yellow', 'Every tool of the classic editor now has a page here. Each one keeps its edits until you save on Save & download.')}
       <div class="tools">${tools.map(([r, n, d, t]) => `<a class="card tube ${t} tool" href="#/${r}"><span class="tool-name neon ${t} soft">${esc(n)}</span><span class="muted small">${esc(d)}</span></a>`).join('')}</div>
-      <div class="card"><h3 style="margin-top:0">Still only in the classic editor</h3><p class="muted">Saves from other platforms (Xbox, VIctory, Whiplash) and the 3D outfit preview. <a href="classic.html">Open the classic editor</a> for those; it opens the same save.</p>
+      <div class="card"><h3 style="margin-top:0">Still only in the classic editor</h3><p class="muted">Xbox save files from this PC (your Xbox cloud saves are on Home: pick Xbox), VIctory and Whiplash saves, and the 3D outfit preview. <a href="classic.html">Open the classic editor</a> for those; it opens the same save.</p>
       ${totalDraft() ? '<div class="note yellow"><b>Save your edits first.</b> Edits made here and not saved yet don’t show in the classic editor.</div>' : ''}</div></div>`;
   }
 
@@ -3251,9 +3448,9 @@
         : dirty && draftLines(s.file).some(l => /^(Garage: add|Add )/i.test(l) || / added$/.test(l)) ? `<p class="muted small" style="margin-top:10px">Cars you’re adding can be changed before you save: they’re in the <a href="#/mods">Mod shop</a> and <a href="#/tune">Tuning</a> lists, marked “adding on save”.</p>` : ''}
         ${(s.changes || []).length ? `<details style="margin-top:10px"><summary class="muted small">What the engine wrote last time (${s.changes.length})</summary><ul class="list" style="margin-top:8px">${s.changes.map(c => `<li>${esc(changeText(c))}</li>`).join('')}</ul></details>` : ''}</div>`;
     }).join('');
-    const local = ST.localEdit;
+    const local = ST.localEdit, xbox = !!ST.xboxCloudSession;
     const lf = slots()[0] || {}, rawName = lf.file === AUTOSAVE ? 'memory.dat' : (lf.file || '').replace('sdimg_SAVEDATA', '');
-    const send = local ? `<div class="card tube green"><h2 class="neon green soft">Get it back onto the PS5</h2>
+    const send = xbox ? xboxSendCard(busy) : local ? `<div class="card tube green"><h2 class="neon green soft">Get it back onto the PS5</h2>
         <p class="sub">Send it straight to your PS5: it goes into a save of one of your PS5 downloads, GarlicSaves encrypts and signs it, and the PS5 takes it back over its own Data Transfer.</p>
         <div class="row" style="margin-top:10px"><button class="btn go lit" data-act="ret-start" ${busy ? 'disabled' : ''}>Send this file to my PS5</button></div>
         <p class="muted small">It needs a download from your PS5 on this PC (Home → Download my saves), and you pick which save your file replaces. Save your edits first.</p>
@@ -3277,7 +3474,7 @@
           <button class="btn small" data-act="exp-get" data-path="/api/local-export/all?kind=folder" data-name="${esc((ST.title || 'GTA VI') + ' edited saves (decrypted).zip')}" ${slots().some(s => s.exportReady) ? '' : 'disabled'}>⬇ All, decrypted folders (.zip)</button>
           ${slots().some(s => s.modified) ? `<button class="btn small danger" data-act="restore" ${busy ? 'disabled' : ''}>Undo all saved edits</button>` : ''}</div>
         <div id="exp-saved">${savedLine()}</div></details></div>`;
-    return `<div class="page">${pageHead('Save & download', 'pink', 'Save writes your edits into the save. Then send it back to your PS5: GarlicSaves encrypts and signs it, and your PS5 takes it over Data Transfer.')}
+    return `<div class="page">${pageHead('Save & download', 'pink', xbox ? 'Save writes your edits into the save. Then Send to Xbox puts them back in your GTA VI cloud saves.' : 'Save writes your edits into the save. Then send it back to your PS5: GarlicSaves encrypts and signs it, and your PS5 takes it over Data Transfer.')}
       ${jobBox(['patch', 'restore', 'recover'])}<div class="stack">${cards}</div>${send}</div>`;
   }
 
@@ -3812,6 +4009,8 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.2.0', 'Dec 14, 2026', [
+      'New: <b>Xbox</b>. Pick <b>PS5</b> or <b>Xbox</b> on Home. For Xbox: sign in with the Xbox app on this PC, use that account, then <b>Get my Xbox saves</b> downloads your GTA VI cloud saves and opens them in the editor in one click. Edit as usual, then <b>Save & download → Send to Xbox</b> (a backup is kept first, and Restore backup puts it back). Experimental, Windows only.']],
     ['1.1.9', 'Dec 14, 2026', [
       'Tuning → Tires & wheels: <b>Tires</b> is a menu now. It shows the tire on the car; click it for the tire types, then pick a type to see its tires.',
       '<b>Wheels</b> works the same way on the same screen, so there’s no trip to the Mod shop for rims: the shop’s rim types (Donk, Off-road, Lowrider, Street…), each with pictures and rough sizes.',
@@ -4295,6 +4494,15 @@
         if (!rear) S.mxRear = !stag;                     // staggered: the back keeps its own rim; same: it goes on all four
         mxUse(s.file, v, sl.hash, b.dataset.part); M3SIG = '';
         toast(`${rear ? 'Rear wheels' : stag ? 'Front wheels' : 'Wheels'} picked. Save it on Save & download.`, 'green'); render(true); break; }
+      case 'plat': platSet(b.dataset.p === 'xbox' ? 'xbox' : 'ps5'); break;
+      case 'xb-app': api('/api/xbox-cloud/app', {body: {}}).then(() => toast('The Xbox app is opening. Sign in there, then come back and check your account.', 'cyan', 7000)).catch(e => { S.xbErr = {code: e.code, text: errText(e)}; render(true); }); break;
+      case 'xb-signin': xbRun('Checking your Xbox account', () => xbJob('signin')); break;
+      case 'xb-confirm': { const id = $('#xb-game')?.value || xc().games?.[0]?.id; xbRun('Connecting to your GTA VI cloud saves', () => xbJob('confirm', {titleId: id})); break; }
+      case 'xb-get': xbGet(); break;
+      case 'xb-open': xbOpen(); break;
+      case 'xb-send': xbSend(false); break;
+      case 'xb-restore': xbSend(true); break;
+      case 'xb-folder': api('/api/xbox-cloud/folder', {body: {which: 'download'}}).catch(e => toast(errText(e), 'red')); break;
       case 'tn-coal': { const v = carOf(s.file, b.dataset.key); if (!v) break; coalSet(s.file, v, b.dataset.on === '1'); render(true); break; }
       case 'tn-stagger': { const v = carOf(s.file, b.dataset.key), C = M3S?.ready?.(), sl = C?.slotByName?.[b.dataset.slot]; if (!v || !sl) { toast('The parts are still loading. Try again in a moment.', 'orange'); break; }
         const X = S.mx ||= {key: null, slot: null, q: '', prev: null, n: 60, only3d: true};
@@ -4464,6 +4672,7 @@
     else if (t.dataset.act === 'mx-addon') { const G = S.garage[s.file], v = carOf(s.file, t.dataset.key); if (v && ADDONS[t.dataset.id]) { const id = t.dataset.id, by = t.checked ? addonBlockedBy(s.file, v, id) : null; if (by) { t.checked = false; toast(`Untick “${ADDONS[by].short}” first: those two can’t go on together.`, 'orange'); return; } addonSet(s.file, v, id, t.checked); M3SIG = ''; render(true); } }
     else if (t.dataset.act === 'tn-preset') { const G = S.garage[s.file], v = carOf(s.file, t.dataset.key); if (v && t.value) {
       const p = t.value === 'stock' ? {vals: {}, only: ['height', 'camber', 'spacing', 'width']} : tnPresets(v.model).find(x => x.id === t.value); if (p) { tnPresetApply(s.file, v, p); toast(`Sliders moved to ${t.value === 'stock' ? 'stock stance' : p.name.replace(/ \(.*$/, '')}. Edit from there, then Save & download.`, 'green'); } render(true); } }
+    else if (t.dataset.act === 'xb-ack') { S.xbAck = t.checked; render(true); api('/api/community/settings', {body: {xboxAck: t.checked}}).then(out => { S.cs = out; }).catch(() => {}); }
     else if (t.dataset.act === 'tn-kitx') { const v = carOf(s.file, t.dataset.key); if (v && kitLiftOn(s.file, v)) { kitExtraSet(s.file, v, +t.value); M3SIG = ''; t.blur(); render(true); } }
     else if (t.dataset.act === 'tn-range') { const G = S.garage[s.file], v = carOf(s.file, t.dataset.key), f = t.dataset.f; if (v && TN[f]) { const n = +t.value, now = tnNow(s.file, v, f), ax = t.dataset.ax;
       if (ax === 'side') tnSet(s.file, v, f, now.F, now.R, n); else if (ax === 'rear') tnSet(s.file, v, f, now.F, n); else tnSet(s.file, v, f, n, now.R); t.blur(); render(true); } }
