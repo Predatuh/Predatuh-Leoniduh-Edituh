@@ -87,7 +87,9 @@ def public_settings(data_dir, ple):
             'count': d.get('count') is not False,
             # the Tutorial pop-up when the app opens (Dec 14), until the player ticks "Don't show the tutorial again"; kept in
             # this PC's data folder, as the window's own storage doesn't last from one start to the next
-            'tutorialPopup': d.get('tutorialPopup') is not False}
+            'tutorialPopup': d.get('tutorialPopup') is not False,
+            # the version whose What's new the page showed last (Dec 14): it shows a version's changes once, after an update
+            'seenVersion': d.get('seenVersion') if re.fullmatch(r'\d{1,4}\.\d{1,4}\.\d{1,4}', str(d.get('seenVersion') or '')) else None}
 
 
 MODKEY = re.compile(r'^mod-[A-Za-z0-9]{32}$')
@@ -109,6 +111,8 @@ def set_settings(data_dir, ple, body):
             d['count'] = body.get('count') is not False
         if 'tutorialPopup' in body:
             d['tutorialPopup'] = body.get('tutorialPopup') is not False
+        if 'seenVersion' in body and re.fullmatch(r'\d{1,4}\.\d{1,4}\.\d{1,4}', str(body.get('seenVersion') or '')):
+            d['seenVersion'] = str(body['seenVersion'])
         _write(data_dir, d)
     if 'modKey' in body:                         # a mod key the owner gave this player: checked with the server first
         k = str(body.get('modKey') or '').strip()

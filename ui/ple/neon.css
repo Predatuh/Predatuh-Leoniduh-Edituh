@@ -853,3 +853,9 @@ button.chip.gs-chip:hover { border-color: rgb(255 255 255 / .35); color: var(--t
 .gs-blame details { margin-top: 6px; }
 .gs-rows li { padding: 8px 14px; }
 .gs-rows li .t { font-variant-numeric: tabular-nums; }
+/* What's new after an update (Dec 14) */
+.news-box .news-ver h3 { margin: 14px 0 6px; font-size: 18px; }
+.news-box .news-ver h3 .muted { font-family: var(--f-text); font-size: 13px; text-shadow: none; margin-left: 6px; }
+.news-box .news-list li { margin: 6px 0; }
+.news-box .news-older { margin-top: 12px; }
+.ver button.link { font: inherit; color: inherit; }

@@ -51,6 +51,13 @@ if DEV_COPY and DESKTOP:
 # storage). The mobile settings below all do nothing unless they are set; a computer sets none of them.
 if os.environ.get('SAVEGARAGE_DATA'):
     DATA = Path(os.environ['SAVEGARAGE_DATA'])
+# WHAT'S NEW (Predatuh, Dec 14): whether this data folder was used before this start (an update or a reinstall, not a
+# first install), read before anything here writes to it. The page shows the changes after an update only
+# (state.dataUsedBefore, community.json seenVersion).
+try:
+    DATA_USED_BEFORE = DATA.is_dir() and any(DATA.iterdir())
+except OSError:
+    DATA_USED_BEFORE = True
 # GarlicTransfer (Electron) user-data folder, used to reuse a pairing it already made.
 if MAC:
     GT_DIR = Path.home() / 'Library' / 'Application Support' / 'garlic-transfer'
@@ -9009,6 +9016,7 @@ def public_state(polling=False):
         s['shell'] = SHELL or None
         s['version'] = VERSION
         s['appVersion'] = APP_VERSION
+        s['dataUsedBefore'] = DATA_USED_BEFORE
         ui_missing = pagecheck.problems(UI)              # blackpage-157: the page's own files not all there
         if ui_missing:
             s['uiMissing'] = ui_missing                  # the update step's first start puts the old version back (bootstrap.trial)

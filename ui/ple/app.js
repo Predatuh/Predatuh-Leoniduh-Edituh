@@ -214,7 +214,7 @@
     if (al) { al.hidden = !staff; const l = al.querySelector('.lbl'); if (l.textContent !== staff) l.textContent = staff; }
     $$('.side-foot .nav-link').forEach(a => a.classList.toggle('on', a.dataset.nav === on));
     $$('.side-foot .nav-link').forEach(a => a.classList.add(a.dataset.nav === 'settings' ? 'yellow' : a.dataset.nav === 'admin' ? 'pink' : 'purple'));
-    const ver = `v${esc(ST.appVersion || '1.0.0')}${S.code?.running === 'folder' ? ' · live' : ''}${S.code ? ' <button class="link small" data-act="c-restart" title="Restart the app and load code changes">↻ Restart</button>' : ''}`;
+    const ver = `<button class="link small" data-act="news" title="What’s new in this version">v${esc(ST.appVersion || '1.0.0')}</button>${S.code?.running === 'folder' ? ' · live' : ''}${S.code ? ' <button class="link small" data-act="c-restart" title="Restart the app and load code changes">↻ Restart</button>' : ''}`;
     if ($('#ver').innerHTML !== ver) $('#ver').innerHTML = ver;
   }
   function renderTop() {
@@ -3451,6 +3451,7 @@
       <div class="card tube pink"><h2 class="neon pink soft">Look</h2><p class="sub">The neon stays; pick the colors.</p>
         <div class="themes">${THEMES.map(([k, n, d, c]) => `<button class="theme${themeNow() === k ? ' on' : ''}" data-act="theme" data-t="${k}"><span class="sw">${c.map(x => `<i style="background:${x};color:${x}"></i>`).join('')}</span><b>${esc(n)}</b><span class="muted small">${esc(d)}</span></button>`).join('')}</div></div>
       <div class="card tube yellow"><h2 class="neon yellow soft">Updates</h2>
+        <div class="row" style="margin-bottom:10px"><span class="muted small">This copy is version ${esc(ST.appVersion || '')}.</span><button class="btn small" data-act="news">What’s new</button></div>
         ${ST.devCopy ? `<p class="sub"><b>This is the DEV COPY:</b> it runs your project folder from source, so it never updates itself from GitHub; its changes are the files in that folder. It keeps its own data (admin key, GarlicSaves sign-in, pairing, downloads) in <b>PredatuhLeoniduhEdituh-Dev</b>, apart from the copy installed from GitHub, which works the way everyone else’s does.</p>` : desk ? `<p class="sub">On every start the app checks your GitHub repository’s latest release. If it’s newer, it downloads the installer, installs it and starts again by itself.</p>
           <div class="stack">
             <label class="stack" style="gap:4px"><span class="stat-label">Repository</span><input type="text" id="u-repo" data-keep value="${esc(st.repo || '')}" placeholder="Owner/Name"></label>
@@ -3542,6 +3543,64 @@
       <div class="card tube cyan"><h2 class="neon cyan soft">Built on</h2><div class="grid">${MADE.map(([n, url, by, what, lic]) => `<div class="card credit"><h3><button class="link" data-act="open" data-url="${esc(url)}">${esc(n)}</button></h3><div class="by">${esc(by)} · ${esc(lic)}</div><p class="muted small">${esc(what)}</p></div>`).join('')}</div></div>
       <div class="card tube purple"><h2 class="neon purple soft">People</h2><ul class="list">${PEOPLE.map(([n, w]) => `<li><div class="grow"><div class="t">${esc(n)}</div><div class="s">${esc(w)}</div></div></li>`).join('')}</ul></div>
       <div class="card"><h3>Fonts, pictures and code</h3><p class="muted small">Neonderthaw, Monoton and Tilt Neon (the neon signs), Archivo and Onest: SIL Open Font License 1.1. Weapon and vehicle pictures from GTA Wiki; GTA VI artwork © Rockstar Games. This is a fan-made tool, not made, approved or endorsed by Rockstar Games or Take-Two Interactive. three.js and meshoptimizer: MIT.</p></div></div>`;
+  }
+
+  // ================================================================ WHAT'S NEW
+  // WHAT'S NEW (Dec 14, Tanner: "a pop up only for when the app is updated that only shows on the first open of the
+  // updated app that shows a changelog of everything that was updated"). The version whose changes were last shown is
+  // kept in this PC's data folder (community.json seenVersion). A first install shows none (it records its version and
+  // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
+  // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
+  const CHANGES = [
+    ['1.1.2', 'Dec 14, 2026', [
+      'New <b>Tutorial</b> tab in the left menu: every step from finding your PS5 to loading your edited save in GTA VI, with pictures that circle what to press. A pop-up offers it when the app opens; tick “Don’t show the tutorial again” to stop it (Settings can turn it back on).',
+      'New <b>GarlicSaves light</b> at the top of every page: whether GarlicSaves is up, whether its queue is open or closed, and when a closed queue reopens. Click it for the details.',
+      'When something fails because GarlicSaves is down or its queue is closed (a download that won’t decrypt, a save that won’t get ready to send, a send-back), the app now says so plainly: it isn’t you or the app, and what to wait for.',
+      'Jobs waiting on GarlicSaves show what GarlicSaves is doing right now.',
+      'The pairing hint names the right entry on the PS5: <b>Save Garage Pairing</b>.',
+      'This window: what changed, once, the first time you open the app after an update.']],
+    ['1.1.1', 'Dec 13, 2026', [
+      'When the save refuses a mod, the app names the car, the slot and the part.',
+      'Save &amp; download checks your Mod shop picks before saving. A pick the save would refuse shows <b>Take it out</b>, or <b>Write it anyway</b> (experimental: keep a backup).']],
+    ['1.1.0', 'Dec 13, 2026', [
+      'Updated to the Save Garage 1.60.1 engine.',
+      'Choosing the PS5 account during a download shows when each account last saved, and marks the newest (it used to say “0 saves”).',
+      'Fixed files missing from the downloaded app, such as the body sliders.']],
+    ['1.0.3', 'Dec 13, 2026', [
+      '<b>Send this file to my PS5</b> finds your PS5 by itself, shows what’s missing (sign-in, pairing or a download) and carries on after the download.']]];
+  const vNum = v => String(v || '').split('.').map(n => parseInt(n, 10) || 0);
+  const vCmp = (a, b) => { const x = vNum(a), y = vNum(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+  const newsList = items => `<ul class="tut-list news-list">${items.map(t => `<li>${t}</li>`).join('')}</ul>`;
+  // since: the version last seen ('' = not known: this version's changes only); all: every entry (from Settings)
+  function newsModal(since, all, then) {
+    const cur = ST.appVersion || CHANGES[0][0];
+    const fresh = CHANGES.filter(([v]) => vCmp(v, cur) <= 0 && (all ? v === cur : since ? vCmp(v, since) > 0 : v === cur));
+    const older = CHANGES.filter(c => vCmp(c[0], cur) <= 0 && !fresh.includes(c));
+    if (!fresh.length) return false;
+    const block = ([v, d, items]) => `<div class="news-ver"><h3 class="neon cyan soft">Version ${esc(v)} <span class="muted small">${esc(d)}</span></h3>${newsList(items)}</div>`;
+    modal(`<div class="box tube green news-box" style="width:min(640px,94vw)"><h2 class="neon green soft" style="margin-top:0">${all ? 'What’s new' : 'Updated! Here’s what’s new'}</h2>
+      ${all ? '' : `<p class="muted small" style="margin-top:-4px">You’re on version ${esc(cur)} now${since && vCmp(since, cur) < 0 ? ` (from ${esc(since)})` : ''}.</p>`}
+      ${fresh.map(block).join('')}
+      ${older.length ? `<details class="news-older"><summary class="muted small">Earlier updates</summary>${older.map(block).join('')}</details>` : ''}
+      <div class="row" style="margin-top:14px"><button class="btn primary lit" data-choice="ok">Got it</button>${all ? '' : '<button class="btn small" data-choice="tut">Show the tutorial</button>'}</div></div>`);
+    $('#modal').onclick = e => {
+      const b = e.target.closest('[data-choice]'); if (!b) return;
+      $('#modal').onclick = null; modal('');
+      if (b.dataset.choice === 'tut') { S.tutAsked = true; location.hash = '#/tutorial'; return; }
+      if (then) then();
+    };
+    return true;
+  }
+  // on open: the changes since the version last seen, once; then the tutorial pop-up
+  async function startPrompts(tries = 0) {
+    if (!S.cs) { if (tries < 20) setTimeout(() => startPrompts(tries + 1), 500); return; }
+    const cur = ST.appVersion, seen = S.cs.seenVersion || '';
+    let show = false, since = seen;
+    if (cur && (!seen || vCmp(cur, seen) > 0)) {
+      if (seen || ST.dataUsedBefore) show = true;              // an update (or a copy from before this window existed)
+      try { S.cs = await api('/api/community/settings', {body: {seenVersion: cur}}); } catch { /* shows again next time */ }
+    }
+    if (!(show && $('#modal').hidden && newsModal(since, false, () => tutPrompt()))) tutPrompt();
   }
 
   // ================================================================ TUTORIAL
@@ -3720,6 +3779,7 @@
       case 'ret-use-old': if (S.ret) { S.ret.useOld = true; await retNext(); } break;
       case 'ret-next': await retNext(); break;
       case 'decrypt-slot': { const x = slots().find(y => y.file === b.dataset.file); if (x) decryptAsk(x, true); render(true); break; }
+      case 'news': newsModal('', true); break;
       case 'gs-details': gsModal(); if (!gsNow() || gsAge(GS.data) > 60) gsWant(true); break;
       case 'gs-refresh': gsWant(true); gsModal(); break;
       case 'tut-jump': document.getElementById(b.dataset.id)?.scrollIntoView({behavior: 'smooth', block: 'start'}); break;
@@ -4160,7 +4220,7 @@
   // ---- start
   S.route = route();
   window.addEventListener('pywebviewready', () => { loadUpd(); loadCode(); updBanner(); });
-  poll().then(() => { loadLists(); loadCs(); render(true); setTimeout(tutPrompt, 600); });
+  poll().then(() => { loadLists(); loadCs(); render(true); setTimeout(startPrompts, 600); });
   startPolling();
   setInterval(updBanner, 2000);
   setInterval(() => { if (S.route === 'home' && !jobRunning()) loadLists(); }, 15000);
