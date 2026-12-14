@@ -1314,11 +1314,43 @@
     if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key];
     saveDraft();
   }
+  // ---- STEERING ANGLE (Dec 14, Tanner: "add the steering angle for drift cars"). The game's list "Increases or Decreases
+  // max steering angle" (slot 4c41a65e): each option is a part word whose handling record SETS how far the front wheels
+  // turn (fSteeringLock), whatever the car had. Save Garage's game extraction (ui/studio/studio-handling.json, built by
+  // its tools/gen_studiohandling.py; the idea is expcodes') finds two that change it, both on the '78 Tulip M-100's list:
+  // 54° and 75° (1.31 radians, what the game's special '90 Elegy drift build carries; Save Garage tested it on a PS5 on
+  // another car). The save keeps only the word: no angle between or past these can be written. Stock cars turn 26–48°.
+  // The list's other words (STEER_ALSO) come off when one of these goes on, as Save Garage does: a car holds one.
+  const STEER = [['831d42b5', 54], ['ae9699a7', 75]], STEER_ALSO = ['14d18e6b', '33d4605e', '7f9363ed', 'a2afe62a', 'c5b10419', 'df13dedd'];
+  const STEER_ALL = [...STEER.map(x => x[0]), ...STEER_ALSO];
+  function tnSteerNow(file, v) {
+    const sw = draft(file).garage.swap[v.key]?.['tune:steer'];
+    if (sw) return sw.add[0] || '';
+    const w = tnWords(file, v);
+    return STEER.find(([x]) => w.includes(x))?.[0] || '';
+  }
+  function tnSteerSet(file, v, pick) {
+    const g = draft(file).garage, w = tnWords(file, v);
+    (g.swap[v.key] ||= {}); delete g.swap[v.key]['tune:steer'];
+    const deg = STEER.find(([x]) => x === pick)?.[1];
+    const remove = w.filter(x => (pick ? STEER_ALL : STEER.map(y => y[0])).includes(x) && x !== pick);
+    const add = pick && !w.includes(pick) ? [pick] : [];
+    if (add.length || remove.length) g.swap[v.key]['tune:steer'] = {part: null, slot: 'tune', label: 'Steering angle', tune: 'steer', name: deg ? `${deg}°` : 'stock', add, remove};
+    if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key];
+    saveDraft();
+  }
+  function tnSteerRow(file, v) {
+    const now = tnSteerNow(file, v), h = vhOf(v.model), stock = h?.steer ? ` ${Math.round(h.steer)}°` : '';
+    const btn = (w, n) => `<button class="tn-seg${now === w ? ' on' : ''}" data-act="tn-steer" data-key="${esc(v.key)}" data-w="${w}">${n}</button>`;
+    return `<div class="tn-row"><div class="tn-rh"><b>Steering angle</b><span class="muted small">how far the front wheels turn</span>${draft(file).garage.swap[v.key]?.['tune:steer'] ? `<button class="tn-undo" data-act="tn-steer-undo" data-key="${esc(v.key)}">Undo</button>` : ''}</div>
+      <div class="tn-segs">${btn('', `Stock${stock}`)}${btn('831d42b5', '54° <span class="tn-x">untested</span>')}${btn('ae9699a7', '75° drift')}</div>
+      <p class="tn-note">For drifting and tight turns: the front wheels turn further, the grip stays the same. These are the game’s own steering options; 75° is what the game’s special ’90 Elegy drift build carries, and Save Garage tested it on a PS5 on another car. The save keeps which option is on, not a number, so there is nothing between or past these (stock cars turn about 26–48°).</p></div>`;
+  }
   // on save: a tuning pick wins over the same kind of part another pick adds (a kit's raise 20 under a ride height of 40)
   function tnWins(g, key, e) {
     for (const x of Object.values(g.swap[key] || {})) {
       if (!x.tune) continue;
-      const fam = x.tune === 'tire' ? tnTireAll() : x.tune === 'super' ? [SUPER, TURBO] : tnFamCodes(x.tune);
+      const fam = x.tune === 'tire' ? tnTireAll() : x.tune === 'super' ? [SUPER, TURBO] : x.tune === 'steer' ? STEER_ALL : tnFamCodes(x.tune);
       for (const w of fam) if (!x.add.includes(w) && w !== x.keep && e.add.has(w)) e.add.delete(w);
     }
   }
@@ -1639,7 +1671,7 @@
           ${TIRE_CATS.map(([c, n]) => { const L = T.filter(t => t.cat === c); return L.length ? `<div class="tn-tcat">${esc(n)}</div><div class="tn-tires">${L.map(chip).join('')}</div>` : ''; }).join('')}
           <p class="tn-note">Every tire the game’s shops sell, by the kind of car that comes with it (hover one to see which cars). The game names few of them, so most are named after their car. With rim size 27 every tire looks thin: a smaller rim gives more sidewall.</p></div>
         ${TN_ON_TAB.wheels.map(f => tnRow(s.file, v, f)).join('')}`;
-    } else body = TN_ON_TAB[tab].map(f => tnRow(s.file, v, f)).join('');
+    } else body = (tab === 'align' ? tnSteerRow(s.file, v) : '') + TN_ON_TAB[tab].map(f => tnRow(s.file, v, f)).join('');
     const pres = tnPresets(v.model), groups = [...new Set(pres.map(p => p.group))];
     const presetSel = `<div class="tn-preset"><label for="tn-preset"><b>Setup preset</b></label>
         <select id="tn-preset" data-act="tn-preset" data-key="${esc(v.key)}"><option value="">${PRESETS?.loading ? 'Loading presets…' : 'Pick a setup to move the sliders there…'}</option><option value="stock">Stock stance (ride height, camber, offset, tire width back to 0)</option>
@@ -4021,6 +4053,9 @@
       case 'tn-engine': { const G = S.garage[s.file], v = carOf(s.file, b.dataset.key); if (v) { engineSet(s.file, v, b.dataset.w || ''); render(true); } break; }
       case 'tn-up': { const u = draft(s.file).garage.upgrades, k = b.dataset.key, id = b.dataset.up; const on = (u[k] || []).includes(id);
         u[k] = (u[k] || []).filter(x => x !== id); if (!on) u[k].push(id); if (!u[k].length) delete u[k]; saveDraft(); render(true); break; }
+      case 'tn-steer': case 'tn-steer-undo': { const v = carOf(s.file, b.dataset.key); if (!v) break;
+        if (a === 'tn-steer-undo') { const g = draft(s.file).garage; delete g.swap[v.key]?.['tune:steer']; if (g.swap[v.key] && !Object.keys(g.swap[v.key]).length) delete g.swap[v.key]; saveDraft(); }
+        else tnSteerSet(s.file, v, b.dataset.w || ''); render(true); break; }
       case 'tn-ind': { const G = S.garage[s.file], v = carOf(s.file, b.dataset.key); if (v) { tnInductionSet(s.file, v, b.dataset.k || ''); render(true); } break; }
       case 'tn-tire': { const G = S.garage[s.file], v = carOf(s.file, b.dataset.key), w = b.dataset.w || ''; if (!v) break;
         const mt = w && mxTireOf(s.file, v);
