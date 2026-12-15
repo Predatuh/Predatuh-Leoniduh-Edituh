@@ -1696,6 +1696,11 @@
   const LIGHTS = {
     hl: {label: 'Headlights', none: 'No tint', list: [['094b7189', 'Smoked 90%'], ['b576d0dd', 'Smoked 70%'], ['4c177b88', 'Smoked 50%'], ['808b0177', 'Smoked 30%'], ['60c13f50', 'Smoked 10%'],
       ['87781935', 'Yellow'], ['bc710f8a', 'Orange'], ['701cdf46', 'Red'], ['8019a39f', 'Pink'], ['f1a7326b', 'Purple'], ['7cbe8f76', 'Blue'], ['1696f267', 'Cyan'], ['cdd1ee8d', 'Green']], extra: ['23ec9125']},
+    // Tail light tint (Dec 15, Tanner: cars that have clear or tinted tail lights in the game don't show it): the shop's
+    // light_tint_rear list, sold on 45 models only. Written as the word alone on any car, the way headlight tint works on
+    // any car (PS5, Dec 11); on a model whose shop doesn't sell it, it's untested. ef849027 is the list's own "None".
+    tl: {label: 'Tail lights', none: 'No tint', list: [['ee04746f', 'Smoked 90%'], ['758f0146', 'Smoked 70%'], ['174ff8a9', 'Smoked 50%'], ['24de9186', 'Smoked 30%'], ['46439b70', 'Smoked 10%'],
+      ['c92ebbd3', 'Yellow'], ['3da95474', 'Orange'], ['6d956233', 'Red'], ['85d43c26', 'Pink'], ['50bee929', 'Purple'], ['33003d0a', 'Blue'], ['aced1616', 'Cyan'], ['9ee476b4', 'Green']], extra: ['ef849027'], shopSlot: 'light_tint_rear'},
     ss: {label: 'Windshield sun strip', none: 'None', list: [['e36f64ed', 'Sun strip (the G35’s)'], ['552e8c3f', 'Sun strip, second style']]},
     rl: {label: 'Rim lights', none: 'None', list: [['0f4ecfa1', 'Rim lights (the off-road trucks’)'], ['b5f23245', 'Rim lights (the ’67 Yosemite’s)']]},
     // The RV park Sandking XL's lit whips (part 56a93d06) mount on the truck bed: right on pickups with a bed (PS5, Dec 11:
@@ -2169,7 +2174,7 @@
           <div class="mx-parts tn-rims">${shown.map(p => `<button class="mxp ${p.part === now ? 'cur' : ''}" data-act="tn-rim" data-key="${k}" data-end="${end}" data-part="${p.part}">${mxPic(p.part, p.model)}<b>${esc(NOTE(p.part)?.label || shopName(p.part) || p.modelName)}</b><span class="muted small">${p.model === v.model ? '<span class="badge green">fits this model</span>' : `from the ${esc(p.modelName)}`}${sizeBadge(p.part, v.model, sl.name, tnw)}</span></button>`).join('')}</div>
           ${L.length > shown.length ? `<div class="row" style="margin-top:8px"><button class="btn small" data-act="tn-mmore">Show ${Math.min(TNM_N, L.length - shown.length)} more</button></div>` : ''}`;
       }
-      inner = `${mode}${ends}${pick}<p class="tn-note">${stag ? (end === 'rear' ? '<b>Rear wheels:</b> only the game’s rear rims fit the back, and they work on any car (tested on a PS5).' : '<b>Front wheels:</b> the back keeps its own rim.') : 'A rim picked here goes on all four wheels' + (rNow.part ? ' and takes the separate rear rim off' : '') + '.'}${dual ? ' Your car is a <b>dually</b>: only rims that come in a dually version are listed, so all six wheels match.' : ''} Sizes are rough estimates at the Wheel / Rim Size below. The 3D view shows the pick.</p>`;
+      inner = `${mode}${ends}${pick}<p class="tn-note">${stag ? (end === 'rear' ? '<b>Rear wheels:</b> the game has only 56 rear-only rims (mostly from older cars), against 511 regular ones: a regular rim always goes on all four, so only these can be different on the back. They work on any car (tested on a PS5). The rear size is the Rear end of Wheel / Rim Size.' : '<b>Front wheels:</b> the back keeps its own rim.') : 'A rim picked here goes on all four wheels' + (rNow.part ? ' and takes the separate rear rim off' : '') + '.'}${dual ? ' Your car is a <b>dually</b>: only rims that come in a dually version are listed, so all six wheels match.' : ''} Sizes are rough estimates at the Wheel / Rim Size below. The 3D view shows the pick.</p>`;
     }
     return `<div class="tn-row tn-menu${open ? ' open' : ''}"><div class="tn-rh"><b>Wheels</b><span class="muted small">${stag ? 'staggered' : 'the same rim front and rear'}</span>${stag ? '<span class="kt-tag ok">works on any car</span>' : ''}</div>
       <button class="tn-mopen" data-act="tn-menu" data-m="wheels"><span>Now: ${nowTxt}</span><span class="tn-mchev">${open ? 'Close ▴' : 'Change wheels ▾'}</span></button>
@@ -2792,7 +2797,7 @@
           <div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Lights &amp; glass <span class="badge yellow">experimental</span></h4>
             ${Object.entries(LIGHTS).filter(([, L]) => !L.only || L.only.includes(v.model)).map(([k, L]) => { const now = lightNow(s.file, v, k);
               return `<label class="small" style="display:block;margin:8px 0 4px">${esc(L.label)}</label><select data-act="mx-light" data-kind="${k}" data-key="${esc(v.key)}" style="width:100%"><option value="">${esc(L.none)}</option>${L.list.map(([w, n]) => `<option value="${w}" ${now === w ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`; }).join('')}
-            <p class="muted small" style="margin:6px 0 0">Headlights, sun strip and rim lights work on any car (tested on a PS5 on 11 cars, Dec 11), including cars whose shop doesn’t sell them. Whips show on pickups only: on other cars they end up between the front seats.</p></div>
+            <p class="muted small" style="margin:6px 0 0">Headlights, sun strip and rim lights work on any car (tested on a PS5 on 11 cars, Dec 11), including cars whose shop doesn’t sell them. Tail light tint is sold on 45 models${(S.garage[s.file]?.mods?.models?.[v.model] || []).some(x => x.slot === 'light_tint_rear') ? ', this one included' : ': on this one it’s untested, put on the same way as headlight tint'}. Whips show on pickups only: on other cars they end up between the front seats.</p></div>
           ${(() => { const R = mxRemovable(s.file, v), named = R.list.filter(x => x.kind === 'part' || x.kind === 'lights' || x.kind === 'police' || x.kind === 'unnamed'), unknown = R.list.filter(x => x.kind === 'unknown');
             const row = x => `<div class="mx-rm"><span class="mx-rm-pic">${x.kind === 'unknown' ? '' : mxPic(x.w, v.model)}</span><span class="mx-rm-txt"><b>${esc(x.label)}</b><span class="muted small">${esc(x.name)}</span><code class="small">${x.w}</code></span><button class="btn small danger" data-act="mx-rm" data-w="${x.w}" data-label="${esc(x.label)}" data-name="${esc(x.name)}">Remove</button></div>`;
             return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Remove parts <span class="badge yellow">experimental</span></h4>
@@ -2936,7 +2941,7 @@
   const isDually = model => !!RIMSZ?.duallyModels?.includes(model);
   const duallyRim = part => !!RIMSZ?.dually?.includes(part);
   const sizeBadge = (part, model, slName, tn) => { if (slName !== 'rims' && slName !== 'rims_rear') return ''; const ax = tn ? (slName === 'rims_rear' ? tn.R : tn.F) : null, z = rimSize(part, model, ax, tn?.S || 0);
-    const fit = isDually(model) ? (duallyRim(part) ? ' · <span class="badge green">all 6 wheels</span>' : ' · <span class="badge orange">front wheels only</span>') : '';
+    const fit = isDually(model) && slName === 'rims' ? (duallyRim(part) ? ' · <span class="badge green">all 6 wheels</span>' : ' · <span class="badge orange">front wheels only</span>') : '';   // a rear rim is never a front-only one
     if (!z) return fit;
     return ` · <span class="badge ${z.pct >= 80 ? 'yellow' : ''}" title="${esc(EST_TIP)}">${z.whole ? 'whole wheel' : `fills ≈${z.pct}%`}${z.inch && !z.whole ? ` · ≈${z.inch} in` : ''} · rough estimate</span>${fit}`; };
 
