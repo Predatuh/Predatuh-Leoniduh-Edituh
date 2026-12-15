@@ -4429,8 +4429,8 @@
   function viewSettings() {
     const u = S.upd, st = u?.settings || {};
     const desk = !!DESK();
-    const status = !u ? '' : ({idle: 'Not checked yet.', checking: 'Checking GitHub…', no_token: 'No release found. If the repository is private, add a GitHub token.', up_to_date: `Up to date${u.latest ? ` (latest release v${u.latest})` : ''}.`,
-      available: `Version ${u.latest} is available.`, downloading: `Downloading ${u.latest}…`, downloaded: 'Downloaded, installing…', installing: 'Installing… the app restarts by itself.',
+    const status = !u ? '' : ({idle: 'Not checked yet.', checking: 'Checking GitHub…', no_token: 'No release found. If the repository is private, add a GitHub token.', up_to_date: `Up to date${u.latest ? ` (latest ${u.prerelease ? 'alpha test build' : 'release'} v${u.latest})` : ''}.`,
+      available: `Version ${u.latest}${u.prerelease ? ' (alpha test build)' : ''} is available.`, downloading: `Downloading ${u.latest}…`, downloaded: 'Downloaded, installing…', installing: 'Installing… the app restarts by itself.',
       waiting: u.error, error: u.error})[u.status] || u.status;
     const pct = u?.status === 'downloading' && u.total ? Math.round(100 * (u.progress || 0) / u.total) : null;
     loadCs();
@@ -4462,6 +4462,8 @@
             <label class="stack" style="gap:4px"><span class="stat-label">GitHub token ${st.hasToken ? `<span class="badge green">saved: ${esc(st.tokenHint)}</span>` : '<span class="badge red">not set</span>'}</span>
               <input type="password" id="u-token" data-keep placeholder="${st.hasToken ? 'Leave empty to keep the saved token' : 'github_pat_…'}" autocomplete="off"></label>
             <label class="check"><input type="checkbox" id="u-auto" ${st.auto !== false ? 'checked' : ''}> Update automatically when the app starts</label>
+            ${st.alpha || u?.testBuild ? `<label class="check"><input type="checkbox" id="u-alpha" ${st.alpha ? 'checked' : ''}> <span><b>Alpha tester:</b> get the alpha test builds (new fixes and features before they go public) as well as the public releases</span></label>
+            <p class="muted small" style="margin:-4px 0 0">This copy came from an alpha test build, so it updates to the newest alpha or release, whichever is newer. Untick it and Save to get public releases only (it moves to the next public release that’s newer than this copy).</p>` : ''}
             <div class="row"><button class="btn primary" data-act="u-save">Save</button><button class="btn" data-act="u-check">Check now</button>${u?.status === 'available' ? '<button class="btn go lit" data-act="u-now">Update now</button>' : ''}</div>
             <div class="note ${u?.status === 'error' ? 'red' : u?.status === 'available' ? 'green' : 'cyan'}"><b>Status:</b> ${esc(status)}${u?.notes ? ` <button class="link" data-act="open" data-url="${esc(u.notes)}">Release page</button>` : ''}</div>
             ${pct != null ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ''}
@@ -4556,6 +4558,10 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.2.4', 'Dec 15, 2026', [
+      'Mod shop → Lights &amp; glass: <b>Tail lights</b> tint on every car (smoked 10–90% and 8 colors), not only the 45 the shop sells it on.',
+      'Tuning → Wheels → Staggered → Rear wheels: says why the list is short (the game has 56 rear-only rims), and no more wrong “front wheels only” tag on duallies.',
+      'Updates: <b>alpha testers</b> who install an alpha test build now get every new alpha automatically too (Settings → Updates).']],
     ['1.2.3', 'Dec 14, 2026', [
       'Garage: every car has <b>Mod shop</b> and <b>Tuning</b> buttons, on its card and big ones at the top of its page, that open with that car picked.',
       'Garage: picking another garage closes the car you had open.']],
@@ -5171,7 +5177,7 @@
         S.lastJob = {kind: 'patch', file: b.dataset.file, sig: sigOf(b.dataset.file), snap: plainDraft(b.dataset.file)}; await act(() => api('/api/patch', {body: patchBody(b.dataset.file)})); break;
       case 'draft-drop': if (await ask('Throw the unsaved changes away?', '<p class="muted">The list goes back to what you saved last. Nothing in the save changes.</p>', [['yes', 'Throw away']])) { const d = DRAFT[b.dataset.file]; if (d?._savedDraft) DRAFT[b.dataset.file] = Object.assign(JSON.parse(JSON.stringify(d._savedDraft)), {_saved: d._saved, _savedDraft: d._savedDraft}); else clearDraft(b.dataset.file); saveDraft(); render(true); } break;
       case 'restore': if (await ask('Undo all saved edits?', '<p class="muted">The saves go back to how they were downloaded.</p>', [['yes', 'Undo all']])) { const r = await act(() => api('/api/restore', {body: {selectionId: ST.selectionId}})); if (r && !r.job) { DRAFT = {}; saveDraft(); toast('The original is back.', 'green'); render(true); } } break;
-      case 'u-save': { const token = $('#u-token')?.value || ''; const r = await DESK().update_settings($('#u-repo')?.value || '', token ? token : null, $('#u-auto')?.checked);
+      case 'u-save': { const token = $('#u-token')?.value || '', al = $('#u-alpha'); const r = await DESK().update_settings($('#u-repo')?.value || '', token ? token : null, $('#u-auto')?.checked, al ? al.checked : null);
         if (r.ok) { toast('Saved.', 'green'); await DESK().update_check(); } else toast(r.error, 'red'); setTimeout(loadUpd, 300); break; }
       case 'u-check': await DESK().update_check(); setTimeout(loadUpd, 400); break;
       case 'exp-open': exportModal(b.dataset.file); break;
@@ -5313,7 +5319,7 @@
     b.hidden = !show;
     if (show) {
       const pct = u.total ? Math.round(100 * (u.progress || 0) / u.total) : null;
-      b.innerHTML = u.status === 'available' ? `<span class="neon cyan soft">Version ${esc(u.latest)} is available.</span><button class="btn small go lit" data-act="u-now">Update now</button>`
+      b.innerHTML = u.status === 'available' ? `<span class="neon cyan soft">Version ${esc(u.latest)}${u.prerelease ? ' (alpha)' : ''} is available.</span><button class="btn small go lit" data-act="u-now">Update now</button>`
         : `<span class="spin"></span><span class="neon cyan soft">Updating to ${esc(u.latest)}${pct != null ? ` · ${pct}%` : ''}… the app restarts by itself.</span>`;
     }
     if (S.route === 'settings') render();

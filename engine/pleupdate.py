@@ -8,6 +8,12 @@ silently, which closes the app, installs the new version over it and starts it a
 A public repository needs no token. A private one needs a fine-grained personal access token with read-only access to
 "Contents" of that one repository. It is kept in update.json in the app's data folder (never in the repository or the
 program), set from the app's Settings page: {"repo": "Owner/Name", "token": "github_pat_...", "auto": true}.
+
+ALPHA CHANNEL (Dec 15, Tanner: "I want him to have an alpha version that has fixes or additions before they go public. But
+I want his to auto update like the public one"): a copy with "alpha": true also takes the test builds (pre-releases,
+which /releases/latest skips): it updates to whichever is newest, a test build or a release. A copy joins by itself the
+first time it finds it is a test build (its version is newer than the latest release: it was installed from a test
+build's link), unless it was switched off before; Settings → Updates shows the switch on copies that are in it.
 """
 import json
 import os
@@ -53,14 +59,16 @@ class Updater:
             d = json.loads(self.path.read_text('utf-8'))
         except (OSError, ValueError):
             d = {}
-        return {'repo': d.get('repo') or self.default_repo, 'token': d.get('token') or '', 'auto': d.get('auto', True) is not False}
+        alpha = d.get('alpha')
+        return {'repo': d.get('repo') or self.default_repo, 'token': d.get('token') or '', 'auto': d.get('auto', True) is not False,
+                'alpha': alpha if isinstance(alpha, bool) else None}
 
     def public_settings(self):
         s = self.settings()
         t = s['token']
-        return {'repo': s['repo'], 'auto': s['auto'], 'hasToken': bool(t), 'tokenHint': (t[:11] + '…' + t[-4:]) if len(t) > 20 else ('set' if t else '')}
+        return {'repo': s['repo'], 'auto': s['auto'], 'alpha': s['alpha'] is True, 'hasToken': bool(t), 'tokenHint': (t[:11] + '…' + t[-4:]) if len(t) > 20 else ('set' if t else '')}
 
-    def save_settings(self, repo=None, token=None, auto=None):
+    def save_settings(self, repo=None, token=None, auto=None, alpha=None):
         s = self.settings()
         if repo is not None:
             repo = str(repo).strip()
@@ -74,6 +82,8 @@ class Updater:
             s['token'] = token
         if auto is not None:
             s['auto'] = bool(auto)
+        if alpha is not None:
+            s['alpha'] = bool(alpha)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(json.dumps(s, indent=2), 'utf-8')
         try:
@@ -117,14 +127,24 @@ class Updater:
         except (OSError, ValueError) as e:
             self._set(status='error', error='Couldn’t reach GitHub (%s).' % type(e).__name__, checked=time.time())
             return self.status()
+        public, cur = parse(rel.get('tag_name') or ''), parse(self.current)
+        test_build = bool(public and cur and cur > public)
+        if test_build and s['alpha'] is None:          # installed from a test build's link: it's an alpha tester's copy
+            try:
+                self.save_settings(alpha=True)
+                s['alpha'] = True
+            except (OSError, ValueError):
+                pass
+        if s['alpha']:
+            rel = self._newest(s, rel)
         tag = rel.get('tag_name') or ''
         asset = next((a for a in rel.get('assets') or [] if str(a.get('name', '')).lower().endswith('setup.exe')), None)
-        latest, cur = parse(tag), parse(self.current)
+        latest = parse(tag)
         # a TEST BUILD (Dec 14): this copy is newer than the latest release, so it's a pre-release nobody updates to yet
         # (release.yml publishes test builds as pre-releases; /releases/latest skips them). The page shows ALPHA for it,
         # and it goes away by itself once that build is promoted (the same Setup.exe becomes the latest release)
         info = {'latest': tag.lstrip('v') or None, 'notes': rel.get('html_url'), 'checked': time.time(), 'error': None,
-                'testBuild': bool(latest and cur and cur > latest),
+                'testBuild': test_build, 'alpha': bool(s['alpha']), 'prerelease': bool(rel.get('prerelease')),
                 'asset': {'url': asset['url'], 'name': asset['name'], 'size': asset.get('size')} if asset else None}
         if latest and cur and latest > cur and asset:
             self._set(status='available', **info)
@@ -133,6 +153,22 @@ class Updater:
         else:
             self._set(status='up_to_date', **info)
         return self.status()
+
+    def _newest(self, s, public_rel):
+        """The alpha channel: the newest of the latest release and the test builds (pre-releases) that have a Setup.exe."""
+        try:
+            with self._get('%s/repos/%s/releases?per_page=30' % (API, s['repo']), s['token']) as r:
+                rels = json.loads(r.read().decode('utf-8'))
+        except (OSError, ValueError):
+            return public_rel
+        best, best_v = public_rel, parse(public_rel.get('tag_name') or '')
+        for x in rels if isinstance(rels, list) else []:
+            v = parse(x.get('tag_name') or '')
+            if not v or x.get('draft') or not any(str(a.get('name', '')).lower().endswith('setup.exe') for a in x.get('assets') or []):
+                continue
+            if best_v is None or v > best_v:
+                best, best_v = x, v
+        return best
 
     def download(self):
         """Download the available release's installer into a temp folder; returns its path."""

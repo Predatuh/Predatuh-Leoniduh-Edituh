@@ -116,9 +116,9 @@ class Api:
     def update_status(self):
         return self._updater.status()
 
-    def update_settings(self, repo=None, token=None, auto=None):
+    def update_settings(self, repo=None, token=None, auto=None, alpha=None):
         try:
-            return {'ok': True, 'settings': self._updater.save_settings(repo, token, auto)}
+            return {'ok': True, 'settings': self._updater.save_settings(repo, token, auto, alpha)}
         except ValueError as e:
             return {'ok': False, 'error': str(e)}
 
