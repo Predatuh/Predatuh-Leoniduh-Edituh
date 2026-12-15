@@ -4699,7 +4699,7 @@
     ['The neon interface', 'A new dashboard with a sidebar in place of the old step-by-step pages: Home with the PS5 and this PC side by side, Overview, Money, Ammo, Garage, Copy parts, Save & download, Settings. Glowing tube signs, words and outlines like the old Vice City neon, on dark brick.'],
     ['The desktop app', 'Opens in its own window instead of a browser tab, holds one copy at a time, and closes its helpers when you close it.'],
     ['The installer', 'A normal Windows setup: Start menu and desktop shortcuts and an uninstaller, installed for your user without an admin prompt.'],
-    ['The Mac app', 'A signed Mac app for Apple Silicon and Intel Macs, in a disk image: drag it into Applications. It updates itself from GitHub like the Windows app.'],
+    ['The Mac app (coming soon)', 'A Mac app for Apple Silicon and Intel Macs is in development and coming in the next couple days.'],
     ['Download the encrypted save', 'Every saved save can be downloaded as a file: encrypted and edited (to resign on GarlicSaves for another account), its decrypted folder, or the original from the PS5, with its title ID and account ID shown to copy. A save opened from an encrypted image can be encrypted again for any account and downloaded.'],
     ['Live code', 'The installed app runs its engine and pages straight from the project folder, so a change shows up after a restart (Settings → Restart the app) with no rebuild or reinstall. If the folder’s code won’t start, the app falls back to its built-in copy and says why.'],
     ['Updates from GitHub', 'Checks the app’s own GitHub releases on every start and installs a newer version by itself. GitHub Actions builds and publishes a release when the version goes up.'],
@@ -4755,7 +4755,7 @@
       'New: <b>Join the Discord</b> in the left menu, under Home. Get help, show off your builds and see new versions first.',
       'The pop-ups when the app opens have a Join the Discord button too.']],
     ['1.2.8', 'Dec 15, 2026', [
-      '<b>Mac app</b>: Predatuh’s Leoniduh Edituh now runs on Macs (Apple Silicon and Intel, macOS 10.14 or newer for PS5 transfers). Download the .dmg for your Mac’s chip from the release page, open it and drag the app into Applications. It updates itself like the Windows app. Xbox cloud saves still need Windows.']],
+      '<b>Mac version</b>: in development. A Mac app for Apple Silicon and Intel Macs is coming in the next couple days.']],
     ['1.2.7', 'Dec 15, 2026', [
       'Mod shop → Head &amp; tail lights → Lights &amp; glass: <b>Clears</b> under Tail lights turns red tail lights clear on any car (tested on a PS5).',
       'Tuning: <b>one Wheel size slider</b> again (1–42), with a <b>Tire look</b>: Thin, Normal or Meaty. It picks how much of the wheel is rim and how much is tire, so you can have a big wheel with a tall, meaty tire. Drag setup uses Meaty.',
@@ -4892,7 +4892,7 @@
       ['The save won’t load', 'Delete the GTA VI save on the PS5 again, press <b>Put the originals back</b>, then send again.']];
     return `<div class="page tut">${pageHead('Tutorial', 'yellow', 'Every step, from finding your PS5 to loading your edited save in GTA VI. The red rings in the pictures show what to press; click a picture to see it bigger.')}
       <div class="row tut-jumps">${TUT_STEPS.map(([id, l], i) => `<button class="chipbtn" data-act="tut-jump" data-id="${id}">${i < 7 ? `${i + 1} · ` : ''}${l}</button>`).join('')}</div>
-      ${tutStep('tut-start', 0, 'cyan', 'Before you start', `<p>This app edits your GTA VI story saves on a Windows PC or a Mac and sends them straight back to your PS5. The whole trip happens inside the app: you don’t need the GarlicSaves website or GarlicTransfer.</p>
+      ${tutStep('tut-start', 0, 'cyan', 'Before you start', `<p>This app edits your GTA VI story saves on a Windows PC (a Mac version is coming in the next couple days) and sends them straight back to your PS5. The whole trip happens inside the app: you don’t need the GarlicSaves website or GarlicTransfer.</p>
         <p><b>What you need</b></p><ul class="tut-list"><li>A PS5 with GTA VI and at least one story save.</li><li>This PC on the same home network as the PS5 (Wi-Fi or cable).</li>
           <li>A GarlicSaves account. GarlicSaves decrypts your saves so they can be edited, then encrypts and signs them again for your PS5.</li><li>About 15 minutes the first time. After that, an edit takes a few minutes.</li></ul>
         <p>Everything starts on the <b>Home</b> page, in the card <b>Get saves from your PS5</b>. Its four lights turn on as you go: <b>PS5 found</b>, <b>Signed in</b>, <b>Paired</b> and <b>Saves downloaded</b>. Steps 1 to 4 light them up one by one. Then you edit, save, and send the save back.</p>
