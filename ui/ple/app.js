@@ -225,7 +225,11 @@
     ['overview', 'Overview', 'purple', true], ['money', 'Money', 'green', true], ['ammo', 'Ammo', 'orange', true], ['wardrobe', 'Wardrobe', 'pink', true], ['looks', 'Wardrobe extras', 'pink', true], ['gear', 'Weapons & gear', 'orange', true], ['player', 'Lucia & Jason', 'cyan', true], ['world', 'World & map', 'green', true],
     ['teleport', 'Teleport', 'purple', true], ['completion', '100% completion', 'yellow', true], ['stats', 'Stats', 'cyan', true], ['trophies', 'Trophies', 'yellow', true], ['savedata', 'Save data', 'red', true],
     ['tools', 'More tools', 'yellow', true], ['save', 'Save & download', 'pink', true]];
+  // DISCORD (Dec 15): the editor's Discord server, under Home in the left menu and on the pop-ups when the app opens
+  const DISCORD_URL = 'https://discord.gg/JvdXExeV5';
+  const discordBtn = (label = 'Join the Discord', cls = 'btn small') => `<button class="${cls}" data-act="open" data-url="${DISCORD_URL}">${label}</button>`;
   const NAV_ICON = {home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
+    discord: '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/>',
     opensave: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1"/><path d="M3 7v11a2 2 0 0 0 2 2h13l3-9H7l-3 9"/>',
     tutorial: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6"/><path d="M12 16.8v.2"/>',
     garage: '<path d="M3 21V9l9-5 9 5v12"/><path d="M6 21v-8h12v8"/><path d="M6 16.5h12"/>',
@@ -273,7 +277,7 @@
     const on = S.route;
     const nav = ROUTES.map(([id, label, tone, need]) => {
       const count = id === 'save' ? totalDraft() : 0, ic = NAV_ICON[id];
-      const after = id === 'tutorial' ? `<a class="nav-link green carnav side-open" role="button" tabindex="0" data-act="side-open" title="Open a decrypted save file (SARC0001…SARC0010 or memory.dat)"><span class="nic">${navSvg('opensave', 20)}</span>Open save</a>` : '';
+      const after = id === 'home' ? `<a class="nav-link purple carnav side-discord" role="button" tabindex="0" data-act="open" data-url="${DISCORD_URL}" title="Help, builds and news: opens the Discord invite in your browser"><span class="nic">${navSvg('discord', 20)}</span>Join the Discord</a>` : id === 'tutorial' ? `<a class="nav-link green carnav side-open" role="button" tabindex="0" data-act="side-open" title="Open a decrypted save file (SARC0001…SARC0010 or memory.dat)"><span class="nic">${navSvg('opensave', 20)}</span>Open save</a>` : '';
       return `${id === 'garage' ? '<div class="nav-title">Cars</div>' : id === 'overview' ? '<div class="nav-title">Your save</div>' : ''}<a class="nav-link ${tone}${ic ? ' carnav' : ''}${on === id ? ' on' : ''}${need && !hasSave() && !CAR_ROUTES.includes(id) ? ' off' : ''}" href="#/${id}">${ic ? `<span class="nic">${navSvg(id, 20)}</span>` : '<span class="dot"></span>'}${label}${count ? `<span class="count">${count}</span>` : ''}</a>${after}`;
     }).join('');
     if ($('#nav').innerHTML !== nav) $('#nav').innerHTML = nav;
@@ -4747,6 +4751,9 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.2.9', 'Dec 15, 2026', [
+      'New: <b>Join the Discord</b> in the left menu, under Home. Get help, show off your builds and see new versions first.',
+      'The pop-ups when the app opens have a Join the Discord button too.']],
     ['1.2.8', 'Dec 15, 2026', [
       '<b>Mac app</b>: Predatuh’s Leoniduh Edituh now runs on Macs (Apple Silicon and Intel, macOS 10.14 or newer for PS5 transfers). Download the .dmg for your Mac’s chip from the release page, open it and drag the app into Applications. It updates itself like the Windows app. Xbox cloud saves still need Windows.']],
     ['1.2.7', 'Dec 15, 2026', [
@@ -4836,7 +4843,7 @@
       ${all ? '' : `<p class="muted small" style="margin-top:-4px">You’re on version ${esc(cur)} now${since && vCmp(since, cur) < 0 ? ` (from ${esc(since)})` : ''}.</p>`}
       ${fresh.map(block).join('')}
       ${older.length ? `<details class="news-older"><summary class="muted small">Earlier updates</summary>${older.map(block).join('')}</details>` : ''}
-      <div class="row" style="margin-top:14px"><button class="btn primary lit" data-choice="ok">Got it</button>${all ? '' : '<button class="btn small" data-choice="tut">Show the tutorial</button>'}</div></div>`);
+      <div class="row" style="margin-top:14px"><button class="btn primary lit" data-choice="ok">Got it</button>${all ? '' : '<button class="btn small" data-choice="tut">Show the tutorial</button>'}${discordBtn()}</div></div>`);
     $('#modal').onclick = e => {
       const b = e.target.closest('[data-choice]'); if (!b) return;
       $('#modal').onclick = null; modal('');
@@ -4947,7 +4954,7 @@
         <p><b>My Builds and Community</b></p><p>On the <b>Showroom</b>, <b>My Builds</b> holds the builds you saved, and you can edit them. <b>Community</b> shows builds other players posted: rate them, favorite them and add them to your garage. <b>Post a build</b> shares yours under your GarlicSaves name, with a description and up to 4 in-game photos.</p>`)}
       ${tutStep('tut-help', 0, 'red', 'If something goes wrong', `<p>Your original saves stay on your PC the whole time, so a failed step never loses them.</p>
         <ul class="list tut-help">${HELP.map(([q, a]) => `<li><div class="t">${q}</div><div class="s">${a}</div></li>`).join('')}</ul>
-        <p class="muted small">Still stuck? Open an issue on the <button class="link" data-act="open" data-url="https://github.com/Predatuh/Predatuh-Leoniduh-Edituh/issues">GitHub page</button> and say which step you were on and what the app showed.</p>`)}
+        <p class="muted small">Still stuck? Ask in <button class="link" data-act="open" data-url="${DISCORD_URL}">our Discord</button> (#setup-help), or open an issue on the <button class="link" data-act="open" data-url="https://github.com/Predatuh/Predatuh-Leoniduh-Edituh/issues">GitHub page</button>, and say which step you were on and what the app showed.</p>`)}
       <p class="muted small">You can turn the tutorial pop-up on or off in <a href="#/settings">Settings</a>.</p></div>`;
   }
   // the pop-up when the app opens, until the player ticks "Don't show the tutorial again" (kept in this PC's data folder,
@@ -4960,6 +4967,7 @@
     modal(`<div class="box tube yellow tut-pop" style="width:min(540px,94vw)"><h2 class="neon yellow soft" style="margin-top:0">Show the tutorial?</h2>
       <p>It walks you through every step, with pictures: finding your PS5, signing in to GarlicSaves, pairing, downloading your saves, editing, saving and sending them back to your PS5.</p>
       <p class="muted small">You can open it any time from <b>Tutorial</b> in the left menu.</p>
+      <div class="pop-discord"><p style="margin:0"><b>Join the Discord</b> for help, to show off your builds and to see new versions first.</p>${discordBtn()}</div>
       <label class="check" style="margin-top:12px"><input type="checkbox" id="tut-never"> Don’t show the tutorial again</label>
       <div class="row" style="margin-top:16px"><button class="btn primary lit" data-choice="show">Show tutorial</button><button class="btn small" data-choice="">Not now</button></div></div>`);
     $('#modal').onclick = async e => {

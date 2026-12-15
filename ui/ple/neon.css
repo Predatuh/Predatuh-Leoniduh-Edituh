@@ -967,4 +967,6 @@ div.car[role="button"] { color: inherit; font: inherit; }
 .mx-cat.classic { margin-left: auto; }
 .mx-inline { margin: 4px 0 10px; }
 .mx-inline .mx-browser { margin: 0; }
-.side-open { cursor: pointer; }
+.side-open, .side-discord { cursor: pointer; }
+.pop-discord { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border: 1px solid rgba(155, 93, 229, .45); border-radius: 10px; background: rgba(155, 93, 229, .08); }
+.pop-discord p { flex: 1; }
