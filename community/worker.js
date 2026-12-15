@@ -151,8 +151,8 @@ async function discordCount(env) {
   const api = (p, init = {}) => fetch('https://discord.com/api/v10' + p, {...init, headers: {Authorization: 'Bot ' + tok,
     'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (https://github.com/Predatuh/Predatuh-Leoniduh-Edituh, 1)'}});
   // BUILD_COUNT_START (optional plain variable): a number added on top, e.g. builds made before counting began.
-  // Without it the count starts at 6572 (Tanner, Dec 15).
-  const start = Math.max(0, parseInt(String(env.BUILD_COUNT_START ?? '6572').replace(/[^0-9]/g, ''), 10) || 0);
+  // Without it the count starts at 3284 (Tanner, Dec 15).
+  const start = Math.max(0, parseInt(String(env.BUILD_COUNT_START ?? '3284').replace(/[^0-9]/g, ''), 10) || 0);
   // BUILD_COUNT_TIMES (optional plain variable): each counted build adds this many. Without it: 2 (Tanner, Dec 15).
   const times = Math.max(1, parseInt(String(env.BUILD_COUNT_TIMES ?? '2'), 10) || 1);
   const n = start + times * ((await env.DB.prepare("SELECT COALESCE(SUM(n), 0) AS n FROM counts WHERE kind = 'created'").first())?.n || 0);
