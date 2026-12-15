@@ -967,3 +967,4 @@ div.car[role="button"] { color: inherit; font: inherit; }
 .mx-cat.classic { margin-left: auto; }
 .mx-inline { margin: 4px 0 10px; }
 .mx-inline .mx-browser { margin: 0; }
+.side-open { cursor: pointer; }

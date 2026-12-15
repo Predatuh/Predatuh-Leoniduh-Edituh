@@ -226,6 +226,7 @@
     ['teleport', 'Teleport', 'purple', true], ['completion', '100% completion', 'yellow', true], ['stats', 'Stats', 'cyan', true], ['trophies', 'Trophies', 'yellow', true], ['savedata', 'Save data', 'red', true],
     ['tools', 'More tools', 'yellow', true], ['save', 'Save & download', 'pink', true]];
   const NAV_ICON = {home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
+    opensave: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1"/><path d="M3 7v11a2 2 0 0 0 2 2h13l3-9H7l-3 9"/>',
     tutorial: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6"/><path d="M12 16.8v.2"/>',
     garage: '<path d="M3 21V9l9-5 9 5v12"/><path d="M6 21v-8h12v8"/><path d="M6 16.5h12"/>',
     mods: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
@@ -272,7 +273,8 @@
     const on = S.route;
     const nav = ROUTES.map(([id, label, tone, need]) => {
       const count = id === 'save' ? totalDraft() : 0, ic = NAV_ICON[id];
-      return `${id === 'garage' ? '<div class="nav-title">Cars</div>' : id === 'overview' ? '<div class="nav-title">Your save</div>' : ''}<a class="nav-link ${tone}${ic ? ' carnav' : ''}${on === id ? ' on' : ''}${need && !hasSave() && !CAR_ROUTES.includes(id) ? ' off' : ''}" href="#/${id}">${ic ? `<span class="nic">${navSvg(id, 20)}</span>` : '<span class="dot"></span>'}${label}${count ? `<span class="count">${count}</span>` : ''}</a>`;
+      const after = id === 'tutorial' ? `<label class="nav-link green carnav side-open" title="Open a decrypted save file (SARC0001…SARC0010 or memory.dat)"><input type="file" id="side-file" hidden=""><span class="nic">${navSvg('opensave', 20)}</span>Open save</label>` : '';
+      return `${id === 'garage' ? '<div class="nav-title">Cars</div>' : id === 'overview' ? '<div class="nav-title">Your save</div>' : ''}<a class="nav-link ${tone}${ic ? ' carnav' : ''}${on === id ? ' on' : ''}${need && !hasSave() && !CAR_ROUTES.includes(id) ? ' off' : ''}" href="#/${id}">${ic ? `<span class="nic">${navSvg(id, 20)}</span>` : '<span class="dot"></span>'}${label}${count ? `<span class="count">${count}</span>` : ''}</a>${after}`;
     }).join('');
     if ($('#nav').innerHTML !== nav) $('#nav').innerHTML = nav;
     // DEV COPY (Dec 13): the project folder run next to the copy installed from GitHub; its own sign under BETA
@@ -1841,6 +1843,14 @@
     // smaller-wheel parts (the drag kit's front wheel size −3) weren't read. Now: Rim size = the Sizing part (and the
     // front/rear rim parts); Wheel size = the wheel_size parts, the whole wheel and tire, both ways. The game's drag kit
     // gets its meaty rear from the drag slick + rear wheel size +1 + rear width +3, front wheel size −3, and no rim change.
+    // ONE WHEEL SIZE SLIDER (dev, Dec 15, Tanner: "why cant it just be one slider thats confusing"): 1-42 per axle =
+    // rim Sizing + wheel size, and a Tire look (Thin / Normal / Meaty) decides how the number is split between the two
+    // (tnSplit): Thin fills the rim first (27 + wheel size, the old slider), Meaty keeps the game's default rim (7) and
+    // grows the wheel first (more tire: the game's drag kit does it this way), Normal sits between (rim up to 17). Every
+    // look reaches 42 (rim 27 + wheel 15). rim and wheel stay the families that write the parts; their own rows are
+    // hidden. Meaty below 7 keeps rim 7 and takes the wheel down (a drag car's skinny fronts: 4 = rim 7, wheel -3).
+    size: {label: 'Wheel size', axles: true, pair: 'size', min: 1, max: 42, game: [1, 27], tested: [1, 42],
+      note: '1–27 is the game’s own range; 28–42 goes bigger than the shop (tested on a PS5 up to 42). Tire look picks how much of it is rim and how much is tire.'},
     rim: {label: 'Rim size', axles: true, pair: 'rim', min: 1, max: 27, game: [1, 27], tested: [1, 27],
       note: 'The game’s rim Sizing (7 is the game’s default, 27 the biggest rim). Front and rear can differ (staggered rims). A smaller rim with a bigger Wheel size below gives more tire.'},
     wheel: {label: 'Wheel size', stem: 'wheel_size', up: 'increase', down: 'decrease', axles: true, pair: 'stack30', min: -15, max: 15, game: [-3, 8], tested: [-3, 15],
@@ -1864,7 +1874,7 @@
   const TN_SIDE = {label: 'Tire size', min: 0, max: 26, game: [0, 0], tested: [0, 0], note: 'Bigger tire: the rim goes S steps smaller inside the same wheel, so the rubber gets taller. Not tested on a PS5 yet.'};
   const TN_CAP = {wheel: 15, width: 15, height: 30};
   const TN_TABS = [['up', 'Upgrades'], ['wheels', 'Tires & wheels'], ['align', 'Alignment'], ['height', 'Ride height']];
-  const TN_ON_TAB = {wheels: ['rim', 'wheel', 'width', 'spacing'], align: ['camber'], height: ['height']};
+  const TN_ON_TAB = {wheels: ['size', 'width', 'spacing'], align: ['camber'], height: ['height']};
   const TN_AXN = {whole: '', front: '_front', rear: '_rear'};
   const rimCode = n => n <= 6 ? joaat(`cmn_statmod_rim_size_decrease_${String(7 - n).padStart(2, '0')}`) : joaat(`cmn_statmod_rim_size_increase_${String(n - 7).padStart(2, '0')}`);
   // STAGGERED RIM SIZES (1.1.9, Dec 14, Tanner: "why cant i do different size rims front to back"): up to 27 the size is
@@ -1907,7 +1917,32 @@
     if (f === 'rim') { const r = rim || 7; return {F: Math.min(RIM_MAX, r + rf), R: Math.min(RIM_MAX, r + rr)}; }   // no Sizing part = the game's default 7
     return {F: o.whole + o.front, R: o.whole + o.rear};
   }
+  const TN_LOOKS = [['thin', 'Thin', 'big rim, thin tire'], ['normal', 'Normal', 'middle'], ['meaty', 'Meaty', 'small rim, tall tire']];
+  function tnSplit(T, look) {   // one axle's Wheel size number -> {r: rim Sizing, w: wheel size}
+    T = Math.max(1, Math.min(42, Math.round(T)));
+    if (look === 'meaty') return T <= 22 ? {r: 7, w: T - 7} : {r: T - 15, w: 15};
+    if (look === 'normal') return T <= 17 ? {r: T, w: 0} : T <= 32 ? {r: 17, w: T - 17} : {r: T - 15, w: 15};
+    return T <= 27 ? {r: T, w: 0} : {r: 27, w: T - 27};
+  }
+  // the look a car's rim and wheel sizes match (both axles), or null when they're split some other way
+  function tnLookOf(rF, wF, rR, wR) {
+    for (const [k] of TN_LOOKS) { const a = tnSplit(rF + wF, k), b = tnSplit(rR + wR, k); if (a.r === rF && a.w === wF && b.r === rR && b.w === wR) return k; }
+    return null;
+  }
+  function tnSizeNow(file, v) {
+    const r = tnNow(file, v, 'rim'), w = tnNow(file, v, 'wheel');
+    const look = S.tnLook?.[v.key] || tnLookOf(r.F, w.F, r.R, w.R);
+    return {F: r.F + w.F, R: r.R + w.R, look, rim: r, wheel: w};
+  }
+  function tnSizeSet(file, v, F, R, look) {
+    look ||= tnSizeNow(file, v).look || 'thin';
+    (S.tnLook ||= {})[v.key] = look;
+    const a = tnSplit(F, look), b = tnSplit(R, look);
+    tnSet(file, v, 'rim', a.r, b.r);
+    tnSet(file, v, 'wheel', a.w, b.w);
+  }
   function tnNow(file, v, f) {
+    if (f === 'size') { const z = tnSizeNow(file, v); return {F: z.F, R: z.R}; }
     tnMigrate(file, v);
     const x = draft(file).garage.swap[v.key]?.['tune:' + f];
     if (x && !x.vals) { const w = tnWords(file, v).filter(y => !x.remove.includes(y)); return tnRead([...w, ...x.add.filter(y => !w.includes(y))], f); }
@@ -1943,8 +1978,9 @@
     const lo = Math.min(F, R);
     return [tnCode(f, 'whole', lo), F > lo ? tnCode(f, 'front', F - lo) : tnCode(f, 'rear', R - lo)].filter(Boolean);
   }
-  const tnTxt = (f, n) => f === 'rim' ? String(n) : n > 0 ? `+${n}` : String(n);
+  const tnTxt = (f, n) => f === 'rim' || f === 'size' ? String(n) : n > 0 ? `+${n}` : String(n);
   function tnSet(file, v, f, F, R, S) {
+    if (f === 'size') return tnSizeSet(file, v, F, R);
     const g = draft(file).garage, words = tnWords(file, v), cur = tnRead(words, f), T = TN[f], lim = n => Math.max(T.min, Math.min(T.max, n));
     F = lim(F); R = lim(R);
     tnMigrate(file, v); S = 0;
@@ -2336,7 +2372,7 @@
   function tnSlider(key, f, ax, val) {
     const T = ax === 'side' ? TN_SIDE : TN[f], pct = n => (n - T.min) / (T.max - T.min) * 100;
     const gl = pct(Math.max(T.min, T.game[0])), gh = pct(Math.min(T.max, T.game[1])), tl = pct(Math.max(T.min, T.tested[0])), th = pct(Math.min(T.max, T.tested[1]));
-    const z = ax === 'side' ? pct(0) : f === 'rim' ? pct(7) : pct(Math.min(Math.max(0, T.min), T.max));
+    const z = ax === 'side' ? pct(0) : f === 'rim' ? pct(7) : f === 'size' ? pct(RIM_MAX) : pct(Math.min(Math.max(0, T.min), T.max));
     const at = v => v <= 0 ? '0%' : v >= 100 ? '100%' : `calc(var(--th) / 2 + (100% - var(--th)) * ${(v / 100).toFixed(4)})`;   // under the knob's center at that value (the ends run to the track's ends)
     const bg = `linear-gradient(90deg, var(--tn-unc) 0 ${at(Math.min(gl, tl))}, var(--tn-test) ${at(Math.min(gl, tl))} ${at(gl)}, var(--tn-game) ${at(gl)} ${at(gh)}, var(--tn-test) ${at(gh)} ${at(Math.max(gh, th))}, var(--tn-unc) ${at(Math.max(gh, th))} 100%)`;
     const zone = val >= T.game[0] && val <= T.game[1] ? 'game' : val >= T.tested[0] && val <= T.tested[1] ? 'test' : 'un';
@@ -2463,7 +2499,25 @@
     vizRefresh();
   }
   const tnViz = (f, F, R, kind) => f === 'camber' ? camberViz(F, R) : f === 'height' ? liftViz(F, R, kind) : '';
+  function tnSizeRow(file, v) {
+    const T = TN.size, z = tnSizeNow(file, v), sw = draft(file).garage.swap[v.key] || {}, edited = !!(sw['tune:rim'] || sw['tune:wheel']), k = esc(v.key);
+    const looks = TN_LOOKS.map(([id, l, sub]) => `<button class="tn-seg${z.look === id ? ' on' : ''}" data-act="tn-look" data-key="${k}" data-l="${id}" title="${esc(sub)}">${l}</button>`).join('');
+    const parts = n => `rim ${n.r}${n.w ? `, wheel ${n.w > 0 ? '+' : ''}${n.w}` : ''}`;
+    const split = z.F === z.R && z.rim.F === z.rim.R ? parts({r: z.rim.F, w: z.wheel.F}) : `front ${parts({r: z.rim.F, w: z.wheel.F})} · rear ${parts({r: z.rim.R, w: z.wheel.R})}`;
+    const over = Math.abs(z.rim.F - z.rim.R) > RIM_AX_TESTED;
+    return `<div class="tn-row${edited ? ' edited' : ''}"><div class="tn-rh"><b>${esc(T.label)}</b>${edited ? `<button class="tn-undo" data-act="tn-undo" data-key="${k}" data-f="size">Undo</button>` : ''}</div>
+      ${tnSlider(v.key, 'size', 'front', Math.max(T.min, Math.min(T.max, z.F)))}${tnSlider(v.key, 'size', 'rear', Math.max(T.min, Math.min(T.max, z.R)))}
+      <div class="tn-link"><button class="tn-same" data-act="tn-same" data-key="${k}" data-f="size">Rear = front</button></div>
+      <div class="tn-sub"><b>Tire look</b><div class="tn-segs">${looks}</div>
+        <p class="tn-note">${z.look ? '' : '<b>Custom split now</b> (set before or by the game). Picking a look sets it again. '}<b>Thin</b> = biggest rim, thin tire · <b>Normal</b> = middle · <b>Meaty</b> = small rim, tall tire (the drag look). The wheel stays the size you set. Now: ${esc(split)}.</p></div>
+      <p class="tn-note">${esc(T.note)}</p>
+      ${tnRimEst(file, v)}
+      ${over ? `<p class="tn-note tn-over">Front and rear rims ${Math.abs(z.rim.F - z.rim.R)} sizes apart: the game’s own setups go up to ${RIM_AX_TESTED} apart, so more isn’t tested on a PS5 yet.</p>` : ''}
+      ${Math.min(z.wheel.F, z.wheel.R) < -3 ? '<p class="tn-note tn-over">Smaller than the game’s own skinny drag fronts: not tested on a PS5 yet.</p>' : ''}
+      ${tnDragRow(file, v)}</div>`;
+  }
   function tnRow(file, v, f) {
+    if (f === 'size') return tnSizeRow(file, v);
     const T = TN[f], now = tnNow(file, v, f), edited = !!draft(file).garage.swap[v.key]?.['tune:' + f], kitH = f === 'height' && kitLiftOn(file, v);
     return `<div class="tn-row${edited ? ' edited' : ''}"><div class="tn-rh"><b>${esc(T.label)}</b>${edited ? `<button class="tn-undo" data-act="tn-undo" data-key="${esc(v.key)}" data-f="${f}">Undo</button>` : ''}</div>
       ${tnSlider(v.key, f, 'front', Math.max(T.min, Math.min(T.max, now.F)))}${tnSlider(v.key, f, 'rear', Math.max(T.min, Math.min(T.max, now.R)))}
@@ -2486,16 +2540,16 @@
   const DRAG_SETUPS = [
     {id: 'game', name: 'Game drag setup', wheel: [-3, 1], width: [-1, 3]},
     {id: 'meaty', name: 'Big meaty rears', wheel: [-3, 8], width: [-1, 5]},
-  ];
+  ];   // wheel sizes on the game's default rim (7): with the Meaty look, Wheel size 4 / 8 and 4 / 15
   function tnDragRow(file, v) {
-    const k = esc(v.key), w = tnNow(file, v, 'wheel'), d = tnNow(file, v, 'width'), on = DRAG_SETUPS.find(x => x.wheel[0] === w.F && x.wheel[1] === w.R && x.width[0] === d.F && x.width[1] === d.R && tnWords(file, v).concat(draft(file).garage.swap[v.key]?.['tune:tire']?.add || []).includes(DRAG_TIRE));
+    const k = esc(v.key), w = tnNow(file, v, 'wheel'), rr = tnNow(file, v, 'rim'), d = tnNow(file, v, 'width'), on = rr.F === 7 && rr.R === 7 && DRAG_SETUPS.find(x => x.wheel[0] === w.F && x.wheel[1] === w.R && x.width[0] === d.F && x.width[1] === d.R && tnWords(file, v).concat(draft(file).garage.swap[v.key]?.['tune:tire']?.add || []).includes(DRAG_TIRE));
     return `<div class="tn-sub tn-drag"><b>Drag setup</b><div class="tn-segs">${DRAG_SETUPS.map(x => `<button class="tn-seg${on === x ? ' on' : ''}" data-act="tn-drag" data-key="${k}" data-d="${x.id}">${esc(x.name)}</button>`).join('')}</div>
-      <p class="tn-note">Puts on the <b>drag slick</b>, skinny fronts (wheel size −3, width −1) and big wide rears. <b>Game drag setup</b> is the game’s own drag kit (rears: wheel size +1, width +3). <b>Big meaty rears</b>: wheel size +8, width +5. The <b>Rim size stays</b>: take it down for even more tire. Ride height stays too (the game’s drag kit also rakes it, front −5 and rear +3: set that under Ride height if you want it).</p></div>`;
+      <p class="tn-note">Puts on the <b>drag slick</b>, the <b>Meaty</b> tire look, skinny fronts (Wheel size 4, width −1) and big wide rears. <b>Game drag setup</b> is the game’s own drag kit (rears: Wheel size 8, width +3). <b>Big meaty rears</b>: Wheel size 15, width +5. Ride height stays (the game’s drag kit also rakes it, front −5 and rear +3: set that under Ride height if you want it).</p></div>`;
   }
   function tnDragSet(file, v, id) {
     const d = DRAG_SETUPS.find(x => x.id === id); if (!d) return;
     if (mxTireOf(file, v)) mxTireClear(file, v);   // one tire per car: the drag slick replaces a Mod shop tire pick
-    tnSet(file, v, 'wheel', d.wheel[0], d.wheel[1]);
+    tnSizeSet(file, v, 7 + d.wheel[0], 7 + d.wheel[1], 'meaty');
     tnSet(file, v, 'width', d.width[0], d.width[1]);
     tnTireSet(file, v, DRAG_TIRE);
   }
@@ -5183,7 +5237,7 @@
       case 'tn-open': (S.mx ||= {key: null, slot: null, q: '', prev: null, n: 60, only3d: true}).key = b.dataset.key; S.mx.slot = null; location.hash = '#/tune'; break;
       case 'g-garage': S.gGarage = b.dataset.id || ''; S.sel = null; render(true); break;   // Dec 14: another garage closes the open car
       case 'tn-step': case 'tn-same': case 'tn-undo': { const G = S.garage[s.file], v = carOf(s.file, b.dataset.key), f = b.dataset.f; if (!v || !TN[f]) break;
-        if (a === 'tn-undo') { const g = draft(s.file).garage; if (g.swap[v.key]) { delete g.swap[v.key]['tune:' + f]; if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key]; } saveDraft(); render(true); break; }
+        if (a === 'tn-undo') { const g = draft(s.file).garage; if (g.swap[v.key]) { for (const x of f === 'size' ? ['rim', 'wheel'] : [f]) delete g.swap[v.key]['tune:' + x]; if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key]; } if (f === 'size' && S.tnLook) delete S.tnLook[v.key]; saveDraft(); render(true); break; }
         const T = TN[f], now = tnNow(s.file, v, f), clamp = n => Math.max(T.min, Math.min(T.max, n)), dd = +b.dataset.d, ax = b.dataset.ax;
         if (a === 'tn-same') tnSet(s.file, v, f, now.F, now.F);
         else if (ax === 'side') tnSet(s.file, v, f, now.F, now.R, Math.max(TN_SIDE.min, Math.min(TN_SIDE.max, (now.S || 0) + dd)));
@@ -5213,6 +5267,7 @@
       case 'cfg-use': { const v = carOf(s.file, b.dataset.key); if (!v) break; const n = S.cfgSel?.[v.key] ?? $('select[data-act="cfg-sel"]')?.value; if (n == null) break;
         cfgSet(s.file, v, String(n)); M3SIG = ''; render(true); toast(`Configuration ${n} is on your ${v.label}. Save to put it in the game.`); break; }
       case 'cfg-undo': { const v = carOf(s.file, b.dataset.key); if (!v) break; const g = draft(s.file).garage; delete g.swap[v.key]?.cfg; if (g.swap[v.key] && !Object.keys(g.swap[v.key]).length) delete g.swap[v.key]; saveDraft(); M3SIG = ''; render(true); break; }
+      case 'tn-look': { const v = carOf(s.file, b.dataset.key); if (!v) break; const z = tnSizeNow(s.file, v); tnSizeSet(s.file, v, z.F, z.R, b.dataset.l); render(true); break; }
       case 'tn-drag': { const v = carOf(s.file, b.dataset.key); if (!v) break; tnDragSet(s.file, v, b.dataset.d); render(true); toast('Drag setup on: drag slick, skinny fronts, big rears.'); break; }
       case 'tn-coal': { const v = carOf(s.file, b.dataset.key); if (!v) break; coalSet(s.file, v, b.dataset.on === '1'); render(true); break; }
       case 'tn-stagger': { const v = carOf(s.file, b.dataset.key), C = M3S?.ready?.(), sl = C?.slotByName?.[b.dataset.slot]; if (!v || !sl) { toast('The parts are still loading. Try again in a moment.', 'orange'); break; }
@@ -5360,7 +5415,7 @@
     if (t.dataset?.act === 'send-ipv4') { S.sendIpv4 = t.checked; return; }
     if (t.dataset?.act === 'send-ipv6') { S.sendGlobalIpv6 = t.checked; return; }
     if (t.dataset?.act === 'ret-to') { S.retTo = t.value; render(true); return; }
-    if (t.id === 'file') { openFile(t.files[0]); t.value = ''; return; }
+    if (t.id === 'file' || t.id === 'side-file') { if (t.files[0]) openFile(t.files[0]); t.value = ''; return; }
     if (t.id === 'parts-file') { const f = t.files[0]; t.value = ''; if (f) act(() => api('/api/local-enc/parts?selectionId=' + encodeURIComponent(ST.selectionId || ''), {raw: f}), 'PS5 parts added. Now press “Decrypted PS5 folder (.zip)”.'); return; }
     if (t.dataset.money) { setMoney(t.dataset.money, t.value); later(); }
     else if (t.dataset.ammo) { setAmmo(t.dataset.ammo, t.value); later(); }
