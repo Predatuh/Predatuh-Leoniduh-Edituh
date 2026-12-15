@@ -141,7 +141,7 @@ async function botw(env, who) {
 }
 
 // ---- Discord: a locked voice channel at the top of the server named "🔧 Build count: 1,234" (builds made, all time).
-// Runs from the Cron trigger (every 10 minutes; Discord allows 2 renames per 10 minutes). Needs the secret
+// Runs from the Cron trigger (every 5 minutes; Discord allows 2 renames per 10 minutes, so that is the fastest). Needs the secret
 // DISCORD_BOT_TOKEN (a bot in the server with Manage Channels). BUILD_COUNT_START (optional) is added to the count.
 // DISCORD_GUILD_ID is optional: without it the bot's first
 // server is used. The channel is made the first time if it isn't there.
