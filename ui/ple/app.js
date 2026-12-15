@@ -1701,7 +1701,10 @@
     // Tail light tint (Dec 15, Tanner: cars that have clear or tinted tail lights in the game don't show it): the shop's
     // light_tint_rear list, sold on 45 models only. Written as the word alone on any car, the way headlight tint works on
     // any car (PS5, Dec 11); on a model whose shop doesn't sell it, it's untested. ef849027 is the list's own "None".
-    tl: {label: 'Tail lights', none: 'No tint', list: [['ee04746f', 'Smoked 90%'], ['758f0146', 'Smoked 70%'], ['174ff8a9', 'Smoked 50%'], ['24de9186', 'Smoked 30%'], ['46439b70', 'Smoked 10%'],
+    // CLEARS (Dec 15, PS5 t78/t80, Tanner: "its the 10% smoke by itself that does clears"): the tail tint word 10% alone
+    // turns factory-red tail lights clear on any car (the '85 Sentinel, '80 Impaler, Bison 1800, Yosemite 1500, '98
+    // Stanier, '19 Buffalo...); the PMP 700's own parts did nothing (t79). So the list's 10% is offered as "Clears".
+    tl: {label: 'Tail lights', none: 'No tint', list: [['46439b70', 'Clears'], ['ee04746f', 'Smoked 90%'], ['758f0146', 'Smoked 70%'], ['174ff8a9', 'Smoked 50%'], ['24de9186', 'Smoked 30%'],
       ['c92ebbd3', 'Yellow'], ['3da95474', 'Orange'], ['6d956233', 'Red'], ['85d43c26', 'Pink'], ['50bee929', 'Purple'], ['33003d0a', 'Blue'], ['aced1616', 'Cyan'], ['9ee476b4', 'Green']], extra: ['ef849027'], shopSlot: 'light_tint_rear'},
     ss: {label: 'Windshield sun strip', none: 'None', list: [['e36f64ed', 'Sun strip (the G35’s)'], ['552e8c3f', 'Sun strip, second style']]},
     rl: {label: 'Rim lights', none: 'None', list: [['0f4ecfa1', 'Rim lights (the off-road trucks’)'], ['b5f23245', 'Rim lights (the ’67 Yosemite’s)']]},
@@ -2875,7 +2878,7 @@
       let opts = [...shopX.options];
       if (size) opts.sort((a, b) => sizeNum(a) - sizeNum(b));
       const pics = opts.some(p => M3S?.picModel?.(p, v.model));
-      const tile = p => `<button class="${pics ? 'mxp' : 'shopchip'} ${p === now.part ? 'cur' : ''}" data-act="mx-shop-use" data-part="${p || ''}">${pics && p ? mxPic(p, v.model) : ''}<b>${esc(p ? (size ? `Size ${sizeNum(p)}` : shopName(p) || p) : (shopX.nullable ? 'Stock (nothing)' : 'Stock'))}</b>${p && shopX.stock.includes(p) ? '<span class="badge green">stock</span>' : ''}${size && p === SIZE_MAX ? '<span class="badge pink">biggest</span>' : ''}</button>`;
+      const tile = p => `<button class="${pics ? 'mxp' : 'shopchip'} ${p === now.part ? 'cur' : ''}" data-act="mx-shop-use" data-part="${p || ''}">${pics && p ? mxPic(p, v.model) : ''}<b>${esc(p ? (size ? `Size ${sizeNum(p)}` : p === '46439b70' ? 'Clears (Black 10%)' : shopName(p) || p) : (shopX.nullable ? 'Stock (nothing)' : 'Stock'))}</b>${p && shopX.stock.includes(p) ? '<span class="badge green">stock</span>' : ''}${size && p === SIZE_MAX ? '<span class="badge pink">biggest</span>' : ''}</button>`;
       browser = `<div class="card tube cyan mx-browser"><div class="row"><h3 style="margin:0">${esc(shopX.label)} <span class="muted small">${nf.format(opts.length)} options · now: ${esc(now.part ? (size ? `Size ${sizeNum(now.part)}` : shopName(now.part) || now.part) : 'stock')}</span></h3><button class="btn small" data-act="mx-close" style="margin-left:auto">Close ✕</button></div>
         ${size ? `<p class="muted small" style="margin:8px 0">The shop’s “Sizing” list: 1 is the smallest wheel, 27 the biggest. A car keeps one size; picking one here takes the car’s other size out${now.two ? ' (this car has two right now, which is why its wheels may not change)' : ''}. The max-rim kits under Wheels &amp; stacking kits set size 27 on their own.</p>` : '<p class="muted small" style="margin:8px 0">The mod shop’s own list for this car. It goes in the shop’s way, as if bought.</p>'}
         <div class="${pics ? 'mx-parts' : 'shopchips'}">${shopX.nullable && !size ? tile(null) : ''}${opts.map(tile).join('')}</div></div>`;
@@ -2913,7 +2916,7 @@
     const cardLights = () => `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Lights &amp; glass <span class="badge yellow">experimental</span></h4>
             ${Object.entries(LIGHTS).filter(([, L]) => !L.only || L.only.includes(v.model)).map(([k, L]) => { const now = lightNow(s.file, v, k);
               return `<label class="small" style="display:block;margin:8px 0 4px">${esc(L.label)}</label><select data-act="mx-light" data-kind="${k}" data-key="${esc(v.key)}" style="width:100%"><option value="">${esc(L.none)}</option>${L.list.map(([w, n]) => `<option value="${w}" ${now === w ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`; }).join('')}
-            <p class="muted small" style="margin:6px 0 0">Headlights, sun strip and rim lights work on any car (tested on a PS5 on 11 cars, Dec 11), including cars whose shop doesn’t sell them. Tail light tint is sold on 45 models${(S.garage[s.file]?.mods?.models?.[v.model] || []).some(x => x.slot === 'light_tint_rear') ? ', this one included' : ': on this one it’s untested, put on the same way as headlight tint'}. Whips show on pickups only: on other cars they end up between the front seats.</p></div>`;
+            <p class="muted small" style="margin:6px 0 0">Headlights, sun strip and rim lights work on any car (tested on a PS5 on 11 cars, Dec 11), including cars whose shop doesn’t sell them. <b>Clears</b> under Tail lights turns red tail lights clear on any car (tested on a PS5, Dec 15). Tail light tint is sold on 45 models${(S.garage[s.file]?.mods?.models?.[v.model] || []).some(x => x.slot === 'light_tint_rear') ? ', this one included' : ': on this one it’s untested, put on the same way as headlight tint'}. Whips show on pickups only: on other cars they end up between the front seats.</p></div>`;
     const cardRemove = () => `${(() => { const R = mxRemovable(s.file, v), named = R.list.filter(x => x.kind === 'part' || x.kind === 'lights' || x.kind === 'police' || x.kind === 'unnamed'), unknown = R.list.filter(x => x.kind === 'unknown');
             const row = x => `<div class="mx-rm"><span class="mx-rm-pic">${x.kind === 'unknown' ? '' : mxPic(x.w, v.model)}</span><span class="mx-rm-txt"><b>${esc(x.label)}</b><span class="muted small">${esc(x.name)}</span><code class="small">${x.w}</code></span><button class="btn small danger" data-act="mx-rm" data-w="${x.w}" data-label="${esc(x.label)}" data-name="${esc(x.name)}">Remove</button></div>`;
             return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Remove parts <span class="badge yellow">experimental</span></h4>
@@ -4743,6 +4746,10 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.2.7', 'Dec 15, 2026', [
+      'Mod shop → Head &amp; tail lights → Lights &amp; glass: <b>Clears</b> under Tail lights turns red tail lights clear on any car (tested on a PS5).',
+      'Tuning: <b>one Wheel size slider</b> again (1–42), with a <b>Tire look</b>: Thin, Normal or Meaty. It picks how much of the wheel is rim and how much is tire, so you can have a big wheel with a tall, meaty tire. Drag setup uses Meaty.',
+      'Left menu: <b>Open save</b> under Home and Tutorial opens a save file from any page.']],
     ['1.2.6', 'Dec 15, 2026', [
       'Mod shop: the parts list is split into <b>categories</b> (Wheels, Body parts, Head &amp; tail lights, Paint &amp; finishes, Interior, Engine &amp; exhaust, Remove parts). <b>Classic all parts list</b> shows the old long list.',
       'Mod shop: clicking a part type now <b>opens its choices right under it</b>, instead of jumping to the top of the page.',
