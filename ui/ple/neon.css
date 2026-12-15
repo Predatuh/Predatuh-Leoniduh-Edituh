@@ -669,6 +669,13 @@ textarea:focus { border-color: var(--cyan-core); box-shadow: 0 0 6px var(--cyan)
 .tn-note { margin: 6px 0 0; font-size: 13px; color: var(--text-2); }
 .tn-note.tn-warn { color: var(--yellow); font-weight: 600; }
 .tn-note.tn-warn[hidden] { display: none; }
+/* the lift warning inside the live side picture, at its top between the Rear and Front labels (fixed colors: the picture
+   is dark in every theme); dark backing so it reads over a roof lifted into that space */
+.tn-liftwrap { position: relative; container-type: inline-size; }
+.tn-lift-warn { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 42%; max-width: 250px; z-index: 1;
+  padding: 5px 8px; border: 1px solid #ffcf33; border-radius: 8px; background: rgb(18 12 4 / .82);
+  color: #ffd84d; font-size: 12px; font-weight: 700; line-height: 1.3; text-align: center; pointer-events: none; }
+@container (max-width: 380px) { .tn-lift-warn { width: 64%; font-size: 10px; padding: 3px 6px; } }
 .tn-segs { display: flex; flex-wrap: wrap; gap: 8px; }
 .tn-seg { cursor: pointer; padding: 9px 14px; border-radius: 10px; border: 1.5px solid rgb(255 255 255 / .18); background: rgb(255 255 255 / .04); color: var(--text); font: 500 16px var(--f-neon); }
 .tn-seg:hover:not(:disabled) { border-color: var(--cyan-core); }

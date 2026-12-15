@@ -2472,7 +2472,10 @@
       return `<g transform="translate(${x} ${axle}) rotate(${ang.toFixed(2)})"><rect x="-2.5" y="${-len}" width="5" height="${len}" fill="#4a4a50"/><path d="M0 0 L${coil} L0 ${-len}" fill="none" stroke="#f0a020" stroke-width="2.2" stroke-linejoin="round"/></g>`; };
     const sign = n => n > 0 ? `+${n}` : String(n);
     const what = F === R ? (F ? (F > 0 ? 'raised' : 'lowered') + ' level' : 'stock height') : F > R ? 'front higher than the rear (squat)' : 'rear higher than the front (rake)';
-    return `<svg class="tn-lift" viewBox="0 -6 404 172" role="img" aria-label="Side view: front ${sign(F)}, rear ${sign(R)}">
+    // the lift warning sits in the picture's top, between the Rear and Front labels (Tanner, Dec 15: "put the warning here
+    // so they see it for suspension"), while front or rear is past TN.height.warn.over; redrawn with the picture
+    const warn = Math.max(F, R) > TN.height.warn.over ? `<div class="tn-lift-warn" role="note">⚠ ${esc(TN.height.warn.text)}</div>` : '';
+    return `<div class="tn-liftwrap">${warn}<svg class="tn-lift" viewBox="0 -6 404 172" role="img" aria-label="Side view: front ${sign(F)}, rear ${sign(R)}">
         <defs><linearGradient id="lvPaint-${kind}" x1="0" y1="0" x2="0" y2="1">${paintStops(paint).map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>
           <linearGradient id="lvChrome-${kind}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#9aa1ab"/><stop offset="1" stop-color="#e6e9ee"/></linearGradient>
           <linearGradient id="lvGlass-${kind}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5d7a99"/><stop offset=".5" stop-color="#1a2533"/><stop offset="1" stop-color="#0b1119"/></linearGradient>
@@ -2491,7 +2494,7 @@
           <path d="${B.bumper}" fill="${B.chrome ? `url(#lvChrome-${kind})` : '#1b1d22'}" stroke="#0a0d14" stroke-width=".8"/><path d="${B.lamp}" fill="#e9f3ff" stroke="#8fb0d0" stroke-width=".8"/><path d="${B.tail}" fill="#d8263a"/></g>
         ${liftWheel(B.rearX, axle, B)}${liftWheel(B.frontX, axle, B)}
         <text x="${B.rearX}" y="10" text-anchor="middle" fill="#c7ccd6" font-size="12">Rear ${sign(R)}</text>
-        <text x="${B.frontX}" y="10" text-anchor="middle" fill="#c7ccd6" font-size="12">Front ${sign(F)} →</text></svg>
+        <text x="${B.frontX}" y="10" text-anchor="middle" fill="#c7ccd6" font-size="12">Front ${sign(F)} →</text></svg></div>
       <div class="tn-paint"><span class="muted small">Paint</span>${PAINTS.map(([c, n]) => `<button class="tn-swatch${c === paint ? ' on' : ''}" data-act="viz-paint" data-kind="${kind}" data-c="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`).join('')}<input type="color" class="tn-pick" data-act="viz-paint-c" data-kind="${kind}" value="${paint}" title="Any color" aria-label="Any color"></div>
       <p class="tn-note">Rough look: ${what}. Not to scale and not the game's exact height.</p>`;
   }
@@ -2539,7 +2542,7 @@
       ${f === 'camber' || f === 'height' ? `<div class="tn-viz" data-f="${f}" data-kind="${tnKind(file, v)}">${tnViz(f, Math.max(T.min, Math.min(T.max, now.F)), Math.max(T.min, Math.min(T.max, now.R)), tnKind(file, v))}</div>` : ''}
       ${T.kit != null ? `<p class="tn-note tn-kitlbl"><i class="tn-kit"></i> ${T.kit}: the game’s own camber kit (tuner shop). Every value here is yours to pick; the kit itself isn’t put on.</p>` : ''}
       <p class="tn-note">${esc(T.note)}</p>
-      ${tnWarn(T, Math.max(T.min, Math.min(T.max, now.F)), Math.max(T.min, Math.min(T.max, now.R)))}
+      ${f === 'height' ? '' : tnWarn(T, Math.max(T.min, Math.min(T.max, now.F)), Math.max(T.min, Math.min(T.max, now.R)))}
       ${f === 'rim' ? tnRimEst(file, v) : ''}
       ${Math.min(now.F, now.R) < T.min ? `<p class="tn-note tn-over">This car has ${esc(T.label.toLowerCase())} past ${T.min} on it now (${now.F === now.R ? now.F : `front ${now.F}, rear ${now.R}`}, from an earlier test). The game stops at ${T.min}; moving a slider rewrites it within range.</p>` : ''}
       ${kitH ? `<p class="tn-note tn-kitlbl">The lift kit is on: these sliders include its +20 and keep the kit on from −10 to +50. Extra above sets front and rear together.</p>` : ''}
@@ -4759,6 +4762,8 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.3.1', 'Dec 15, 2026', [
+      'Tuning → Ride height: the lift warning now shows <b>right in the truck picture</b>, above the roof, so you see it while you drag.']],
     ['1.3.0', 'Dec 15, 2026', [
       'Tuning: a <b>warning</b> when Ride height goes past +20 (the tires may float off the ground on some vehicles) and when Tire / wheel width goes past 10 (the width may go back to the default width).']],
     ['1.2.9', 'Dec 15, 2026', [
