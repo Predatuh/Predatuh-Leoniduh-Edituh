@@ -14,6 +14,8 @@
 #                                     not working i dont upload it").
 #
 # Raise "version" in ple.json for every new test build that follows a release.
+# Discord: each test build posts to #alpha-builds and each promoted release to #releases (tools/discord_release.py,
+# repo secrets DISCORD_ALPHA_WEBHOOK and DISCORD_RELEASES_WEBHOOK; with no secret set, nothing is posted).
 name: Release
 
 on:
@@ -104,6 +106,15 @@ jobs:
           $notes = "TEST BUILD of $v, not released to everyone yet: installed copies don't update to it. Install it to try exactly what people will get. When it works, release it: Actions -> Release -> Run workflow -> promote: $v."
           gh release create "v$v" $setup --prerelease --target "${{ github.sha }}" --title "Predatuh's Leoniduh Edituh $v (TEST BUILD)" --notes $notes
 
+      # posts the test build's What's new to #alpha-builds (repo secret DISCORD_ALPHA_WEBHOOK). Never fails the release.
+      - name: Post the test build to Discord
+        if: steps.ver.outputs.go == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_ALPHA_WEBHOOK }}
+        run: python tools/discord_release.py --version ${{ steps.ver.outputs.version }} --alpha
+
   promote:
     if: github.event_name == 'workflow_dispatch' && inputs.promote != ''
     runs-on: ubuntu-latest
@@ -127,3 +138,16 @@ jobs:
           gh release edit "v$V" --prerelease=false --latest --title "Predatuh's Leoniduh Edituh $V" --notes "Version $V. Installed copies update themselves the next time they start."
           git push origin "$sha:refs/heads/main"
           echo "v$V is the latest release now; main is at $sha."
+
+      # posts every change since the last public release to #releases (repo secret DISCORD_RELEASES_WEBHOOK), using the
+      # What's new list from the commit being released. Never fails the release.
+      - name: Post the release to Discord
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
+          V: ${{ inputs.promote }}
+        run: |
+          V="${V#v}"
+          git checkout "v$V" -- ui/ple/app.js
+          python3 tools/discord_release.py --version "$V" --public
