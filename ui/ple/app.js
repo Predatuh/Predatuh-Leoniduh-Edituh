@@ -273,7 +273,7 @@
     const on = S.route;
     const nav = ROUTES.map(([id, label, tone, need]) => {
       const count = id === 'save' ? totalDraft() : 0, ic = NAV_ICON[id];
-      const after = id === 'tutorial' ? `<label class="nav-link green carnav side-open" title="Open a decrypted save file (SARC0001…SARC0010 or memory.dat)"><input type="file" id="side-file" hidden=""><span class="nic">${navSvg('opensave', 20)}</span>Open save</label>` : '';
+      const after = id === 'tutorial' ? `<a class="nav-link green carnav side-open" role="button" tabindex="0" data-act="side-open" title="Open a decrypted save file (SARC0001…SARC0010 or memory.dat)"><span class="nic">${navSvg('opensave', 20)}</span>Open save</a>` : '';
       return `${id === 'garage' ? '<div class="nav-title">Cars</div>' : id === 'overview' ? '<div class="nav-title">Your save</div>' : ''}<a class="nav-link ${tone}${ic ? ' carnav' : ''}${on === id ? ' on' : ''}${need && !hasSave() && !CAR_ROUTES.includes(id) ? ' off' : ''}" href="#/${id}">${ic ? `<span class="nic">${navSvg(id, 20)}</span>` : '<span class="dot"></span>'}${label}${count ? `<span class="count">${count}</span>` : ''}</a>${after}`;
     }).join('');
     if ($('#nav').innerHTML !== nav) $('#nav').innerHTML = nav;
@@ -5267,6 +5267,10 @@
       case 'cfg-use': { const v = carOf(s.file, b.dataset.key); if (!v) break; const n = S.cfgSel?.[v.key] ?? $('select[data-act="cfg-sel"]')?.value; if (n == null) break;
         cfgSet(s.file, v, String(n)); M3SIG = ''; render(true); toast(`Configuration ${n} is on your ${v.label}. Save to put it in the game.`); break; }
       case 'cfg-undo': { const v = carOf(s.file, b.dataset.key); if (!v) break; const g = draft(s.file).garage; delete g.swap[v.key]?.cfg; if (g.swap[v.key] && !Object.keys(g.swap[v.key]).length) delete g.swap[v.key]; saveDraft(); M3SIG = ''; render(true); break; }
+      // Open save in the left menu: its file box lives outside the menu (the menu is redrawn while the picker is open)
+      case 'side-open': { let f = document.getElementById('side-file');
+        if (!f) { f = document.createElement('input'); f.type = 'file'; f.id = 'side-file'; f.hidden = true; document.body.appendChild(f); }
+        f.click(); break; }
       case 'tn-look': { const v = carOf(s.file, b.dataset.key); if (!v) break; const z = tnSizeNow(s.file, v); tnSizeSet(s.file, v, z.F, z.R, b.dataset.l); render(true); break; }
       case 'tn-drag': { const v = carOf(s.file, b.dataset.key); if (!v) break; tnDragSet(s.file, v, b.dataset.d); render(true); toast('Drag setup on: drag slick, skinny fronts, big rears.'); break; }
       case 'tn-coal': { const v = carOf(s.file, b.dataset.key); if (!v) break; coalSet(s.file, v, b.dataset.on === '1'); render(true); break; }
