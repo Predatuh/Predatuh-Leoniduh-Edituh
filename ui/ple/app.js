@@ -4524,6 +4524,35 @@
     if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
     if (keep) api('/api/community/settings', {body: {theme: t}}).then(out => { S.cs = out; }).catch(() => toast('Couldn’t keep the theme for next time.', 'orange'));
   }
+  // CHOOSE YOUR THEME (Dec 15, Tanner: "make it pop up on the initial startup as the first thing ... with examples of how
+  // it'll look but it only pops up on initial first open not after updates or any other opens"). startPrompts shows it
+  // only on a first install (no seenVersion and a data folder that was empty at engine start, ST.dataUsedBefore false);
+  // seenVersion is written right then, so it never comes back. Each card is a real picture of the app (Home) in that
+  // theme (ui/ple/themes/<id or neon>.webp); a click puts the theme on the whole app at once and keeps it (themeSet).
+  // Continue goes on to the tutorial pop-up.
+  const themePic = k => `ple/themes/${k || 'neon'}.webp`;
+  function themeIntro(then) {
+    const card = ([k, n, d]) => `<button class="theme-pick${themeNow() === k ? ' on' : ''}" data-act="theme-intro" data-t="${k}" aria-pressed="${themeNow() === k}">
+        <img src="${themePic(k)}" alt="The app in the ${esc(n)} theme" loading="lazy"><span class="tp-name">${esc(n)}<i class="tp-tick">✓ Picked</i></span><span class="tp-desc">${esc(d)}</span></button>`;
+    const group = (gk, gn, gd) => `<div class="mo-sec" style="margin:14px 0 2px">${gn}</div><p class="muted small" style="margin:0 0 10px">${gd}</p>
+      <div class="theme-picks">${THEMES.filter(x => x[4] === gk).map(card).join('')}</div>`;
+    modal(`<div class="box tube pink theme-intro"><h2 class="neon pink soft" style="margin:0">Choose your theme</h2>
+      <p style="margin:8px 0 0">Pick how the app looks. Each picture shows the app in that theme. Click one and the whole app changes right away, so you can see it for real.</p>
+      <p class="muted small" style="margin:4px 0 0">You can change it any time with the <b>Theme</b> button at the top, or in Settings → Look.</p>
+      <div class="ti-scroll">${group('neon', 'Neon', 'Glowing neon signs on a brick wall.')}${group('flat', 'Clean', 'No neon: plain colors, plain text.')}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn primary lit" data-choice="go">Continue</button></div></div>`);
+    $('#modal').onclick = e => {
+      const t = e.target.closest('[data-act="theme-intro"]');
+      if (t) {
+        themeSet(t.dataset.t);
+        for (const b of $('#modal').querySelectorAll('.theme-pick')) { const on = b === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+        return;
+      }
+      if (!e.target.closest('[data-choice]')) return;
+      $('#modal').onclick = null; modal('');
+      if (then) then();
+    };
+  }
   // a pick from before 1.1.7 (kept in the window's storage) moves to the data folder once
   (() => { let old = ''; try { old = localStorage.getItem('ple-theme') || ''; localStorage.removeItem('ple-theme'); } catch { /* storage off */ }
     if (old && !themeNow() && THEMES.some(x => x[0] === old)) themeSet(old); })();
@@ -4762,6 +4791,8 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.3.3', 'Dec 15, 2026', [
+      'New installs start with a <b>Choose your theme</b> pop-up, with a picture of the app in every theme. It only shows on the very first open. Everyone else can still pick with the <b>Theme</b> button at the top.']],
     ['1.3.2', 'Dec 15, 2026', [
       'Tutorial: a new <b>Xbox</b> section (Windows, experimental): getting your Xbox cloud saves, sending them back, Restore backup, how the sign-in works and what players have tested on Xbox.']],
     ['1.3.1', 'Dec 15, 2026', [
@@ -4873,11 +4904,13 @@
   async function startPrompts(tries = 0) {
     if (!S.cs) { if (tries < 20) setTimeout(() => startPrompts(tries + 1), 500); return; }
     const cur = ST.appVersion, seen = S.cs.seenVersion || '';
-    let show = false, since = seen;
+    let show = false, since = seen, first = false;
     if (cur && (!seen || vCmp(cur, seen) > 0)) {
       if (seen || ST.dataUsedBefore) show = true;              // an update (or a copy from before this window existed)
+      else first = true;                                       // a first install: Choose your theme, once
       try { S.cs = await api('/api/community/settings', {body: {seenVersion: cur}}); } catch { /* shows again next time */ }
     }
+    if (first && $('#modal').hidden) { themeIntro(() => tutPrompt()); return; }
     if (!(show && $('#modal').hidden && newsModal(since, false, () => tutPrompt()))) tutPrompt();
   }
 

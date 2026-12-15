@@ -56,6 +56,10 @@ def run():
     pics = ('1-home', '2-pair', '3-download', '4-account', '5-tuning', '6-save', '7-send')
     lost = [p for p in pics if not (app.UI / 'ple' / 'tutorial' / (p + '.webp')).is_file()]
     say(not lost, 'Tutorial pictures ui/ple/tutorial%s' % (': missing ' + ', '.join(lost) if lost else ''))
+    # the Choose your theme pop-up's pictures (first install, Dec 15): one per theme
+    shots = ['neon', 'gator', 'sunset', 'lights'] + ['flat-' + t for t in ('dark', 'light', 'amoled', 'slate', 'graphite', 'midnight', 'forest', 'crimson', 'sand', 'contrast')]
+    lost = [p for p in shots if not (app.UI / 'ple' / 'themes' / (p + '.webp')).is_file()]
+    say(not lost, 'Theme pictures ui/ple/themes%s' % (': missing ' + ', '.join(lost) if lost else ''))
     import pagecheck
     missing = pagecheck.check(app.UI)
     say(not missing, 'every file index.html loads%s' % (': missing ' + ', '.join(missing) if missing else ''))

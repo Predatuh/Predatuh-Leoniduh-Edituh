@@ -979,3 +979,20 @@ div.car[role="button"] { color: inherit; font: inherit; }
 .side-open, .side-discord { cursor: pointer; }
 .pop-discord { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border: 1px solid rgba(155, 93, 229, .45); border-radius: 10px; background: rgba(155, 93, 229, .08); }
 .pop-discord p { flex: 1; }
+
+/* Choose your theme (first install only): a picture card per theme */
+.theme-intro { width: min(1000px, 96vw); max-height: 92vh; display: flex; flex-direction: column; }
+.theme-intro .ti-scroll { overflow: auto; margin-top: 6px; padding-right: 4px; }
+.theme-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.theme-pick { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 2px solid rgb(255 255 255 / .12); border-radius: 12px;
+  background: rgb(0 0 0 / .22); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, transform .15s; }
+.theme-pick:hover { border-color: rgb(255 255 255 / .35); transform: translateY(-2px); }
+.theme-pick img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; }
+.theme-pick .tp-name { font-weight: 700; font-size: 15px; margin-top: 4px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.theme-pick .tp-tick { display: none; font-style: normal; font-size: 12px; color: var(--green); }
+.theme-pick .tp-desc { font-size: 12.5px; color: var(--text-2); }
+.theme-pick.on { border-color: var(--pink); box-shadow: 0 0 0 2px var(--pink); }
+.theme-pick.on .tp-tick { display: inline; }
+html[data-theme="flat-light"] .theme-pick, html[data-theme="flat-sand"] .theme-pick { background: rgb(0 0 0 / .03); border-color: rgb(0 0 0 / .14); }
+html[data-theme="flat-light"] .theme-pick:hover, html[data-theme="flat-sand"] .theme-pick:hover { border-color: rgb(0 0 0 / .35); }
+html[data-theme="flat-light"] .theme-pick.on, html[data-theme="flat-sand"] .theme-pick.on { border-color: var(--pink); }
