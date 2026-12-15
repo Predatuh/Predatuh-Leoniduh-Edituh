@@ -1863,7 +1863,8 @@
     wheel: {label: 'Wheel size', stem: 'wheel_size', up: 'increase', down: 'decrease', axles: true, pair: 'stack30', min: -15, max: 15, game: [-3, 8], tested: [-3, 15],
       note: 'How tall the whole wheel and tire stand, on top of the rim size. 0 is stock. The game itself goes from −3 (a drag car’s skinny fronts) to +8 (big rears); up to +15 works on a PS5 (past it the game makes it small again). Below −3 isn’t tested.'},
     width: {label: 'Tire / wheel width', stem: 'wheel_width', up: 'increase', down: 'decrease', axles: true, pair: 'stack30', min: -3, max: 15, game: [-3, 3], tested: [-3, 10],
-      note: 'How fat the tire is. Minus makes it skinnier (the game’s drag kit puts −1 on the fronts). Works up to 10 (Yosemite, PS5).'},
+      note: 'How fat the tire is. Minus makes it skinnier (the game’s drag kit puts −1 on the fronts). Works up to 10 (Yosemite, PS5).',
+      warn: {over: 10, text: 'Going past 10 may make the wheel width go back to the default width.'}},
     spacing: {label: 'Wheel offset', stem: 'wheel_spacing', up: 'increase', down: 'decrease', axles: true, pair: 'split', min: -30, max: 30, game: [-8, 10], tested: [0, 30],
       note: 'How far out the wheels sit (poke). 10 is the ~8" push the off-road lift gives a car; 30 is the most the game takes.'},
     // the game's camber "increase" tucks the top of the tire in (PS5, t70, Dec 12): so it's NEGATIVE here, as real camber
@@ -1874,7 +1875,8 @@
     // up to +50 (Dec 14, t73b on a PS5: +40 and +50 worked on Yosemites, Sandking XLs and XTs and Big Bisons; Tanner: "make
     // the slider go higher"). One part stops at 30, so past 30 it's a whole-car part plus front/rear parts.
     height: {label: 'Ride height', stem: 'suspension', up: 'raise', down: 'lower', axles: true, pair: 'stack30', min: -30, max: 50, game: [-30, 30], tested: [-30, 50],
-      note: 'Right is a lift, left is a drop. Up to +50 works on a PS5: past +30 it stacks two lift parts, and the wheels can hang down a little. Front and rear on their own make a rake or a squat.'},
+      note: 'Right is a lift, left is a drop. Up to +50 works on a PS5: past +30 it stacks two lift parts, and the wheels can hang down a little. Front and rear on their own make a rake or a squat.',
+      warn: {over: 20, text: 'Going past +20 may make the tires float off the ground on some vehicles.'}},
   };
   // TIRE SIZE (Dec 12): no tire-size part exists in the game data (25,000 part words searched): the tire is the wheel
   // minus the rim. So the tire grows by taking the rim down inside the same wheel: S steps smaller rim, same wheel size.
@@ -2173,6 +2175,7 @@
           <button class="tn-step" data-act="tn-kitx-step" data-key="${k}" data-d="1" aria-label="More" ${dis}>+</button>
           <output class="tn-val test">+${n}</output></div></div>
       <p class="tn-note tn-kittot">${on ? (x == null ? `Ride height is set below (${h.F === h.R ? tnTxt('height', h.F) : `front ${tnTxt('height', h.F)}, rear ${tnTxt('height', h.R)}`}). Moving Extra sets front and rear to the kit’s +20 plus Extra.` : `Ride height: lift kit +20${n ? ` + extra +${n}` : ''} = <b>+${20 + n}</b> front and rear.`) : 'One click puts on the whole kit: +20 ride height, +10 offset (about 8" push-out), +2 tire / wheel width, the big wheel (rim size 27, wheel size +5; a bigger wheel size you picked stays), and the kit’s grip parts. Takes any drop and air suspension off.'}</p>
+      <p class="tn-note tn-warn"${on && (x ?? 0) > 0 ? '' : ' hidden'}>⚠ ${esc(TN.height.warn.text)}</p>
       <p class="tn-note">Extra lifts the front and rear on top of the kit’s +20, up to +50 in all (tested on a PS5). For a squat or a rake, set front and rear apart with the Ride height sliders below: they keep the kit on.</p></div>`;
   }
   // ---- TIRE AND WHEEL MENUS (1.1.9, Dec 14, Tanner: "make this a menu you have to open instead of them all just being
@@ -2523,6 +2526,10 @@
       ${Math.min(z.wheel.F, z.wheel.R) < -3 ? '<p class="tn-note tn-over">Smaller than the game’s own skinny drag fronts: not tested on a PS5 yet.</p>' : ''}
       ${tnDragRow(file, v)}</div>`;
   }
+  // SLIDER WARNINGS (Dec 15, Tanner): Ride height past +20 ("may cause tires to float off the ground on some vehicles")
+  // and Tire / wheel width past 10 ("may cause wheel width to revert to default width"). TN[f].warn {over, text}; the
+  // line shows while the front or rear slider is past it, and follows the slider while it's dragged (input handler).
+  const tnWarn = (T, F, R) => T?.warn ? `<p class="tn-note tn-warn"${Math.max(F, R) > T.warn.over ? '' : ' hidden'}>⚠ ${esc(T.warn.text)}</p>` : '';
   function tnRow(file, v, f) {
     if (f === 'size') return tnSizeRow(file, v);
     const T = TN[f], now = tnNow(file, v, f), edited = !!draft(file).garage.swap[v.key]?.['tune:' + f], kitH = f === 'height' && kitLiftOn(file, v);
@@ -2532,6 +2539,7 @@
       ${f === 'camber' || f === 'height' ? `<div class="tn-viz" data-f="${f}" data-kind="${tnKind(file, v)}">${tnViz(f, Math.max(T.min, Math.min(T.max, now.F)), Math.max(T.min, Math.min(T.max, now.R)), tnKind(file, v))}</div>` : ''}
       ${T.kit != null ? `<p class="tn-note tn-kitlbl"><i class="tn-kit"></i> ${T.kit}: the game’s own camber kit (tuner shop). Every value here is yours to pick; the kit itself isn’t put on.</p>` : ''}
       <p class="tn-note">${esc(T.note)}</p>
+      ${tnWarn(T, Math.max(T.min, Math.min(T.max, now.F)), Math.max(T.min, Math.min(T.max, now.R)))}
       ${f === 'rim' ? tnRimEst(file, v) : ''}
       ${Math.min(now.F, now.R) < T.min ? `<p class="tn-note tn-over">This car has ${esc(T.label.toLowerCase())} past ${T.min} on it now (${now.F === now.R ? now.F : `front ${now.F}, rear ${now.R}`}, from an earlier test). The game stops at ${T.min}; moving a slider rewrites it within range.</p>` : ''}
       ${kitH ? `<p class="tn-note tn-kitlbl">The lift kit is on: these sliders include its +20 and keep the kit on from −10 to +50. Extra above sets front and rear together.</p>` : ''}
@@ -4751,6 +4759,8 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.3.0', 'Dec 15, 2026', [
+      'Tuning: a <b>warning</b> when Ride height goes past +20 (the tires may float off the ground on some vehicles) and when Tire / wheel width goes past 10 (the width may go back to the default width).']],
     ['1.2.9', 'Dec 15, 2026', [
       'New: <b>Join the Discord</b> in the left menu, under Home. Get help, show off your builds and see new versions first.',
       'The pop-ups when the app opens have a Join the Discord button too.']],
@@ -5505,11 +5515,14 @@
     if (e.target.id === 'cp-find') { S.cp.find = e.target.value; clearTimeout(S.cpT); S.cpT = setTimeout(() => render(), 250); }
     if (e.target.dataset?.act === 'tn-kitx') { const t = e.target, n = +t.value, row = t.closest('.tn-kitrow'), out = row?.querySelector('.tn-val'), tot = row?.querySelector('.tn-kittot');
       if (out) { out.textContent = '+' + n; out.className = 'tn-val test'; }
-      if (tot) tot.innerHTML = `Ride height: lift kit +20${n ? ` + extra +${n}` : ''} = <b>+${20 + n}</b> front and rear.`; }
+      if (tot) tot.innerHTML = `Ride height: lift kit +20${n ? ` + extra +${n}` : ''} = <b>+${20 + n}</b> front and rear.`;
+      const warn = row?.querySelector('.tn-warn'); if (warn) warn.hidden = !(20 + n > TN.height.warn.over); }
     if (e.target.dataset?.act === 'tn-range') { const t = e.target, T = t.dataset.ax === 'side' ? TN_SIDE : TN[t.dataset.f], n = +t.value, out = t.closest('.tn-sl')?.querySelector('.tn-val');
       if (out && T) { out.textContent = t.dataset.ax === 'side' ? (n ? '+' + n : '0') : tnTxt(t.dataset.f, n); out.className = 'tn-val ' + (n >= T.game[0] && n <= T.game[1] ? 'game' : n >= T.tested[0] && n <= T.tested[1] ? 'test' : 'un'); }
       const row = t.closest('.tn-row'), viz = row?.querySelector('.tn-viz');   // the live picture follows the slider while it's dragged
-      if (viz) vizRefresh(row); }
+      if (viz) vizRefresh(row);
+      const warn = row?.querySelector('.tn-warn');
+      if (warn && T?.warn) warn.hidden = !([...row.querySelectorAll('input.tn-range[data-act="tn-range"]')].some(i => +i.value > T.warn.over)); }
     if (e.target.dataset?.act === 'viz-paint-c') vizPaintSet(e.target.dataset.kind, e.target.value, true);
     if (e.target.id === 'mx-q') { S.mx.q = e.target.value; S.mx.n = 60; clearTimeout(S.mxT); S.mxT = setTimeout(() => render(), 250); }
   });

@@ -667,6 +667,8 @@ textarea:focus { border-color: var(--cyan-core); box-shadow: 0 0 6px var(--cyan)
 .tn-val { text-align: center; font: 700 20px var(--f-neon); padding: 4px 0; border-radius: 8px; background: rgb(0 0 0 / .35); }
 .tn-val.game { color: #9effc9; } .tn-val.test { color: var(--cyan-core); } .tn-val.un { color: #ffc27a; }
 .tn-note { margin: 6px 0 0; font-size: 13px; color: var(--text-2); }
+.tn-note.tn-warn { color: var(--yellow); font-weight: 600; }
+.tn-note.tn-warn[hidden] { display: none; }
 .tn-segs { display: flex; flex-wrap: wrap; gap: 8px; }
 .tn-seg { cursor: pointer; padding: 9px 14px; border-radius: 10px; border: 1.5px solid rgb(255 255 255 / .18); background: rgb(255 255 255 / .04); color: var(--text); font: 500 16px var(--f-neon); }
 .tn-seg:hover:not(:disabled) { border-color: var(--cyan-core); }
