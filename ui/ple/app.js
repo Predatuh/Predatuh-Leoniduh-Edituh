@@ -2712,6 +2712,27 @@
     const removed = Object.entries(g.swap[v.key] || {}).filter(([k]) => k.startsWith('rm:')).map(([k, x]) => ({w: k.slice(3), label: x.label, name: x.name}));
     return {list: out, removed};
   }
+  // keep the clicked (or just closed) row on screen after the list changes under it
+  function mxKeepRow(was) {
+    requestAnimationFrame(() => {
+      const row = was ? document.querySelector(`.slotrow[data-slot="${CSS.escape(was)}"]`) : document.querySelector('.mx-slots .slotrow.on');
+      row?.scrollIntoView({block: 'nearest'});
+    });
+  }
+  const MX_CATS = [['wheels', 'Wheels'], ['body', 'Body parts'], ['lights', 'Head & tail lights'], ['finish', 'Paint & finishes'], ['interior', 'Interior'], ['engine', 'Engine & exhaust'], ['remove', 'Remove parts']];
+  function mxCatOf(n) {
+    if (/^(rims|tyres|spare_wheels|brakediscs|calipers|arch_covers)|^respray_wheel/.test(n)) return 'wheels';
+    if (/^(headlights|lights_|light_tint|searchlight|sirens|windows)/.test(n)) return 'lights';
+    if (/^respray_int|^(interior|seat|seats|steering|doorcard)/.test(n)) return 'interior';
+    if (/^respray_eng|^(engine|induction|intakes|exhaust|boost|transmission|fuel_tank|sprocket)/.test(n)) return 'engine';
+    if (/^respray_|^(livery|sticker|badges|plaques|plate_|dirt|flag|sign_mesh)/.test(n)) return 'finish';
+    return 'body';
+  }
+  // covered elsewhere, so not listed twice in the categories: head and tail light tint and rim lights (the Lights & glass
+  // card, which works on any car), engine, boost and transmission (Tuning → Upgrades). The classic list keeps them.
+  const MX_DUP = new Set(['light_tint_front', 'light_tint_rear', 'lights_rims', 'engine', 'boost', 'transmission']);
+  const MX_RENAME = {respray_wheel_brake_caliper: 'Brake caliper color', truckbed_accessories: 'Truck bed accessories'};
+  const mxLabel = (name, label, mode) => (mode !== 'classic' && MX_RENAME[name] || label).replace(/Tyre/g, 'Tire').replace(/tyre/g, 'tire');
   function viewMods() {
     const s = slot(), G = S.garage[s.file];
     if (!S.donors) loadDonors();
@@ -2728,7 +2749,7 @@
     const {own, more} = mxSlots(v);
     const slotRow = sl => { const now = mxNow(s.file, v, sl), edited = now.how === 'swap' || now.how === 'mod';
       return `<button class="slotrow ${X.slot === sl.hash ? 'on' : ''}" data-act="mx-slot" data-slot="${sl.hash}"><span class="sl">${esc(sl.label)}</span>
-        <span class="cur ${edited ? 'edited' : ''}">${esc(mxName(now.part, v.model))}${now.foreign ? ' <span class="badge orange">another car’s</span>' : ''}</span></button>`; };
+        <span class="cur ${edited ? 'edited' : ''}">${esc(mxName(now.part, v.model))}${now.foreign ? ' <span class="badge orange">another car’s</span>' : ''}</span></button>${X.slot === sl.hash && browser ? `<div class="mx-inline">${browser}</div>` : ''}`; };
     let browser = '';
     const sl = X.slot && C.slots[X.slot];
     if (sl) {
@@ -2767,7 +2788,7 @@
       const WH = {impound: 'impound', storage: 'storage', exclusive: 'story spot'};
       const noRec = (G.vehicles || []).filter(c => c.key !== v.key && !(c.partWords || c.mods?.words || []).length).map(c => `${c.label}${WH[c.where] ? ' (' + WH[c.where] + ')' : ''}`);
       const ownHas = !!(gv && Object.values(gv.mods || {}).some(m => m.slot === sl.hash));
-      browser = `<div class="card tube cyan mx-browser"><div class="row"><h3 style="margin:0">${esc(sl.label)} <span class="muted small">${nf.format(list.length)} parts · now: ${esc(mxName(now.part, v.model))}</span></h3><button class="btn small" data-act="mx-close" style="margin-left:auto">← All slots</button></div>
+      browser = `<div class="card tube cyan mx-browser"><div class="row"><h3 style="margin:0">${esc(sl.label)} <span class="muted small">${nf.format(list.length)} parts · now: ${esc(mxName(now.part, v.model))}</span></h3><button class="btn small" data-act="mx-close" style="margin-left:auto">Close ✕</button></div>
         <div class="row" style="margin:10px 0"><input type="text" id="mx-q" value="${esc(X.q)}" placeholder="Search a car (e.g. Sandking, Bison, Infernus)" style="flex:1">
           <label class="check"><input type="checkbox" data-act="mx-only3d" ${X.only3d ? 'checked' : ''}> Only parts with a 3D model</label>
           ${['rims', 'rims_rear'].includes(sl.name) ? `<label class="check"><input type="checkbox" data-act="mx-big" ${X.big ? 'checked' : ''}> Biggest rims first</label>` : ''}
@@ -2794,17 +2815,78 @@
     }
     const shopX = !sl && X.shop && shopSlots(s.file, v).find(x => x.slot === X.shop);
     if (shopX && shopX.slot === 'plate_front_rear' && (G.mods?.plates && Object.keys(G.mods.plates).length)) {   // 1.2.2: the 94 plate designs as pictures
-      browser = `<div class="card tube cyan mx-browser"><div class="row"><h3 style="margin:0">Plate design</h3><button class="btn small" data-act="mx-close" style="margin-left:auto">← All</button></div>${cxPlateGrid(s.file, G, v, d, true)}</div>`;
+      browser = `<div class="card tube cyan mx-browser"><div class="row"><h3 style="margin:0">Plate design</h3><button class="btn small" data-act="mx-close" style="margin-left:auto">Close ✕</button></div>${cxPlateGrid(s.file, G, v, d, true)}</div>`;
     } else if (shopX) {
       const now = shopNow(s.file, v, shopX), size = shopX.slot === 'wheel_rim_size';
       let opts = [...shopX.options];
       if (size) opts.sort((a, b) => sizeNum(a) - sizeNum(b));
       const pics = opts.some(p => M3S?.picModel?.(p, v.model));
       const tile = p => `<button class="${pics ? 'mxp' : 'shopchip'} ${p === now.part ? 'cur' : ''}" data-act="mx-shop-use" data-part="${p || ''}">${pics && p ? mxPic(p, v.model) : ''}<b>${esc(p ? (size ? `Size ${sizeNum(p)}` : shopName(p) || p) : (shopX.nullable ? 'Stock (nothing)' : 'Stock'))}</b>${p && shopX.stock.includes(p) ? '<span class="badge green">stock</span>' : ''}${size && p === SIZE_MAX ? '<span class="badge pink">biggest</span>' : ''}</button>`;
-      browser = `<div class="card tube cyan mx-browser"><div class="row"><h3 style="margin:0">${esc(shopX.label)} <span class="muted small">${nf.format(opts.length)} options · now: ${esc(now.part ? (size ? `Size ${sizeNum(now.part)}` : shopName(now.part) || now.part) : 'stock')}</span></h3><button class="btn small" data-act="mx-close" style="margin-left:auto">← All</button></div>
+      browser = `<div class="card tube cyan mx-browser"><div class="row"><h3 style="margin:0">${esc(shopX.label)} <span class="muted small">${nf.format(opts.length)} options · now: ${esc(now.part ? (size ? `Size ${sizeNum(now.part)}` : shopName(now.part) || now.part) : 'stock')}</span></h3><button class="btn small" data-act="mx-close" style="margin-left:auto">Close ✕</button></div>
         ${size ? `<p class="muted small" style="margin:8px 0">The shop’s “Sizing” list: 1 is the smallest wheel, 27 the biggest. A car keeps one size; picking one here takes the car’s other size out${now.two ? ' (this car has two right now, which is why its wheels may not change)' : ''}. The max-rim kits under Wheels &amp; stacking kits set size 27 on their own.</p>` : '<p class="muted small" style="margin:8px 0">The mod shop’s own list for this car. It goes in the shop’s way, as if bought.</p>'}
         <div class="${pics ? 'mx-parts' : 'shopchips'}">${shopX.nullable && !size ? tile(null) : ''}${opts.map(tile).join('')}</div></div>`;
     }
+    // MOD SHOP LIST (1.2.6, Dec 15, Tanner: "clicking tail light tint ... moves the entire part menu away and puts it all the
+    // way at the top ... make it just open the menu right here", "not so many double options", "remove the wheel size
+    // option from that list so people have to use the slider", "put a button that has the categories ... one button
+    // that says Classic All Parts list"). A slot's parts now open right under its row (mx-inline), the list is split
+    // into categories (MX_CATS, mxCatOf) with the cards that belong to each, and the shop slots another card or Tuning
+    // already covers are left out of the categories (MX_DUP). Classic all parts = the old one long list (opening in place
+    // too, and without the Sizing list: Rim size and Wheel size are Tuning sliders).
+    if (S.mxCat == null) { try { S.mxCat = localStorage.getItem('ple-mxcat') || 'wheels'; } catch { S.mxCat = 'wheels'; } }
+    const mxMode = MX_CATS.some(([k]) => k === S.mxCat) || S.mxCat === 'classic' ? S.mxCat : 'wheels';
+    const shopL = shopSlots(s.file, v).filter(x => x.slot !== 'wheel_rim_size');
+    const inl = open => open && browser ? `<div class="mx-inline">${browser}</div>` : '';
+    const shopRow = x => { const now = shopNow(s.file, v, x);
+      return `<button class="slotrow ${X.shop === x.slot ? 'on' : ''}" data-act="mx-shop" data-slot="${esc(x.slot)}"><span class="sl">${esc(mxLabel(x.slot, x.label, mxMode))}</span><span class="cur ${now.edited ? 'edited' : ''}">${esc(now.part ? shopName(now.part) || now.part : x.nullable ? 'Stock (nothing)' : 'Stock')}${now.two ? ' <span class="badge orange">2 sizes</span>' : ''}</span></button>${inl(X.shop === x.slot)}`; };
+    const cardTune = () => `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Ride height, stance &amp; performance</h4>
+            <p class="muted small" style="margin:0 0 8px">Rim size, wheel size (past 27 too), offset, camber, tires, lifts and drops are sliders on the Tuning page, with the game’s own setups.</p>
+            <a class="btn small primary lit" href="#/tune">Open Tuning →</a>
+            ${(() => { const W = wheelMax(); return `<label class="check small" style="display:flex;gap:8px;align-items:center;margin:10px 0 0"><input type="checkbox" data-act="wmax-on" ${W.on ? 'checked' : ''}> Always biggest rim: any new rim I pick goes on at the biggest size (with the thin mud tire if that option is ticked, otherwise the thin street tire)</label>`; })()}</div>`;
+    const cardRimCol = () => `${(() => { const G2 = S.garage[s.file], others = (G2?.vehicles || []).filter(c => c.key !== v.key && rimColourOf(c.partWords || c.mods?.words || []).length >= 6 && !RIMC_CHROME.every(w => (c.partWords || c.mods?.words || []).includes(w)));
+            const cur = d.swap[v.key]?.rimcol, now = rimColourOf(v.partWords || v.mods?.words || []);
+            const nowTxt = !now.length ? 'none (the game’s default)' : RIMC_CHROME.every(w => now.includes(w)) ? 'chrome' : RIMC.ladybug.add.every(w => now.includes(w)) ? 'ladybug red' : 'a shop colour';
+            return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Rim colour <span class="badge yellow">experimental</span></h4>
+            <select data-act="mx-rimcol" data-key="${esc(v.key)}" style="width:100%"><option value="">${cur ? 'Leave it as it is now' : 'As it is now'}</option>
+              ${Object.entries(RIMC).map(([k, x]) => `<option value="${k}" ${cur?.name === x.label ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}
+              ${others.map(c => `<option value="${esc(c.key)}" ${cur?.name === 'Same as your ' + c.label ? 'selected' : ''}>Same as your ${esc(c.label)}${c.plate ? ' (' + esc(c.plate.replace(/\s+/g, ' ')) + ')' : ''}</option>`).join('')}</select>
+            <p class="muted small" style="margin:6px 0 0">Now: ${esc(nowTxt)}. The colour stays when you change rims. Chrome is the factory finish many cars are born with; the shops can’t paint it.</p></div>`; })()}`;
+    const cardEngine = () => `${(() => { const fam = engineFam(s.file, v), now = engineNow(s.file, v), L = ENGINE_FAM[fam];
+            if (NO_ENGINE.includes(v.model) && !now) return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Engine upgrade</h4><p class="muted small" style="margin:0">Scooters don’t get any faster from engine upgrades (tested on a PS5 on the Fan-E, the mobility scooter and the Nimbe), so there’s no option here.</p></div>`;
+            return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Engine upgrade <span class="badge yellow">experimental</span></h4>
+            <select data-act="mx-engine" data-key="${esc(v.key)}" style="width:100%"><option value="">No engine upgrade</option>${L.map(([w], i) => `<option value="${w}" ${now === w ? 'selected' : ''}>Stage ${i + 1}</option>`).join('')}${now && !L.some(([w]) => w === now) ? `<option value="${now}" selected>Another engine type’s upgrade</option>` : ''}</select>
+            <p class="muted small" style="margin:6px 0 0">Works on cars and trucks, even ones whose shop doesn’t sell engine upgrades (PS5, Dec 11: Raiden 12.0 s → 11.3 s, Sandking XT about a second faster). It upgrades the car’s own engine: the sound stays the same. For a full sleeper, add turbo and transmission in Garage → this car → Performance.</p></div>`; })()}`;
+    const cardLights = () => `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Lights &amp; glass <span class="badge yellow">experimental</span></h4>
+            ${Object.entries(LIGHTS).filter(([, L]) => !L.only || L.only.includes(v.model)).map(([k, L]) => { const now = lightNow(s.file, v, k);
+              return `<label class="small" style="display:block;margin:8px 0 4px">${esc(L.label)}</label><select data-act="mx-light" data-kind="${k}" data-key="${esc(v.key)}" style="width:100%"><option value="">${esc(L.none)}</option>${L.list.map(([w, n]) => `<option value="${w}" ${now === w ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`; }).join('')}
+            <p class="muted small" style="margin:6px 0 0">Headlights, sun strip and rim lights work on any car (tested on a PS5 on 11 cars, Dec 11), including cars whose shop doesn’t sell them. Tail light tint is sold on 45 models${(S.garage[s.file]?.mods?.models?.[v.model] || []).some(x => x.slot === 'light_tint_rear') ? ', this one included' : ': on this one it’s untested, put on the same way as headlight tint'}. Whips show on pickups only: on other cars they end up between the front seats.</p></div>`;
+    const cardRemove = () => `${(() => { const R = mxRemovable(s.file, v), named = R.list.filter(x => x.kind === 'part' || x.kind === 'lights' || x.kind === 'police' || x.kind === 'unnamed'), unknown = R.list.filter(x => x.kind === 'unknown');
+            const row = x => `<div class="mx-rm"><span class="mx-rm-pic">${x.kind === 'unknown' ? '' : mxPic(x.w, v.model)}</span><span class="mx-rm-txt"><b>${esc(x.label)}</b><span class="muted small">${esc(x.name)}</span><code class="small">${x.w}</code></span><button class="btn small danger" data-act="mx-rm" data-w="${x.w}" data-label="${esc(x.label)}" data-name="${esc(x.name)}">Remove</button></div>`;
+            return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Remove parts <span class="badge yellow">experimental</span></h4>
+            <p class="muted small" style="margin:0 0 8px">Everything on this car that can come off, including parts the slot list above can’t show, like a police roof light bar. Removing takes it out of the car when you save.</p>
+            <div class="mx-rms">${named.map(row).join('') || '<p class="muted small">Nothing to remove.</p>'}</div>
+            ${unknown.length ? `<details style="margin-top:8px"><summary class="muted small">${unknown.length} police-only part${unknown.length === 1 ? '' : 's'} with no 3D model (what each does in the game isn’t known: remove one at a time to find, for example, a searchlight)</summary><div class="mx-rms">${unknown.map(row).join('')}</div></details>` : ''}
+            ${R.removed.length ? `<div class="mo-sec" style="margin-top:10px">Coming off when you save</div><div class="mx-rms">${R.removed.map(x => `<div class="mx-rm"><span class="mx-rm-txt"><b>${esc(x.label)}</b><span class="muted small">${esc(x.name)}</span><code class="small">${x.w}</code></span><button class="btn small" data-act="mx-unrm" data-w="${x.w}">Put back</button></div>`).join('')}</div>` : ''}</div>`; })()}`;
+    const moreRows = list => list.length ? `<details ${X.slot && list.some(x => x.hash === X.slot) ? 'open' : ''}><summary class="muted small" style="margin-top:10px">More slots any car can try</summary>${list.map(slotRow).join('')}</details>` : '';
+    const mxClassic = () => `${own.map(slotRow).join('')}
+          ${moreRows(more)}
+          ${shopL.length ? `<div class="mo-sec" style="margin-top:12px">Shop options <span class="muted small">(plates, finishes, colors)</span></div>${shopL.map(shopRow).join('')}` : ''}
+          ${cardTune()}${cardRimCol()}${cardEngine()}${cardLights()}${cardRemove()}`;
+    const inCat = (name, c) => mxCatOf(name) === c && !MX_DUP.has(name);
+    const catItems = c => ({own: own.filter(x => inCat(x.name, c)), more: more.filter(x => inCat(x.name, c)), shop: shopL.filter(x => inCat(x.slot, c))});
+    const catCount = c => { const z = catItems(c); return z.own.length + z.shop.length + (c === 'lights' ? Object.entries(LIGHTS).filter(([, L]) => !L.only || L.only.includes(v.model)).length : 0); };
+    const mxCatBar = `<div class="mx-cats">${MX_CATS.map(([k, l]) => { const n = k === 'remove' ? null : catCount(k); return `<button class="mx-cat${mxMode === k ? ' on' : ''}" data-act="mx-cat" data-c="${k}">${esc(l)}${n ? ` <span>${n}</span>` : ''}</button>`; }).join('')}
+      <button class="mx-cat classic${mxMode === 'classic' ? ' on' : ''}" data-act="mx-cat" data-c="classic">Classic all parts list</button></div>`;
+    const mxCatView = () => {
+      if (mxMode === 'remove') return cardRemove();
+      const z = catItems(mxMode), rows = z.own.map(slotRow).join('') + z.shop.map(shopRow).join('') + moreRows(z.more);
+      const extra = mxMode === 'wheels' ? cardTune() + cardRimCol()
+        : mxMode === 'lights' ? cardLights()
+        : mxMode === 'engine' ? `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Engine, turbo &amp; transmission</h4><p class="muted small" style="margin:0 0 8px">Engine stages, turbo or supercharger, transmission and roll coal are on Tuning → Upgrades, with the car’s stats.</p><button class="btn small primary lit" data-act="mx-go-up">Open Tuning → Upgrades</button></div>`
+        : mxMode === 'finish' ? `<p class="muted small" style="margin:12px 0 0">Paint finish, full carbon, bulletproof, police gear and presets are under <b>More for your ${esc(v.appName || v.label)}</b> below.</p>`
+        : '';
+      return (rows || '<p class="muted small" style="margin:10px 0">Nothing in this group for this car.</p>') + extra;
+    };
     const sw = Object.entries(d.swap[v.key] || {}), md = Object.entries(d.mods[v.key] || {});
     return `<div class="page">${pageHead('Leonida Customs', 'purple', 'Swap rims, tyres, bumpers and more from any car onto yours, and see it in 3D before you save.')}
       <div class="note yellow small"><b>Experimental.</b> Parts from other models aren’t tested on a PS5 yet. Try it on a backup.</div>
@@ -2812,45 +2894,14 @@
       <div class="mx-grid${pin3d() ? ' pin' : ''}">
         <div class="card tube purple mx-stage"><div class="m3-wrap"><div id="m3-slot" class="m3-slot"></div>${M3_WARN}</div>
           <div class="row" style="margin-top:8px"><button class="btn small" data-act="m3-reset">Reset view</button><label class="check small" title="The 3D view stays on screen while you scroll the menus"><input type="checkbox" data-act="pin3d" ${pin3d() ? 'checked' : ''}> Keep 3D in view</label><span class="muted small" id="m3-msg">${esc(M3MSG)}</span></div></div>
-        <div class="mx-col">${browser || `<div class="card tube purple mx-slots"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">${esc(v.label)}${gv ? '' : ' <span class="badge red">no 3D model of this car</span>'}</h3><button class="btn small" data-act="mb-save" data-key="${esc(v.key)}" ${v.virtual ? 'hidden' : ''} style="margin-left:auto">Save as My Build</button></div>
-          ${cfgRow(s.file, v)}
-          ${own.map(slotRow).join('')}
-          ${more.length ? `<details ${X.slot && more.some(x => x.hash === X.slot) ? 'open' : ''}><summary class="muted small" style="margin-top:10px">More slots any car can try</summary>${more.map(slotRow).join('')}</details>` : ''}
-          ${(() => { const L = shopSlots(s.file, v); if (!L.length) return '';
-            return `<div class="mo-sec" style="margin-top:12px">Shop options <span class="muted small">(wheel size, plates, finishes, colours)</span></div>${L.map(x => { const now = shopNow(s.file, v, x);
-              return `<button class="slotrow ${X.shop === x.slot ? 'on' : ''}" data-act="mx-shop" data-slot="${esc(x.slot)}"><span class="sl">${esc(x.label)}</span><span class="cur ${now.edited ? 'edited' : ''}">${esc(now.part ? shopName(now.part) || now.part : x.nullable ? 'Stock (nothing)' : 'Stock')}${now.two ? ' <span class="badge orange">2 sizes</span>' : ''}</span></button>`; }).join('')}`; })()}
-          <div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Ride height, stance &amp; performance</h4>
-            <p class="muted small" style="margin:0 0 8px">Lifts, drops, wheel size, offset, camber, tires, engine, turbo and supercharger are on the Tuning page now: sliders and the game’s own setups in one place.</p>
-            <a class="btn small primary lit" href="#/tune">Open Tuning →</a>
-            ${(() => { const W = wheelMax(); return `<label class="check small" style="display:flex;gap:8px;align-items:center;margin:10px 0 0"><input type="checkbox" data-act="wmax-on" ${W.on ? 'checked' : ''}> Always biggest rim: any new rim I pick goes on at the biggest size (with the thin mud tire if that option is ticked, otherwise the thin street tire)</label>`; })()}</div>
-          ${(() => { const G2 = S.garage[s.file], others = (G2?.vehicles || []).filter(c => c.key !== v.key && rimColourOf(c.partWords || c.mods?.words || []).length >= 6 && !RIMC_CHROME.every(w => (c.partWords || c.mods?.words || []).includes(w)));
-            const cur = d.swap[v.key]?.rimcol, now = rimColourOf(v.partWords || v.mods?.words || []);
-            const nowTxt = !now.length ? 'none (the game’s default)' : RIMC_CHROME.every(w => now.includes(w)) ? 'chrome' : RIMC.ladybug.add.every(w => now.includes(w)) ? 'ladybug red' : 'a shop colour';
-            return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Rim colour <span class="badge yellow">experimental</span></h4>
-            <select data-act="mx-rimcol" data-key="${esc(v.key)}" style="width:100%"><option value="">${cur ? 'Leave it as it is now' : 'As it is now'}</option>
-              ${Object.entries(RIMC).map(([k, x]) => `<option value="${k}" ${cur?.name === x.label ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}
-              ${others.map(c => `<option value="${esc(c.key)}" ${cur?.name === 'Same as your ' + c.label ? 'selected' : ''}>Same as your ${esc(c.label)}${c.plate ? ' (' + esc(c.plate.replace(/\s+/g, ' ')) + ')' : ''}</option>`).join('')}</select>
-            <p class="muted small" style="margin:6px 0 0">Now: ${esc(nowTxt)}. The colour stays when you change rims. Chrome is the factory finish many cars are born with; the shops can’t paint it.</p></div>`; })()}
-          ${(() => { const fam = engineFam(s.file, v), now = engineNow(s.file, v), L = ENGINE_FAM[fam];
-            if (NO_ENGINE.includes(v.model) && !now) return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Engine upgrade</h4><p class="muted small" style="margin:0">Scooters don’t get any faster from engine upgrades (tested on a PS5 on the Fan-E, the mobility scooter and the Nimbe), so there’s no option here.</p></div>`;
-            return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Engine upgrade <span class="badge yellow">experimental</span></h4>
-            <select data-act="mx-engine" data-key="${esc(v.key)}" style="width:100%"><option value="">No engine upgrade</option>${L.map(([w], i) => `<option value="${w}" ${now === w ? 'selected' : ''}>Stage ${i + 1}</option>`).join('')}${now && !L.some(([w]) => w === now) ? `<option value="${now}" selected>Another engine type’s upgrade</option>` : ''}</select>
-            <p class="muted small" style="margin:6px 0 0">Works on cars and trucks, even ones whose shop doesn’t sell engine upgrades (PS5, Dec 11: Raiden 12.0 s → 11.3 s, Sandking XT about a second faster). It upgrades the car’s own engine: the sound stays the same. For a full sleeper, add turbo and transmission in Garage → this car → Performance.</p></div>`; })()}
-          <div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Lights &amp; glass <span class="badge yellow">experimental</span></h4>
-            ${Object.entries(LIGHTS).filter(([, L]) => !L.only || L.only.includes(v.model)).map(([k, L]) => { const now = lightNow(s.file, v, k);
-              return `<label class="small" style="display:block;margin:8px 0 4px">${esc(L.label)}</label><select data-act="mx-light" data-kind="${k}" data-key="${esc(v.key)}" style="width:100%"><option value="">${esc(L.none)}</option>${L.list.map(([w, n]) => `<option value="${w}" ${now === w ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`; }).join('')}
-            <p class="muted small" style="margin:6px 0 0">Headlights, sun strip and rim lights work on any car (tested on a PS5 on 11 cars, Dec 11), including cars whose shop doesn’t sell them. Tail light tint is sold on 45 models${(S.garage[s.file]?.mods?.models?.[v.model] || []).some(x => x.slot === 'light_tint_rear') ? ', this one included' : ': on this one it’s untested, put on the same way as headlight tint'}. Whips show on pickups only: on other cars they end up between the front seats.</p></div>
-          ${(() => { const R = mxRemovable(s.file, v), named = R.list.filter(x => x.kind === 'part' || x.kind === 'lights' || x.kind === 'police' || x.kind === 'unnamed'), unknown = R.list.filter(x => x.kind === 'unknown');
-            const row = x => `<div class="mx-rm"><span class="mx-rm-pic">${x.kind === 'unknown' ? '' : mxPic(x.w, v.model)}</span><span class="mx-rm-txt"><b>${esc(x.label)}</b><span class="muted small">${esc(x.name)}</span><code class="small">${x.w}</code></span><button class="btn small danger" data-act="mx-rm" data-w="${x.w}" data-label="${esc(x.label)}" data-name="${esc(x.name)}">Remove</button></div>`;
-            return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Remove parts <span class="badge yellow">experimental</span></h4>
-            <p class="muted small" style="margin:0 0 8px">Everything on this car that can come off, including parts the slot list above can’t show, like a police roof light bar. Removing takes it out of the car when you save.</p>
-            <div class="mx-rms">${named.map(row).join('') || '<p class="muted small">Nothing to remove.</p>'}</div>
-            ${unknown.length ? `<details style="margin-top:8px"><summary class="muted small">${unknown.length} police-only part${unknown.length === 1 ? '' : 's'} with no 3D model (what each does in the game isn’t known: remove one at a time to find, for example, a searchlight)</summary><div class="mx-rms">${unknown.map(row).join('')}</div></details>` : ''}
-            ${R.removed.length ? `<div class="mo-sec" style="margin-top:10px">Coming off when you save</div><div class="mx-rms">${R.removed.map(x => `<div class="mx-rm"><span class="mx-rm-txt"><b>${esc(x.label)}</b><span class="muted small">${esc(x.name)}</span><code class="small">${x.w}</code></span><button class="btn small" data-act="mx-unrm" data-w="${x.w}">Put back</button></div>`).join('')}</div>` : ''}</div>`; })()}
+        <div class="mx-col"><div class="card tube purple mx-slots"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">${esc(v.label)}${gv ? '' : ' <span class="badge red">no 3D model of this car</span>'}</h3><button class="btn small" data-act="mb-save" data-key="${esc(v.key)}" ${v.virtual ? 'hidden' : ''} style="margin-left:auto">Save as My Build</button></div>
+          ${mxCatBar}
+          ${mxMode === 'classic' || mxMode === 'body' ? cfgRow(s.file, v) : ''}
+          ${mxMode === 'classic' ? mxClassic() : mxCatView()}
           ${d.reset[v.key] ? `<div class="note green small" style="margin-top:12px"><b>Reset to stock</b> when you save: every part back to a stock ${esc(v.label)}, copied and swapped parts out. Changes you make here now go on top.</div>` : ''}
           <div class="row" style="margin-top:12px">${sw.length || md.length ? `<span class="muted small">${sw.length + md.length} change${sw.length + md.length === 1 ? '' : 's'} on this car</span>` : ''}
             ${d.reset[v.key] || v.virtual ? '' : `<button class="btn small danger" data-act="car-reset" data-key="${esc(v.key)}" ${stockOf(v.model) ? '' : 'disabled title="No stock build of this model is known"'}>Reset car to stock</button>`}
-            ${sw.length || md.length || d.reset[v.key] ? `<button class="btn small" data-act="mx-undo-car" style="margin-left:auto">Undo this car’s changes</button><a class="btn small primary lit" href="#/save">Save & download →</a>` : ''}</div></div>`}
+            ${sw.length || md.length || d.reset[v.key] ? `<button class="btn small" data-act="mx-undo-car" style="margin-left:auto">Undo this car’s changes</button><a class="btn small primary lit" href="#/save">Save & download →</a>` : ''}</div></div>
         ${v.virtual ? '' : cxCards(s.file, G, v, d, true)}
         ${cxBulkPlates(s.file, G, d)}</div>
       </div></div>`;
@@ -4638,6 +4689,11 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.2.6', 'Dec 15, 2026', [
+      'Mod shop: the parts list is split into <b>categories</b> (Wheels, Body parts, Head &amp; tail lights, Paint &amp; finishes, Interior, Engine &amp; exhaust, Remove parts). <b>Classic all parts list</b> shows the old long list.',
+      'Mod shop: clicking a part type now <b>opens its choices right under it</b>, instead of jumping to the top of the page.',
+      'Mod shop: options listed twice are gone from the categories (headlight and tail light tint are in Lights &amp; glass; engine, turbo and transmission are on Tuning). The shop’s <b>Wheel size</b> list is gone: use the Rim size and Wheel size sliders on Tuning, which go past 27.',
+      'Mod shop: Game configurations are under Body parts.']],
     ['1.2.5', 'Dec 15, 2026', [
       'Tuning → Tires &amp; wheels: <b>Rim size</b> and <b>Wheel size</b> are now two sliders. Wheel size makes the whole wheel and tire taller (or smaller, down to −15), and the rim size stays where you put it, so a <b>small rim with a big wheel size</b> gives a tall tire. Before, one slider did both and a size past 27 always put the biggest rim on.',
       'Tuning: a <b>Drag setup</b> button: the drag slick, skinny fronts and big wide rears in one click (the game’s own drag kit, or Big meaty rears). Tire width can go below 0 for skinnier fronts.',
@@ -5186,13 +5242,16 @@
         else { tnTireClear(P.file, v); mxUse(P.file, v, P.slot, P.part); S.mx.prev = null; }
         M3SIG = ''; toast('Tire replaced. Save it on Save & download.', 'green'); render(true); break; }
 
-      case 'mx-slot': S.mx.slot = S.mx.slot === b.dataset.slot ? null : b.dataset.slot; S.mx.shop = null; S.mx.prev = null; S.mx.n = 60; render(); break;
-      case 'mx-close': S.mx.slot = null; S.mx.shop = null; S.mx.prev = null; render(); break;
+      // 1.2.6: a slot opens right under its row; the page stays where it is, with the row in view
+      case 'mx-slot': S.mx.slot = S.mx.slot === b.dataset.slot ? null : b.dataset.slot; S.mx.shop = null; S.mx.prev = null; S.mx.n = 60; S.mx.q = ''; render(true); mxKeepRow(); break;
+      case 'mx-close': { const was = S.mx.slot || S.mx.shop; S.mx.slot = null; S.mx.shop = null; S.mx.prev = null; render(true); mxKeepRow(was); break; }
+      case 'mx-cat': S.mxCat = b.dataset.c; S.mx.slot = null; S.mx.shop = null; S.mx.prev = null; try { localStorage.setItem('ple-mxcat', S.mxCat); } catch { /* fine */ } render(true); break;
+      case 'mx-go-up': S.tnTab = 'up'; location.hash = '#/tune'; break;
       case 'mx-goto': { const C = M3S?.ready?.(), sl = C?.slotByName?.[b.dataset.slot], has3d = sl?.parts?.some(p => p.pieces);
         S.mx ||= {key: null, slot: null, q: '', prev: null, n: 60, only3d: true};
         Object.assign(S.mx, {key: b.dataset.key, slot: has3d ? sl.hash : null, shop: has3d ? null : b.dataset.slot, prev: null, n: 60, q: ''});
         location.hash = '#/mods'; break; }
-      case 'mx-shop': S.mx.shop = S.mx.shop === b.dataset.slot ? null : b.dataset.slot; S.mx.slot = null; S.mx.prev = null; render(); break;
+      case 'mx-shop': S.mx.shop = S.mx.shop === b.dataset.slot ? null : b.dataset.slot; S.mx.slot = null; S.mx.prev = null; render(true); mxKeepRow(); break;
       case 'mx-rimtype': S.mx.rimType = b.dataset.t; S.mx.n = 60; render(); break;
       case 'mx-shop-use': { const v = carOf(s.file, S.mx.key), x = v && shopSlots(s.file, v).find(y => y.slot === S.mx.shop);
         const tn = v && draft(s.file).garage.swap[v.key]?.['tune:tire'], part = b.dataset.part || null;

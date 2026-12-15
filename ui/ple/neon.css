@@ -959,3 +959,11 @@ div.car[role="button"] { color: inherit; font: inherit; }
 /* 1.2.5: the game configuration's own paint next to its dropdown */
 .cfg-paint { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); box-shadow: inset 0 0 0 2px rgb(0 0 0 / .35); }
 .tn-drag .tn-segs { margin: 6px 0 2px; }
+/* 1.2.6: Mod shop categories and parts opening in place */
+.mx-cats { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.mx-cat { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgb(255 255 255 / .03); color: var(--text-2, #cfc6e8); font-size: 13px; font-weight: 600; line-height: 1.2; font-family: inherit; cursor: pointer; }
+.mx-cat span { opacity: .6; font-weight: 500; margin-left: 2px; }
+.mx-cat.on { border-color: var(--pink-core, #ff4fd8); color: #fff; box-shadow: 0 0 8px rgb(255 79 216 / .45); background: rgb(255 79 216 / .12); }
+.mx-cat.classic { margin-left: auto; }
+.mx-inline { margin: 4px 0 10px; }
+.mx-inline .mx-browser { margin: 0; }
