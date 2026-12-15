@@ -1835,10 +1835,18 @@
   // are written ('split' = a front part and a rear part, 'stack' = the whole-car part at the smaller value plus the
   // difference on the bigger axle); game/tested: [low, high] proven ranges
   const TN = {
-    wheel: {label: 'Wheel / Rim Size', stem: 'wheel_size', up: 'increase', down: 'decrease', axles: true, pair: 'stack', min: 1, max: 42, game: [1, 27], tested: [1, 42],
-      note: '1–27 game default limit · 28–42 stable additional (a bigger wheel on the 27 rim; past 42 the game makes it smaller again). Front and rear can be different sizes anywhere on the slider: staggered rims or a donk stagger.'},
-    width: {label: 'Tire / wheel width', stem: 'wheel_width', up: 'increase', down: 'decrease', axles: true, pair: 'stack', min: 0, max: 15, game: [0, 3], tested: [0, 10],
-      note: 'How fat the tire is. Works up to 10 (Yosemite, PS5).'},
+    // WHEEL SIZE AND RIM SIZE APART (1.2.5, Dec 15, Tanner: "kinda confusing on how to make the tires bigger ... for a drag
+    // car ... that really meaty rear tire look"): until 1.2.4 one slider did both (1–27 the rim Sizing part, 28–42 rim 27 +
+    // wheel size), so a size past 27 always put the biggest rim on (a bigger wheel, a thinner tire), and the game's own
+    // smaller-wheel parts (the drag kit's front wheel size −3) weren't read. Now: Rim size = the Sizing part (and the
+    // front/rear rim parts); Wheel size = the wheel_size parts, the whole wheel and tire, both ways. The game's drag kit
+    // gets its meaty rear from the drag slick + rear wheel size +1 + rear width +3, front wheel size −3, and no rim change.
+    rim: {label: 'Rim size', axles: true, pair: 'rim', min: 1, max: 27, game: [1, 27], tested: [1, 27],
+      note: 'The game’s rim Sizing (7 is the game’s default, 27 the biggest rim). Front and rear can differ (staggered rims). A smaller rim with a bigger Wheel size below gives more tire.'},
+    wheel: {label: 'Wheel size', stem: 'wheel_size', up: 'increase', down: 'decrease', axles: true, pair: 'stack30', min: -15, max: 15, game: [-3, 8], tested: [-3, 15],
+      note: 'How tall the whole wheel and tire stand, on top of the rim size. 0 is stock. The game itself goes from −3 (a drag car’s skinny fronts) to +8 (big rears); up to +15 works on a PS5 (past it the game makes it small again). Below −3 isn’t tested.'},
+    width: {label: 'Tire / wheel width', stem: 'wheel_width', up: 'increase', down: 'decrease', axles: true, pair: 'stack30', min: -3, max: 15, game: [-3, 3], tested: [-3, 10],
+      note: 'How fat the tire is. Minus makes it skinnier (the game’s drag kit puts −1 on the fronts). Works up to 10 (Yosemite, PS5).'},
     spacing: {label: 'Wheel offset', stem: 'wheel_spacing', up: 'increase', down: 'decrease', axles: true, pair: 'split', min: -30, max: 30, game: [-8, 10], tested: [0, 30],
       note: 'How far out the wheels sit (poke). 10 is the ~8" push the off-road lift gives a car; 30 is the most the game takes.'},
     // the game's camber "increase" tucks the top of the tire in (PS5, t70, Dec 12): so it's NEGATIVE here, as real camber
@@ -1854,9 +1862,9 @@
   // TIRE SIZE (Dec 12): no tire-size part exists in the game data (25,000 part words searched): the tire is the wheel
   // minus the rim. So the tire grows by taking the rim down inside the same wheel: S steps smaller rim, same wheel size.
   const TN_SIDE = {label: 'Tire size', min: 0, max: 26, game: [0, 0], tested: [0, 0], note: 'Bigger tire: the rim goes S steps smaller inside the same wheel, so the rubber gets taller. Not tested on a PS5 yet.'};
-  const TN_CAP = {wheel: 15, height: 30};
+  const TN_CAP = {wheel: 15, width: 15, height: 30};
   const TN_TABS = [['up', 'Upgrades'], ['wheels', 'Tires & wheels'], ['align', 'Alignment'], ['height', 'Ride height']];
-  const TN_ON_TAB = {wheels: ['wheel', 'width', 'spacing'], align: ['camber'], height: ['height']};
+  const TN_ON_TAB = {wheels: ['rim', 'wheel', 'width', 'spacing'], align: ['camber'], height: ['height']};
   const TN_AXN = {whole: '', front: '_front', rear: '_rear'};
   const rimCode = n => n <= 6 ? joaat(`cmn_statmod_rim_size_decrease_${String(7 - n).padStart(2, '0')}`) : joaat(`cmn_statmod_rim_size_increase_${String(n - 7).padStart(2, '0')}`);
   // STAGGERED RIM SIZES (1.1.9, Dec 14, Tanner: "why cant i do different size rims front to back"): up to 27 the size is
@@ -1876,12 +1884,12 @@
   function tnRev() {
     if (TN_REV) return TN_REV;
     TN_REV = new Map();
-    for (let n = 1; n <= RIM_MAX; n++) TN_REV.set(rimCode(n), ['wheel', 'rim', n]);
-    for (let n = 1; n < RIM_MAX; n++) { TN_REV.set(rimAxCode('front', n), ['wheel', 'rimF', n]); TN_REV.set(rimAxCode('rear', n), ['wheel', 'rimR', n]); }
-    for (const f of Object.keys(TN)) for (const ax of ['whole', 'front', 'rear']) for (let n = 1; n <= TN_MAXLV; n++) for (const sg of [1, -1]) TN_REV.set(tnCode(f, ax, n * sg), [f, ax, n * sg]);
+    for (let n = 1; n <= RIM_MAX; n++) TN_REV.set(rimCode(n), ['rim', 'rim', n]);
+    for (let n = 1; n < RIM_MAX; n++) { TN_REV.set(rimAxCode('front', n), ['rim', 'rimF', n]); TN_REV.set(rimAxCode('rear', n), ['rim', 'rimR', n]); }
+    for (const f of Object.keys(TN)) if (TN[f].stem) for (const ax of ['whole', 'front', 'rear']) for (let n = 1; n <= TN_MAXLV; n++) for (const sg of [1, -1]) TN_REV.set(tnCode(f, ax, n * sg), [f, ax, n * sg]);
     return TN_REV;
   }
-  const tnFamCodes = f => [...tnRev()].filter(([, x]) => x[0] === f).map(([w]) => w).concat(f === 'wheel' ? SIZE_WORDS : []);
+  const tnFamCodes = f => [...tnRev()].filter(([, x]) => x[0] === f).map(([w]) => w).concat(f === 'rim' ? SIZE_WORDS : []);
   // the car's words with every draft change on top except this page's own
   function tnWords(file, v) {
     const g = draft(file).garage, sw = g.swap[v.key] || {}, mine = {}, add = [];
@@ -1896,29 +1904,34 @@
     const R = tnRev(), o = {whole: 0, front: 0, rear: 0};
     let rim = 0, rf = 0, rr = 0;
     for (const w of words) { const x = R.get(w); if (!x || x[0] !== f) continue; if (x[1] === 'rim') rim = x[2]; else if (x[1] === 'rimF') rf += x[2]; else if (x[1] === 'rimR') rr += x[2]; else o[x[1]] += x[2]; }
-    if (f === 'wheel') {
-      // each end: past 27 (a wheel size part on it) = 27 + wheel size; else the rim size + that end's own rim part
-      const r = rim || 7, wF = o.whole + o.front, wR = o.whole + o.rear, end = (w, ra) => w > 0 ? RIM_MAX + w : Math.min(RIM_MAX, r + ra);
-      if (wF > 0 || wR > 0 || rf || rr) return {F: end(wF, rf), R: end(wR, rr), S: rim && !rf && !rr && wF > 0 && wR > 0 ? RIM_MAX - rim : 0};
-      return {F: r, R: r, S: 0};
-    }
+    if (f === 'rim') { const r = rim || 7; return {F: Math.min(RIM_MAX, r + rf), R: Math.min(RIM_MAX, r + rr)}; }   // no Sizing part = the game's default 7
     return {F: o.whole + o.front, R: o.whole + o.rear};
   }
   function tnNow(file, v, f) {
+    tnMigrate(file, v);
     const x = draft(file).garage.swap[v.key]?.['tune:' + f];
+    if (x && !x.vals) { const w = tnWords(file, v).filter(y => !x.remove.includes(y)); return tnRead([...w, ...x.add.filter(y => !w.includes(y))], f); }
     return x ? {...x.vals} : tnRead(tnWords(file, v), f);
+  }
+  // an unsaved pick from the one Wheel / Rim Size slider (1.2.4 and older: vals {F, R, S} up to 42) becomes a Rim size pick
+  // and a Wheel size pick with the same parts, so nothing a player set changes
+  function tnMigrate(file, v) {
+    const sw = draft(file).garage.swap[v.key], x = sw?.['tune:wheel'];
+    if (!x || !x.vals || !('S' in x.vals || x.vals.F > 15 || x.vals.R > 15 || x.vals.F < -15)) return;
+    const R = tnRev(), isRim = w => R.get(w)?.[0] === 'rim' || SIZE_WORDS.includes(w);
+    const rim = {add: x.add.filter(isRim), remove: x.remove.filter(isRim)}, wh = {add: x.add.filter(w => !isRim(w)), remove: x.remove.filter(w => !isRim(w))};
+    delete sw['tune:wheel'];
+    if (rim.add.length || rim.remove.length) sw['tune:rim'] = {part: null, slot: 'tune', label: TN.rim.label, tune: 'rim', vals: null, name: 'from the older Wheel / Rim Size', ...rim};
+    if (wh.add.length || wh.remove.length) sw['tune:wheel'] = {part: null, slot: 'tune', label: TN.wheel.label, tune: 'wheel', vals: null, name: 'from the older Wheel / Rim Size', ...wh};
+    saveDraft();
   }
   // the parts that give these values
   function tnWant(f, F, R, S = 0) {
     const T = TN[f], cap = TN_CAP[f], clamp = n => Math.max(-cap, Math.min(cap, n));
-    if (f === 'wheel') {
-      if (F === R && F <= RIM_MAX) return [rimCode(Math.max(1, F - S))];
-      // each end's rim (up to 27) and its wheel size past 27; the smaller rim is the car's Sizing part, the bigger end gets
-      // its own rim part on top. Tire size (S) only when both ends are past 27 on one rim.
-      const rF = Math.min(F, RIM_MAX), rR = Math.min(R, RIM_MAX), base = Math.min(rF, rR), both = F > RIM_MAX && R > RIM_MAX;
-      const wF = Math.min(cap, Math.max(0, F - RIM_MAX)), wR = Math.min(cap, Math.max(0, R - RIM_MAX)), whole = Math.min(wF, wR);   // 42 per axle at most (PS5)
-      return [rimCode(Math.max(1, both ? RIM_MAX - S : base)), rimAxCode('front', rF - base), rimAxCode('rear', rR - base),
-        tnCode(f, 'whole', whole), tnCode(f, 'front', wF - whole), tnCode(f, 'rear', wR - whole)].filter(Boolean);
+    if (f === 'rim') {
+      // the smaller end's size is the car's one Sizing part; the bigger end gets its own rim part on top
+      const base = Math.min(F, R);
+      return [rimCode(Math.max(1, base)), rimAxCode('front', F - base), rimAxCode('rear', R - base)].filter(Boolean);
     }
     if (T.pair === 'stack30') {   // one part goes to 30; the whole-car part and the front/rear parts add up
       if (F === R && Math.abs(F) <= cap) return [tnCode(f, 'whole', F)].filter(Boolean);
@@ -1930,17 +1943,17 @@
     const lo = Math.min(F, R);
     return [tnCode(f, 'whole', lo), F > lo ? tnCode(f, 'front', F - lo) : tnCode(f, 'rear', R - lo)].filter(Boolean);
   }
-  const tnTxt = (f, n) => f === 'wheel' ? String(n) : n > 0 ? `+${n}` : String(n);
+  const tnTxt = (f, n) => f === 'rim' ? String(n) : n > 0 ? `+${n}` : String(n);
   function tnSet(file, v, f, F, R, S) {
     const g = draft(file).garage, words = tnWords(file, v), cur = tnRead(words, f), T = TN[f], lim = n => Math.max(T.min, Math.min(T.max, n));
     F = lim(F); R = lim(R);
-    if (f === 'wheel') { S = S ?? (g.swap[v.key]?.['tune:wheel']?.vals?.S ?? cur.S ?? 0); if (!(F > RIM_MAX && R > RIM_MAX)) S = 0; } else S = 0;
+    tnMigrate(file, v); S = 0;
     (g.swap[v.key] ||= {});
     delete g.swap[v.key]['tune:' + f];
-    if (cur.F !== F || cur.R !== R || (f === 'wheel' && (cur.S || 0) !== S)) {
+    if (cur.F !== F || cur.R !== R) {
       const want = f === 'height' && kitLiftOn(file, v) && Math.min(F, R) >= 20 - KIT_X_MAX && Math.max(F, R) <= 20 + KIT_X_MAX ? kitWant(F, R) : tnWant(f, F, R, S), fam = new Set(tnFamCodes(f));
-      g.swap[v.key]['tune:' + f] = {part: null, slot: 'tune', label: T.label, tune: f, vals: f === 'wheel' ? {F, R, S} : {F, R},
-        name: (F === R ? tnTxt(f, F) : `front ${tnTxt(f, F)}, rear ${tnTxt(f, R)}`) + (S ? `, tire size +${S}` : '') + (want.includes(KIT_RAISE) && f === 'height' ? ' (lift kit +20 and front/rear on top)' : ''),
+      g.swap[v.key]['tune:' + f] = {part: null, slot: 'tune', label: T.label, tune: f, vals: {F, R},
+        name: (F === R ? tnTxt(f, F) : `front ${tnTxt(f, F)}, rear ${tnTxt(f, R)}`) + (want.includes(KIT_RAISE) && f === 'height' ? ' (lift kit +20 and front/rear on top)' : ''),
         add: want, remove: words.filter(w => fam.has(w) && !want.includes(w))};   // every wanted part listed: a pick takes off its family's parts it doesn't list (pendingEdits), even ones another pick or the record has
     }
     if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key];
@@ -2062,7 +2075,7 @@
   // height pick (tune:height) with front = rear: with the kit on, tnSet keeps the kit's raise 20 and puts front/rear
   // parts on top (kitWant) for any height from −10 to +50, so the main sliders can make a squat or rake without taking the
   // kit off, and Extra is never locked (1.1.6, Tanner: no Undo step). Install starts clean at the kit's +20.
-  const KIT_RAISE = '5c912476', KIT_X_MAX = 30, KIT_X_SAFE = 10, KIT_WHEEL = RIM_MAX + 5;   // KIT_X_SAFE: was the end of the blue part before t73b
+  const KIT_RAISE = '5c912476', KIT_X_MAX = 30, KIT_X_SAFE = 10, KIT_WHEEL = 5;   // KIT_X_SAFE: was the end of the blue part before t73b
   const kitLiftOn = (file, v) => addonOn(file, v, 'liftkit');
   // the kit's raise 20 + front (F − 20) + rear (R − 20): the parts the t73b trucks carried (PS5, Dec 14: all worked)
   const kitWant = (F, R) => [KIT_RAISE, tnCode('height', 'front', F - 20), tnCode('height', 'rear', R - 20)].filter(Boolean);
@@ -2081,10 +2094,12 @@
     if (on) {
       const by = addonBlockedBy(file, v, 'liftkit'); if (by) addonSet(file, v, by, false);   // a drop comes off: a lifted truck never sits on air
       // the kit's own height, offset and width go on, so earlier Tuning picks of those come off (they'd win over the kit);
-      // a wheel picked in Tuning bigger than the kit's (32 on Wheel / Rim Size) stays
+      // a wheel size picked in Tuning bigger than the kit's (+5) stays
       const sw = g.swap[v.key] || {};
       for (const f of ['height', 'spacing', 'width']) delete sw['tune:' + f];
-      if (sw['tune:wheel'] && Math.max(sw['tune:wheel'].vals.F, sw['tune:wheel'].vals.R) < KIT_WHEEL) delete sw['tune:wheel'];
+      tnMigrate(file, v);
+      if (sw['tune:wheel'] && (!sw['tune:wheel'].vals || Math.max(sw['tune:wheel'].vals.F, sw['tune:wheel'].vals.R) < KIT_WHEEL)) delete sw['tune:wheel'];
+      delete sw['tune:rim'];   // the kit puts the biggest rim on
       if (g.swap[v.key] && !Object.keys(g.swap[v.key]).length) delete g.swap[v.key];
       addonSet(file, v, 'liftkit', true);
       kitExtraSet(file, v, 0);   // clicking Install wants the kit's lift: any height set by hand before comes off (Tanner, Dec 14)
@@ -2114,7 +2129,7 @@
           <span class="tn-rw" style="--z:0%;--zf:0"><input type="range" class="tn-range" data-act="tn-kitx" data-keep data-key="${k}" min="0" max="${KIT_X_MAX}" step="1" value="${n}" style="--bg:${bg}" aria-label="Extra height on top of the lift kit" ${dis}></span>
           <button class="tn-step" data-act="tn-kitx-step" data-key="${k}" data-d="1" aria-label="More" ${dis}>+</button>
           <output class="tn-val test">+${n}</output></div></div>
-      <p class="tn-note tn-kittot">${on ? (x == null ? `Ride height is set below (${h.F === h.R ? tnTxt('height', h.F) : `front ${tnTxt('height', h.F)}, rear ${tnTxt('height', h.R)}`}). Moving Extra sets front and rear to the kit’s +20 plus Extra.` : `Ride height: lift kit +20${n ? ` + extra +${n}` : ''} = <b>+${20 + n}</b> front and rear.`) : 'One click puts on the whole kit: +20 ride height, +10 offset (about 8" push-out), +2 tire / wheel width, the big wheel (32 on Wheel / Rim Size; a bigger wheel you picked stays), and the kit’s grip parts. Takes any drop and air suspension off.'}</p>
+      <p class="tn-note tn-kittot">${on ? (x == null ? `Ride height is set below (${h.F === h.R ? tnTxt('height', h.F) : `front ${tnTxt('height', h.F)}, rear ${tnTxt('height', h.R)}`}). Moving Extra sets front and rear to the kit’s +20 plus Extra.` : `Ride height: lift kit +20${n ? ` + extra +${n}` : ''} = <b>+${20 + n}</b> front and rear.`) : 'One click puts on the whole kit: +20 ride height, +10 offset (about 8" push-out), +2 tire / wheel width, the big wheel (rim size 27, wheel size +5; a bigger wheel size you picked stays), and the kit’s grip parts. Takes any drop and air suspension off.'}</p>
       <p class="tn-note">Extra lifts the front and rear on top of the kit’s +20, up to +50 in all (tested on a PS5). For a squat or a rake, set front and rear apart with the Ride height sliders below: they keep the kit on.</p></div>`;
   }
   // ---- TIRE AND WHEEL MENUS (1.1.9, Dec 14, Tanner: "make this a menu you have to open instead of them all just being
@@ -2169,12 +2184,12 @@
       if (!cat) pick = `<div class="tn-mcats">${RIM_TYPES.filter(([t]) => cnt[t]).map(([t, l]) => `<button class="tn-mcat${now && rimType(now) === t && list.some(p => p.part === now) ? ' has' : ''}" data-act="tn-mcat" data-c="${t}"><b>${esc(l)}</b><span>${nf.format(cnt[t])} rim${cnt[t] === 1 ? '' : 's'}</span></button>`).join('')}</div>`;
       else {
         const L = list.filter(p => rimType(p.part) === cat).sort((a, b) => (b.model === v.model) - (a.model === v.model) || a.modelName.localeCompare(b.modelName));
-        const shown = L.slice(0, m.n), tnw = tnNow(file, v, 'wheel');
+        const shown = L.slice(0, m.n), tnw = tnSizes(file, v);
         pick = `<div class="tn-mback">${only ? '' : '<button class="btn small" data-act="tn-mcat" data-c="">← Wheel types</button>'}<b>${only && end === 'rear' ? 'Rear rims' : esc((RIM_TYPES.find(x => x[0] === cat) || [])[1] || '')}</b><span class="muted small">${nf.format(L.length)} rims${stag ? ` · ${end} wheels` : ''}</span></div>
           <div class="mx-parts tn-rims">${shown.map(p => `<button class="mxp ${p.part === now ? 'cur' : ''}" data-act="tn-rim" data-key="${k}" data-end="${end}" data-part="${p.part}">${mxPic(p.part, p.model)}<b>${esc(NOTE(p.part)?.label || shopName(p.part) || p.modelName)}</b><span class="muted small">${p.model === v.model ? '<span class="badge green">fits this model</span>' : `from the ${esc(p.modelName)}`}${sizeBadge(p.part, v.model, sl.name, tnw)}</span></button>`).join('')}</div>
           ${L.length > shown.length ? `<div class="row" style="margin-top:8px"><button class="btn small" data-act="tn-mmore">Show ${Math.min(TNM_N, L.length - shown.length)} more</button></div>` : ''}`;
       }
-      inner = `${mode}${ends}${pick}<p class="tn-note">${stag ? (end === 'rear' ? '<b>Rear wheels:</b> the game has only 56 rear-only rims (mostly from older cars), against 511 regular ones: a regular rim always goes on all four, so only these can be different on the back. They work on any car (tested on a PS5). The rear size is the Rear end of Wheel / Rim Size.' : '<b>Front wheels:</b> the back keeps its own rim.') : 'A rim picked here goes on all four wheels' + (rNow.part ? ' and takes the separate rear rim off' : '') + '.'}${dual ? ' Your car is a <b>dually</b>: only rims that come in a dually version are listed, so all six wheels match.' : ''} Sizes are rough estimates at the Wheel / Rim Size below. The 3D view shows the pick.</p>`;
+      inner = `${mode}${ends}${pick}<p class="tn-note">${stag ? (end === 'rear' ? '<b>Rear wheels:</b> the game has only 56 rear-only rims (mostly from older cars), against 511 regular ones: a regular rim always goes on all four, so only these can be different on the back. They work on any car (tested on a PS5). The rear size is the Rear end of Wheel / Rim Size.' : '<b>Front wheels:</b> the back keeps its own rim.') : 'A rim picked here goes on all four wheels' + (rNow.part ? ' and takes the separate rear rim off' : '') + '.'}${dual ? ' Your car is a <b>dually</b>: only rims that come in a dually version are listed, so all six wheels match.' : ''} Sizes are rough estimates at the Rim size and Wheel size below. The 3D view shows the pick.</p>`;
     }
     return `<div class="tn-row tn-menu${open ? ' open' : ''}"><div class="tn-rh"><b>Wheels</b><span class="muted small">${stag ? 'staggered' : 'the same rim front and rear'}</span>${stag ? '<span class="kt-tag ok">works on any car</span>' : ''}</div>
       <button class="tn-mopen" data-act="tn-menu" data-m="wheels"><span>Now: ${nowTxt}</span><span class="tn-mchev">${open ? 'Close ▴' : 'Change wheels ▾'}</span></button>
@@ -2287,7 +2302,7 @@
     const ups = new Set([...(v.upgrades?.installed || []), ...(d.upgrades[v.key] || [])]);
     const avg = f => { const x = tnNow(file, v, f); return (x.F + x.R) / 2; };
     const tire = tnTireNow(file, v);
-    return {engine: stage, turbo: !!tnInduction(file, v), trans: ups.has('transmission'), size: Math.max(0, avg('wheel') - RIM_MAX), width: avg('width'), height: avg('height'),
+    return {engine: stage, turbo: !!tnInduction(file, v), trans: ups.has('transmission'), size: Math.max(0, avg('wheel')), width: avg('width'), height: avg('height'),
       camber: avg('camber'), spacing: avg('spacing'), tire, tireCat: (TIRES?.tires || []).find(t => t.w === tire)?.cat};
   }
   // the car as it is in the save now (no unsaved changes): what the blue part of each stat bar shows
@@ -2296,7 +2311,7 @@
     const eng = ENGINE_WORDS.find(t => w.includes(t)) || '';
     const stage = eng ? (Object.values(ENGINE_FAM).find(F => F.some(x => x[0] === eng))?.findIndex(x => x[0] === eng) ?? -1) + 1 : 0;
     const ups = new Set(v.upgrades?.installed || []), tire = (TIRES?.tires || []).find(t => w.includes(t.w))?.w || '';
-    return {engine: stage, turbo: ups.has('turbo') || w.includes(TURBO) || w.includes(SUPER), trans: ups.has('transmission'), size: Math.max(0, avg('wheel') - RIM_MAX),
+    return {engine: stage, turbo: ups.has('turbo') || w.includes(TURBO) || w.includes(SUPER), trans: ups.has('transmission'), size: Math.max(0, avg('wheel')),
       width: avg('width'), height: avg('height'), camber: avg('camber'), spacing: avg('spacing'), tire, tireCat: (TIRES?.tires || []).find(t => t.w === tire)?.cat};
   }
   function tnStats(file, v) {
@@ -2321,7 +2336,7 @@
   function tnSlider(key, f, ax, val) {
     const T = ax === 'side' ? TN_SIDE : TN[f], pct = n => (n - T.min) / (T.max - T.min) * 100;
     const gl = pct(Math.max(T.min, T.game[0])), gh = pct(Math.min(T.max, T.game[1])), tl = pct(Math.max(T.min, T.tested[0])), th = pct(Math.min(T.max, T.tested[1]));
-    const z = ax === 'side' ? pct(0) : f === 'wheel' ? pct(RIM_MAX) : pct(Math.min(Math.max(0, T.min), T.max));
+    const z = ax === 'side' ? pct(0) : f === 'rim' ? pct(7) : pct(Math.min(Math.max(0, T.min), T.max));
     const at = v => v <= 0 ? '0%' : v >= 100 ? '100%' : `calc(var(--th) / 2 + (100% - var(--th)) * ${(v / 100).toFixed(4)})`;   // under the knob's center at that value (the ends run to the track's ends)
     const bg = `linear-gradient(90deg, var(--tn-unc) 0 ${at(Math.min(gl, tl))}, var(--tn-test) ${at(Math.min(gl, tl))} ${at(gl)}, var(--tn-game) ${at(gl)} ${at(gh)}, var(--tn-test) ${at(gh)} ${at(Math.max(gh, th))}, var(--tn-unc) ${at(Math.max(gh, th))} 100%)`;
     const zone = val >= T.game[0] && val <= T.game[1] ? 'game' : val >= T.tested[0] && val <= T.tested[1] ? 'test' : 'un';
@@ -2332,11 +2347,16 @@
       <output class="tn-val ${zone}">${ax === 'side' ? (val ? '+' + val : '0') : tnTxt(f, val)}</output></div>`;
   }
   // the car's rim at the slider's size, as a rough estimate in inches (front and rear when they differ)
-  function tnRimEst(file, v, now) {
+  // the rim Sizing (N) and wheel size (W) at each end, for the rough size estimates
+  function tnSizes(file, v) {
+    const r = tnNow(file, v, 'rim'), w = tnNow(file, v, 'wheel');
+    return {F: {N: r.F, W: w.F}, R: {N: r.R, W: w.R}};
+  }
+  function tnRimEst(file, v) {
     if (!rimSizes()) return '';
     const w = tnWords(file, v), rim = w.find(x => RIMSZ?.rim?.[x]?.r != null);
     if (!rim) return '';
-    const F = rimSize(rim, v.model, Math.min(TN.wheel.max, now.F), now.S || 0), R = rimSize(rim, v.model, Math.min(TN.wheel.max, now.R), now.S || 0);
+    const z = tnSizes(file, v), F = rimSize(rim, v.model, z.F), R = rimSize(rim, v.model, z.R);
     if (!F?.inch) return '';
     const one = z => `rim ≈${z.inch} in in a ≈${z.wheelIn} in wheel`;
     return `<p class="tn-note tn-est" title="${esc(EST_TIP)}">Rough estimate on this ${esc(v.label)}: ${F.inch === R?.inch && F.wheelIn === R?.wheelIn ? one(F) : `front ${one(F)}, rear ${one(R)}`}. Not the game’s numbers.</p>`;
@@ -2451,12 +2471,33 @@
       ${f === 'camber' || f === 'height' ? `<div class="tn-viz" data-f="${f}" data-kind="${tnKind(file, v)}">${tnViz(f, Math.max(T.min, Math.min(T.max, now.F)), Math.max(T.min, Math.min(T.max, now.R)), tnKind(file, v))}</div>` : ''}
       ${T.kit != null ? `<p class="tn-note tn-kitlbl"><i class="tn-kit"></i> ${T.kit}: the game’s own camber kit (tuner shop). Every value here is yours to pick; the kit itself isn’t put on.</p>` : ''}
       <p class="tn-note">${esc(T.note)}</p>
-      ${f === 'wheel' ? tnRimEst(file, v, now) : ''}
+      ${f === 'rim' ? tnRimEst(file, v) : ''}
       ${Math.min(now.F, now.R) < T.min ? `<p class="tn-note tn-over">This car has ${esc(T.label.toLowerCase())} past ${T.min} on it now (${now.F === now.R ? now.F : `front ${now.F}, rear ${now.R}`}, from an earlier test). The game stops at ${T.min}; moving a slider rewrites it within range.</p>` : ''}
       ${kitH ? `<p class="tn-note tn-kitlbl">The lift kit is on: these sliders include its +20 and keep the kit on from −10 to +50. Extra above sets front and rear together.</p>` : ''}
       ${Math.max(now.F, now.R) > T.max && !kitH ? `<p class="tn-note tn-over">This car has more than ${T.max} on it now (${now.F === now.R ? now.F : `front ${now.F}, rear ${now.R}`}, from an earlier test). The game doesn’t go bigger than ${T.max}; moving a slider rewrites it within range.</p>` : ''}
-      ${f === 'wheel' && now.F !== now.R && Math.abs(Math.min(now.F, RIM_MAX) - Math.min(now.R, RIM_MAX)) > RIM_AX_TESTED ? `<p class="tn-note tn-over">Front and rear rims ${Math.abs(Math.min(now.F, RIM_MAX) - Math.min(now.R, RIM_MAX))} sizes apart: the game’s own setups go up to ${RIM_AX_TESTED} apart, so more than that isn’t tested on a PS5 yet. Try it on a backup.</p>` : ''}
-      ${f === 'wheel' ? `<div class="tn-sub"><b>${esc(TN_SIDE.label)}</b>${Math.min(now.F, now.R) > RIM_MAX ? `${tnSlider(v.key, f, 'side', now.S || 0)}<p class="tn-note">${esc(TN_SIDE.note)}${now.S ? ` Rim now: ${Math.max(1, RIM_MAX - now.S)}.` : ''}</p>` : `<p class="tn-note">Works once Wheel / Rim Size is past 27 on the front and the rear. Below that, a smaller rim number is the same thing: more tire.</p>`}</div>` : ''}</div>`;
+      ${f === 'rim' && Math.abs(now.F - now.R) > RIM_AX_TESTED ? `<p class="tn-note tn-over">Front and rear rims ${Math.abs(now.F - now.R)} sizes apart: the game’s own setups go up to ${RIM_AX_TESTED} apart, so more than that isn’t tested on a PS5 yet. Try it on a backup.</p>` : ''}
+      ${f === 'wheel' ? tnDragRow(file, v) : ''}</div>`;
+  }
+  // DRAG SETUP (1.2.5, Dec 15, Tanner: "that really meaty rear tire look"): the wheels of the game's own drag kit in one
+  // click: the drag slick, skinny fronts (wheel size −3, width −1) and big wide rears (wheel size +1, width +3), and the
+  // rim size left alone (a smaller rim = more tire). "Big meaty rears" goes further: rear wheel size +8 (the most any of
+  // the game's own setups uses) and width +5 (width works to 10 on a PS5). Ride height is left alone.
+  const DRAG_TIRE = '168c3d09';
+  const DRAG_SETUPS = [
+    {id: 'game', name: 'Game drag setup', wheel: [-3, 1], width: [-1, 3]},
+    {id: 'meaty', name: 'Big meaty rears', wheel: [-3, 8], width: [-1, 5]},
+  ];
+  function tnDragRow(file, v) {
+    const k = esc(v.key), w = tnNow(file, v, 'wheel'), d = tnNow(file, v, 'width'), on = DRAG_SETUPS.find(x => x.wheel[0] === w.F && x.wheel[1] === w.R && x.width[0] === d.F && x.width[1] === d.R && tnWords(file, v).concat(draft(file).garage.swap[v.key]?.['tune:tire']?.add || []).includes(DRAG_TIRE));
+    return `<div class="tn-sub tn-drag"><b>Drag setup</b><div class="tn-segs">${DRAG_SETUPS.map(x => `<button class="tn-seg${on === x ? ' on' : ''}" data-act="tn-drag" data-key="${k}" data-d="${x.id}">${esc(x.name)}</button>`).join('')}</div>
+      <p class="tn-note">Puts on the <b>drag slick</b>, skinny fronts (wheel size −3, width −1) and big wide rears. <b>Game drag setup</b> is the game’s own drag kit (rears: wheel size +1, width +3). <b>Big meaty rears</b>: wheel size +8, width +5. The <b>Rim size stays</b>: take it down for even more tire. Ride height stays too (the game’s drag kit also rakes it, front −5 and rear +3: set that under Ride height if you want it).</p></div>`;
+  }
+  function tnDragSet(file, v, id) {
+    const d = DRAG_SETUPS.find(x => x.id === id); if (!d) return;
+    if (mxTireOf(file, v)) mxTireClear(file, v);   // one tire per car: the drag slick replaces a Mod shop tire pick
+    tnSet(file, v, 'wheel', d.wheel[0], d.wheel[1]);
+    tnSet(file, v, 'width', d.width[0], d.width[1]);
+    tnTireSet(file, v, DRAG_TIRE);
   }
   // the words a car picked in build mode ends up with: its stock build, then Tuning and the Mod shop on top
   function wbWords(file, v) {
@@ -2559,13 +2600,13 @@
   }
   // the record's words of a car with the draft on top (Copy parts' adds, the swaps' removals)
   function carWords(file, v) {
-    const g = draft(file).garage, add = g.parts[v.key]?.add || [], rm = new Set();
+    const g = draft(file).garage, cfg = g.swap[v.key]?.cfg, add = [...(cfg?.add || []), ...(g.parts[v.key]?.add || [])], rm = new Set();   // + a game configuration's parts (1.2.5)
     for (const x of Object.values(g.swap[v.key] || {})) for (const w of x.remove || []) rm.add(w);
     const base = g.reset[v.key] ? (stockOf(v.model)?.parts || []) : (v.partWords || v.mods?.words || []);
     const C = M3S?.ready?.();
-    if (C && add.length && g.parts[v.key]?.replace !== false) {   // REPLACE: a copied part takes out the car's own part of that slot
+    if (C && g.parts[v.key]?.add?.length && g.parts[v.key]?.replace !== false) {   // REPLACE: a copied part takes out the car's own part of that slot
       const slotOf = (w, m) => C.garage[m]?.mods[w]?.slot ?? (C.byPart[w] || [])[0]?.slot;
-      const taken = new Set(add.map(w => slotOf(w, v.model)).filter(Boolean));
+      const taken = new Set(g.parts[v.key].add.map(w => slotOf(w, v.model)).filter(Boolean));
       for (const w of base) if (!add.includes(w) && taken.has(slotOf(w, v.model))) rm.add(w);
     }
     return [...base.filter(w => !rm.has(w)), ...add.filter(w => !rm.has(w))];
@@ -2733,7 +2774,7 @@
           ${sl.name === 'rims' && isDually(v.model) ? `<label class="check"><input type="checkbox" data-act="mx-dually" ${X.dually !== false ? 'checked' : ''}> Only rims for all 6 wheels</label>` : ''}
           ${['rims', 'tyres'].includes(sl.name) && C.slotByName[sl.name + '_rear'] ? `<label class="check"><input type="checkbox" data-act="mx-rear" ${S.mxRear !== false ? 'checked' : ''}> Front and rear (takes out a separate rear ${sl.name === 'rims' ? 'rim' : 'tyre'})</label>` : ''}</div>
         ${sl.name === 'rims' && isDually(v.model) ? `<div class="note yellow small">Your ${esc(v.label)} is a <b>dually</b> (doubled rear wheels). Only rims that come in a dually version go on all six wheels; any other rim changes the front wheels only, which is why the back can keep its old wheels. ${X.dually !== false ? 'Showing just those (14 in the game) under Every car’s parts.' : ''}</div>` : ''}
-        ${['rims', 'rims_rear'].includes(sl.name) ? `<p class="muted small" style="margin:-4px 0 10px"><b>Rough estimates.</b> “Fills ≈84%” is how much of the tire’s height the rim takes and “≈24 in” its size on your ${esc(v.label)} at its Wheel / Rim Size now (${esc(String(Math.min(TN.wheel.max, tnNow(s.file, v, 'wheel').F)))}; change it on Tuning, past 27 too). From the 3D models and a guess for each size step: the game’s own numbers aren’t known, so they can be off by a few inches.</p>` : ''}
+        ${['rims', 'rims_rear'].includes(sl.name) ? `<p class="muted small" style="margin:-4px 0 10px"><b>Rough estimates.</b> “Fills ≈84%” is how much of the tire’s height the rim takes and “≈24 in” its size on your ${esc(v.label)} at its Rim size and Wheel size now (rim ${esc(String(tnNow(s.file, v, 'rim').F))}, wheel ${esc(tnTxt('wheel', tnNow(s.file, v, 'wheel').F))}; change them on Tuning). From the 3D models and a guess for each size step: the game’s own numbers aren’t known, so they can be off by a few inches.</p>` : ''}
         ${typeof typeRow === 'string' ? typeRow : ''}
         ${X.prev ? `<div class="note cyan small">Previewing <b>${esc(mxName(X.prev, v.model))}</b> on your ${esc(v.label)}. <button class="btn small primary lit" data-act="mx-use" data-part="${X.prev}">Use this</button> <button class="btn small" data-act="mx-unprev">Stop preview</button></div>` : ''}
         ${sl.name === 'rims_rear' ? `<div class="note green small"><b>Staggered wheels:</b> this is the back wheels only. Pick the front rim under Rims with “Front and rear” unticked, then the back one here. <span class="badge green">works on any car</span> (tested on a PS5 on 13 cars, Dec 11). Only the game’s rear-only rims (the ones the cars with a separate back rim came with) can go on the back, so the list is shorter than Rims. A rear rim with a higher “Fills” share looks bigger than the front: the wheel size is one for the whole car.</div>` : ''}
@@ -2741,12 +2782,12 @@
         ${!ownHas && ['rims', 'tyres'].includes(sl.name) ? `<div class="note yellow small">Your ${esc(v.label)}’s ${sl.name === 'rims' ? 'wheels are' : 'tyres are'} built into the model: the game offers no ${sl.name} for it. A ${sl.name === 'rims' ? 'rim' : 'tyre'} from another car is added on top and may not show in the game. Experimental: try it on a backup.</div>` : ''}
         ${builtIn.length && ['rims', 'tyres'].includes(sl.name) ? `<p class="muted small">Not listed under From your cars: ${esc(builtIn.join(', '))}. Their ${sl.name === 'rims' ? 'wheels' : 'tyres'} come with the model itself (no part in the save), so there’s nothing to copy. Their shop ${sl.name} are under Every car’s parts.</p>` : ''}
         ${mine.length ? `<div class="mo-sec">From your cars</div><div class="mx-parts" style="margin-bottom:10px">${mine.map(p => `<button class="mxp ${p.part === now.part ? 'cur' : ''} ${p.part === X.prev ? 'prev' : ''}" data-act="mx-prev" data-part="${p.part}">
-            ${mxPic(p.part, p.model)}<b>${esc(NOTE(p.part)?.label || (p.cars.length > 1 ? `Same part on ${p.cars.length} of your cars` : p.cars[0] + '’s'))}</b><span class="muted small">on your ${esc(p.cars.join(', your '))}${p.model === v.model ? ' · <span class="badge green">fits this model</span>' : ''}${sizeBadge(p.part, v.model, sl.name, tnNow(s.file, v, 'wheel'))}${p.cars.length > 2 && ['rims', 'tyres'].includes(sl.name) ? ' · likely the game’s standard part: on most of these the wheels you see come with the model' : ''}</span><code class="small">${p.part}</code></button>`).join('')}</div>
+            ${mxPic(p.part, p.model)}<b>${esc(NOTE(p.part)?.label || (p.cars.length > 1 ? `Same part on ${p.cars.length} of your cars` : p.cars[0] + '’s'))}</b><span class="muted small">on your ${esc(p.cars.join(', your '))}${p.model === v.model ? ' · <span class="badge green">fits this model</span>' : ''}${sizeBadge(p.part, v.model, sl.name, tnSizes(s.file, v))}${p.cars.length > 2 && ['rims', 'tyres'].includes(sl.name) ? ' · likely the game’s standard part: on most of these the wheels you see come with the model' : ''}</span><code class="small">${p.part}</code></button>`).join('')}</div>
         ${noRec.length ? `<p class="muted small">Not here: ${esc(noRec.join(', '))}. A car in the impound, in storage or in a story spot has no parts record in the save; park it in a garage spot in the game and save to use its parts.</p>` : ''}<div class="mo-sec">Every car’s parts</div>` : ''}
         <div class="mx-parts">
           <button class="mxp ${!now.part ? 'cur' : ''}" data-act="mx-none"><b>Nothing</b><span class="muted small">take the part off</span></button>
           ${shown.map(p => `<button class="mxp ${p.part === now.part ? 'cur' : ''} ${p.part === X.prev ? 'prev' : ''}" data-act="mx-prev" data-part="${p.part}">
-            ${mxPic(p.part, p.model)}<b>${esc(NOTE(p.part)?.label || shopName(p.part) || p.modelName)}</b>${shopName(p.part) && !NOTE(p.part)?.label ? `<span class="muted small">${esc(p.modelName)}</span>` : ''}<span class="muted small">${p.model === v.model ? '<span class="badge green">fits this model</span>' : `from the ${esc(p.modelName)}`}${engineOpts.has(p.part) ? ' · <span class="badge green">in this car’s shop</span>' : ''}${sizeBadge(p.part, v.model, sl.name, tnNow(s.file, v, 'wheel'))}</span>
+            ${mxPic(p.part, p.model)}<b>${esc(NOTE(p.part)?.label || shopName(p.part) || p.modelName)}</b>${shopName(p.part) && !NOTE(p.part)?.label ? `<span class="muted small">${esc(p.modelName)}</span>` : ''}<span class="muted small">${p.model === v.model ? '<span class="badge green">fits this model</span>' : `from the ${esc(p.modelName)}`}${engineOpts.has(p.part) ? ' · <span class="badge green">in this car’s shop</span>' : ''}${sizeBadge(p.part, v.model, sl.name, tnSizes(s.file, v))}</span>
             <code class="small">${p.part}</code>${p.pieces ? '' : '<span class="badge">no 3D</span>'}</button>`).join('')}
         </div>${list.length > shown.length ? `<div class="row" style="margin-top:10px"><button class="btn small" data-act="mx-more">Show ${Math.min(60, list.length - shown.length)} more</button></div>` : ''}
         <p class="muted small" style="margin-top:8px">Click a part to see it on the car. “Use this” puts it in your edits. A part from another model sits where it sits on that car (a bumper may float, as in the game); wheels go on this car’s hubs.</p></div>`;
@@ -2772,6 +2813,7 @@
         <div class="card tube purple mx-stage"><div class="m3-wrap"><div id="m3-slot" class="m3-slot"></div>${M3_WARN}</div>
           <div class="row" style="margin-top:8px"><button class="btn small" data-act="m3-reset">Reset view</button><label class="check small" title="The 3D view stays on screen while you scroll the menus"><input type="checkbox" data-act="pin3d" ${pin3d() ? 'checked' : ''}> Keep 3D in view</label><span class="muted small" id="m3-msg">${esc(M3MSG)}</span></div></div>
         <div class="mx-col">${browser || `<div class="card tube purple mx-slots"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">${esc(v.label)}${gv ? '' : ' <span class="badge red">no 3D model of this car</span>'}</h3><button class="btn small" data-act="mb-save" data-key="${esc(v.key)}" ${v.virtual ? 'hidden' : ''} style="margin-left:auto">Save as My Build</button></div>
+          ${cfgRow(s.file, v)}
           ${own.map(slotRow).join('')}
           ${more.length ? `<details ${X.slot && more.some(x => x.hash === X.slot) ? 'open' : ''}><summary class="muted small" style="margin-top:10px">More slots any car can try</summary>${more.map(slotRow).join('')}</details>` : ''}
           ${(() => { const L = shopSlots(s.file, v); if (!L.length) return '';
@@ -2835,9 +2877,9 @@
   // axle, and the Wheel / Rim Size slider as rim steps from the game's default (7) and how much bigger the wheel is past 27
   function m3Fit(file, v) {
     const n = f => { try { return tnNow(file, v, f) || {}; } catch { return {}; } };
-    const H = n('height'), C = n('camber'), P = n('spacing'), Wh = n('wheel');
+    const H = n('height'), C = n('camber'), P = n('spacing'), Rm = n('rim'), Wh = n('wheel');
     const ax = k => {
-      const F = Wh[k], S = +Wh.S || 0, N = F == null ? RIM_EST.base : F <= RIM_MAX ? F : RIM_MAX - S, W = F == null ? 0 : Math.max(0, Math.min(15, F - RIM_MAX));
+      const N = Rm[k] == null ? RIM_EST.base : Rm[k], W = Math.max(-15, Math.min(15, +Wh[k] || 0));
       return {ride: +H[k] || 0, camber: +C[k] || 0, spacing: +P[k] || 0, rimSteps: N - RIM_EST.base, grow: +(1 + RIM_EST.perWheel * W).toFixed(4)};
     };
     return {f: ax('F'), r: ax('R')};
@@ -2927,20 +2969,20 @@
   // look); past 27, wheel size W (1-15) makes the whole wheel RIM_EST.perWheel bigger a step, the rim keeping its share.
   // Both rates are guesses to tune against the game (an in-game photo next to a known size).
   const RIM_EST = {base: 7, perRim: 0.0125, perWheel: 0.04, minFill: 0.2, maxFill: 0.95};
-  function rimSize(part, model, F = null, S = 0) {
+  function rimSize(part, model, z = null) {
     const R = RIMSZ?.rim?.[part]; if (!R || R.r == null) return null;
-    const tyre = RIMSZ.tyre?.[model], whole = R.r >= 0.97;
-    const N = F == null ? RIM_EST.base : F <= RIM_MAX ? F : RIM_MAX - S, W = F == null ? 0 : Math.max(0, Math.min(15, F - RIM_MAX));
+    const tyre = RIMSZ.tyre?.[model], whole = R.r >= 0.97, F = z;
+    const N = z ? z.N : RIM_EST.base, W = z ? Math.max(-15, Math.min(15, z.W || 0)) : 0;
     const fill = whole ? R.r : Math.max(RIM_EST.minFill, Math.min(RIM_EST.maxFill, R.r + (N - RIM_EST.base) * RIM_EST.perRim));
     const wheel = tyre ? tyre * (1 + RIM_EST.perWheel * W) : null;
     return {pct: Math.round(fill * 100), inch: wheel ? Math.round(fill * wheel / 0.0254) : null, wheelIn: wheel ? Math.round(wheel / 0.0254) : null, whole, fit: F != null};
   }
-  const EST_TIP = 'Rough estimate, not the game’s numbers: from the 3D models and this car’s Wheel / Rim Size (Tuning). It can be off by a few inches.';
+  const EST_TIP = 'Rough estimate, not the game’s numbers: from the 3D models and this car’s Rim size and Wheel size (Tuning). It can be off by a few inches.';
   // DUALLIES (Predatuh): trucks with doubled rear wheels (Moocher, Sandking XT, Bison 3800…) take a rim on all six wheels
   // only when the rim comes in a dually version (14 do); any other rim changes the front wheels only.
   const isDually = model => !!RIMSZ?.duallyModels?.includes(model);
   const duallyRim = part => !!RIMSZ?.dually?.includes(part);
-  const sizeBadge = (part, model, slName, tn) => { if (slName !== 'rims' && slName !== 'rims_rear') return ''; const ax = tn ? (slName === 'rims_rear' ? tn.R : tn.F) : null, z = rimSize(part, model, ax, tn?.S || 0);
+  const sizeBadge = (part, model, slName, tn) => { if (slName !== 'rims' && slName !== 'rims_rear') return ''; const ax = tn ? (slName === 'rims_rear' ? tn.R : tn.F) : null, z = rimSize(part, model, ax);
     const fit = isDually(model) && slName === 'rims' ? (duallyRim(part) ? ' · <span class="badge green">all 6 wheels</span>' : ' · <span class="badge orange">front wheels only</span>') : '';   // a rear rim is never a front-only one
     if (!z) return fit;
     return ` · <span class="badge ${z.pct >= 80 ? 'yellow' : ''}" title="${esc(EST_TIP)}">${z.whole ? 'whole wheel' : `fills ≈${z.pct}%`}${z.inch && !z.whole ? ` · ≈${z.inch} in` : ''} · rough estimate</span>${fit}`; };
@@ -2950,6 +2992,44 @@
   const WMAX_KEY = 'ple-wheel-max';
   const wheelMax = () => { try { return {on: true, tyre: 'street', ...JSON.parse(localStorage.getItem(WMAX_KEY) || '{}')}; } catch { return {on: true, tyre: 'street'}; } };
   const wheelMaxSet = o => { try { localStorage.setItem(WMAX_KEY, JSON.stringify({...wheelMax(), ...o})); } catch { /* storage off */ } };
+  // GAME CONFIGURATIONS (1.2.5, Dec 15, Tanner: "save garage ... has like a configuration dropdown menu to see all the
+  // specific in game configs for different models"): the game's own versions of each model (its carvariations, from the
+  // 3D data Save Garage exports: configurations[n].parts / implied / paint / emergency, ui/garage3d.js readGarage), as
+  // Save Garage's 3D view and its "game configuration looks" list them. Picking one swaps the car's parts for that
+  // configuration's (body kit, bumpers, lights, rims, tires, liveries, and any stance parts it has); Tuning picks of a
+  // family the configuration doesn't set stay, the paint stays. A part swap like any other: EXPERIMENTAL.
+  function cfgOf(v) { const C = M3S?.ready?.(), gv = C?.garage?.[v.model]; return gv ? Object.entries(gv.configs).filter(([, c]) => c.parts.length).map(([n, c]) => ({n, c})) : []; }
+  function cfgSet(file, v, n) {
+    const C = M3S?.ready?.(), gv = C?.garage?.[v.model], c = gv?.configs?.[n], g = draft(file).garage; if (!c) return;
+    (g.swap[v.key] ||= {}); delete g.swap[v.key].cfg;
+    for (const h of Object.keys(c.slots)) { delete g.swap[v.key][h]; const nm = C.slots[h]?.name; if (nm && g.mods[v.key]) delete g.mods[v.key][nm]; }   // Mod shop picks for its slots come off: it's the new start
+    if (g.mods[v.key] && !Object.keys(g.mods[v.key]).length) delete g.mods[v.key];
+    // engine, turbo and transmission stay the car's own; trackers and the non-spawnable marker never go on (engine garage.py
+    // TRACKERS / OMITTED_PARTS: a game configuration can list the integrated tracker, which keeps a car out of mod shops)
+    const perf = new Set([...ENGINE_WORDS, TURBO, SUPER, UPGRADE_ROWS().transmission.word, 'bcd8a25f', '3a402c7e', '499debec', '6cfddd3e', '41c9fac3']);
+    const words = carWords(file, v), want = [...new Set([...c.parts, ...c.implied])].filter(w => !perf.has(w)), R = tnRev();
+    const U = new Set(Object.keys(gv.mods)); for (const x of Object.values(gv.configs)) for (const w of [...x.parts, ...x.implied]) U.add(w);
+    const famOf = w => R.get(w)?.[0] || (SIZE_WORDS.includes(w) ? 'rim' : null), fams = new Set(want.map(famOf).filter(Boolean));
+    const tires = tnTireAll(), hasTire = want.some(w => tires.includes(w));
+    const body = w => gv.mods[w]?.body || C.names?.[gv.mods[w]?.slot] === 'chassis';
+    const slotOf = w => gv.mods[w]?.slot ?? (C.byPart[w] || [])[0]?.slot, its = new Set(Object.keys(c.slots));   // a part from another car in a slot the configuration fills comes off too
+    const remove = words.filter(w => !want.includes(w) && !body(w) && !perf.has(w) && (U.has(w) || its.has(slotOf(w)) || fams.has(famOf(w)) || (hasTire && tires.includes(w))));
+    for (const f of fams) delete g.swap[v.key]['tune:' + f];   // its own stance parts win over a Tuning pick of that family
+    if (hasTire) delete g.swap[v.key]['tune:tire'];
+    g.swap[v.key].cfg = {part: null, slot: 'config', label: 'Game configuration', name: `Configuration ${n}${c.emergency ? ' (police / emergency)' : ''}`, n,
+      add: want.filter(w => !words.includes(w)), remove};
+    saveDraft();
+  }
+  function cfgRow(file, v) {
+    const L = cfgOf(v); if (!L.length) return '';
+    const x = draft(file).garage.swap[v.key]?.cfg, closest = x ? null : M3S?.closestCfg?.(v.model, carWords(file, v)), sel = S.cfgSel?.[v.key] ?? x?.n ?? closest ?? L[0].n;
+    const opt = ({n, c}) => `<option value="${esc(n)}"${String(n) === String(sel) ? ' selected' : ''}>Configuration ${esc(n)}${c.emergency ? ' · police / emergency' : ''}${x && String(x.n) === String(n) ? ' · picked' : !x && String(closest) === String(n) ? ' · closest to yours' : ''}</option>`;
+    const pc = L.find(y => String(y.n) === String(sel))?.c;
+    return `<div class="card cfg-card" style="margin:0 0 12px;padding:12px 14px"><div class="row" style="gap:8px;align-items:center"><h4 style="margin:0">Game configurations</h4><span class="muted small">${L.length} for this model</span><span class="badge yellow">experimental</span></div>
+      <div class="row" style="gap:8px;margin-top:8px;align-items:center"><select data-act="cfg-sel" data-key="${esc(v.key)}" style="flex:1;min-width:0">${L.map(opt).join('')}</select>${pc?.paint ? `<span class="cfg-paint" title="This configuration’s own paint (yours stays)" style="background:${esc(pc.paint)}"></span>` : ''}
+        <button class="btn small primary" data-act="cfg-use" data-key="${esc(v.key)}">Put it on</button>${x ? `<button class="btn small" data-act="cfg-undo" data-key="${esc(v.key)}">Undo</button>` : ''}</div>
+      <p class="muted small" style="margin:8px 0 0">${x ? `<b>${esc(x.name)}</b> is on (not saved yet). ` : ''}The versions of this model the game itself spawns: each has its own body kit, bumpers, lights, rims, tires and liveries${L.some(y => y.c.emergency) ? ', and the police or emergency ones their light bars' : ''}. Putting one on swaps your car’s parts for its parts and starts the Mod shop from there; your paint and Tuning stay. The 3D view shows it.</p></div>`;
+  }
   function mxUse(file, v, slHash, part) {
     mxUse0(file, v, slHash, part);
     const sl = M3().ready().slots[slHash], W = wheelMax();
@@ -4558,6 +4638,10 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.2.5', 'Dec 15, 2026', [
+      'Tuning → Tires &amp; wheels: <b>Rim size</b> and <b>Wheel size</b> are now two sliders. Wheel size makes the whole wheel and tire taller (or smaller, down to −15), and the rim size stays where you put it, so a <b>small rim with a big wheel size</b> gives a tall tire. Before, one slider did both and a size past 27 always put the biggest rim on.',
+      'Tuning: a <b>Drag setup</b> button: the drag slick, skinny fronts and big wide rears in one click (the game’s own drag kit, or Big meaty rears). Tire width can go below 0 for skinnier fronts.',
+      'Mod shop: <b>Game configurations</b>: every version of the model the game itself spawns (police and emergency ones marked), to put on your car as a starting point.']],
     ['1.2.4', 'Dec 15, 2026', [
       'Mod shop → Lights &amp; glass: <b>Tail lights</b> tint on every car (smoked 10–90% and 8 colors), not only the 45 the shop sells it on.',
       'Tuning → Wheels → Staggered → Rear wheels: says why the list is short (the game has 56 rear-only rims), and no more wrong “front wheels only” tag on duallies.',
@@ -5070,6 +5154,10 @@
       case 'xb-send': xbSend(false); break;
       case 'xb-restore': xbSend(true); break;
       case 'xb-folder': api('/api/xbox-cloud/folder', {body: {which: 'download'}}).catch(e => toast(errText(e), 'red')); break;
+      case 'cfg-use': { const v = carOf(s.file, b.dataset.key); if (!v) break; const n = S.cfgSel?.[v.key] ?? $('select[data-act="cfg-sel"]')?.value; if (n == null) break;
+        cfgSet(s.file, v, String(n)); M3SIG = ''; render(true); toast(`Configuration ${n} is on your ${v.label}. Save to put it in the game.`); break; }
+      case 'cfg-undo': { const v = carOf(s.file, b.dataset.key); if (!v) break; const g = draft(s.file).garage; delete g.swap[v.key]?.cfg; if (g.swap[v.key] && !Object.keys(g.swap[v.key]).length) delete g.swap[v.key]; saveDraft(); M3SIG = ''; render(true); break; }
+      case 'tn-drag': { const v = carOf(s.file, b.dataset.key); if (!v) break; tnDragSet(s.file, v, b.dataset.d); render(true); toast('Drag setup on: drag slick, skinny fronts, big rears.'); break; }
       case 'tn-coal': { const v = carOf(s.file, b.dataset.key); if (!v) break; coalSet(s.file, v, b.dataset.on === '1'); render(true); break; }
       case 'tn-stagger': { const v = carOf(s.file, b.dataset.key), C = M3S?.ready?.(), sl = C?.slotByName?.[b.dataset.slot]; if (!v || !sl) { toast('The parts are still loading. Try again in a moment.', 'orange'); break; }
         const X = S.mx ||= {key: null, slot: null, q: '', prev: null, n: 60, only3d: true};
@@ -5250,6 +5338,7 @@
       if (ax === 'side') tnSet(s.file, v, f, now.F, now.R, n); else if (ax === 'rear') tnSet(s.file, v, f, now.F, n); else tnSet(s.file, v, f, n, now.R); t.blur(); render(true); } }
     else if (t.dataset.act === 'mx-engine') { const G = S.garage[s.file], v = carOf(s.file, t.dataset.key); if (v) { engineSet(s.file, v, t.value || ''); M3SIG = ''; render(true); } }
     else if (t.dataset.act === 'mx-light') { const G = S.garage[s.file], v = carOf(s.file, t.dataset.key); if (v && LIGHTS[t.dataset.kind]) { lightSet(s.file, v, t.dataset.kind, t.value || ''); M3SIG = ''; render(true); } }
+    else if (t.dataset.act === 'cfg-sel') { (S.cfgSel ||= {})[t.dataset.key] = t.value; render(true); }
     else if (t.dataset.act === 'mx-rimcol') { const G = S.garage[s.file], v = carOf(s.file, t.dataset.key); if (v) { rimColourSet(s.file, v, t.value || null); M3SIG = ''; render(true); } }
     else if (t.dataset.act === 'mx-susp') { const G = S.garage[s.file], v = carOf(s.file, t.dataset.key); if (v) { suspSet(s.file, v, t.value || null); M3SIG = ''; render(true); } }
     else if (t.dataset.act === 'mx-dually') { (S.mx ||= {}).dually = t.checked; render(true); }

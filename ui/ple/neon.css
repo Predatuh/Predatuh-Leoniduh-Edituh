@@ -956,3 +956,6 @@ div.car[role="button"] { color: inherit; font: inherit; }
 .car-big-go .btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 18px; font-size: 20px; text-align: left; }
 .car-big-go .btn span { font-size: 13px; font-weight: 400; opacity: .8; }
 @media (max-width: 700px) { .car-big-go { grid-template-columns: 1fr; } }
+/* 1.2.5: the game configuration's own paint next to its dropdown */
+.cfg-paint { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); box-shadow: inset 0 0 0 2px rgb(0 0 0 / .35); }
+.tn-drag .tn-segs { margin: 6px 0 2px; }
