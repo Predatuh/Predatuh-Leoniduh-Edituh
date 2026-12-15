@@ -142,14 +142,17 @@ async function botw(env, who) {
 
 // ---- Discord: a locked voice channel at the top of the server named "🔧 Build count: 1,234" (builds made, all time).
 // Runs from the Cron trigger (every 10 minutes; Discord allows 2 renames per 10 minutes). Needs the secret
-// DISCORD_BOT_TOKEN (a bot in the server with Manage Channels). DISCORD_GUILD_ID is optional: without it the bot's first
+// DISCORD_BOT_TOKEN (a bot in the server with Manage Channels). BUILD_COUNT_START (optional) is added to the count.
+// DISCORD_GUILD_ID is optional: without it the bot's first
 // server is used. The channel is made the first time if it isn't there.
 async function discordCount(env) {
   const tok = env.DISCORD_BOT_TOKEN;
   if (!tok || !env.DB) return {skipped: 'no_token'};
   const api = (p, init = {}) => fetch('https://discord.com/api/v10' + p, {...init, headers: {Authorization: 'Bot ' + tok,
     'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (https://github.com/Predatuh/Predatuh-Leoniduh-Edituh, 1)'}});
-  const n = (await env.DB.prepare("SELECT COALESCE(SUM(n), 0) AS n FROM counts WHERE kind = 'created'").first())?.n || 0;
+  // BUILD_COUNT_START (optional plain variable): a number added on top, e.g. builds made before counting began
+  const start = Math.max(0, parseInt(String(env.BUILD_COUNT_START || '0').replace(/[^0-9]/g, ''), 10) || 0);
+  const n = start + ((await env.DB.prepare("SELECT COALESCE(SUM(n), 0) AS n FROM counts WHERE kind = 'created'").first())?.n || 0);
   const name = `🔧 Build count: ${Number(n).toLocaleString('en-US')}`;
   let guild = env.DISCORD_GUILD_ID;
   if (!guild) {

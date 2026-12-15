@@ -85,7 +85,8 @@ every 10 minutes by the Worker. Nobody has to click anything: the number is in t
    Bot → Reset Token → copy the token.
 2. **Worker code:** paste the new `worker.js` and press Deploy.
 3. **Secret:** Worker → Settings → Variables and Secrets → Add → type Secret, name `DISCORD_BOT_TOKEN`, value the token.
-   (Optional plain variable `DISCORD_GUILD_ID` if the bot is in more than one server.)
+   (Optional plain variable `DISCORD_GUILD_ID` if the bot is in more than one server, and `BUILD_COUNT_START`: a number
+   the count starts from, added on top of the builds counted.)
 4. **Timer:** Worker → Settings → Trigger Events → Add → Cron Triggers → every 10 minutes (`*/10 * * * *`).
 
 Within 10 minutes the channel appears (the first run makes it) and keeps its number up to date. Discord allows only
