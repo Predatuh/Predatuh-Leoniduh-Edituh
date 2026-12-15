@@ -150,8 +150,9 @@ async function discordCount(env) {
   if (!tok || !env.DB) return {skipped: 'no_token'};
   const api = (p, init = {}) => fetch('https://discord.com/api/v10' + p, {...init, headers: {Authorization: 'Bot ' + tok,
     'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (https://github.com/Predatuh/Predatuh-Leoniduh-Edituh, 1)'}});
-  // BUILD_COUNT_START (optional plain variable): a number added on top, e.g. builds made before counting began
-  const start = Math.max(0, parseInt(String(env.BUILD_COUNT_START || '0').replace(/[^0-9]/g, ''), 10) || 0);
+  // BUILD_COUNT_START (optional plain variable): a number added on top, e.g. builds made before counting began.
+  // Without it the count starts at 6572 (Tanner, Dec 15).
+  const start = Math.max(0, parseInt(String(env.BUILD_COUNT_START ?? '6572').replace(/[^0-9]/g, ''), 10) || 0);
   const n = start + ((await env.DB.prepare("SELECT COALESCE(SUM(n), 0) AS n FROM counts WHERE kind = 'created'").first())?.n || 0);
   const name = `🔧 Build count: ${Number(n).toLocaleString('en-US')}`;
   let guild = env.DISCORD_GUILD_ID;
