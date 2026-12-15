@@ -4762,6 +4762,8 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.3.2', 'Dec 15, 2026', [
+      'Tutorial: a new <b>Xbox</b> section (Windows, experimental): getting your Xbox cloud saves, sending them back, Restore backup, how the sign-in works and what players have tested on Xbox.']],
     ['1.3.1', 'Dec 15, 2026', [
       'Tuning → Ride height: the lift warning now shows <b>right in the truck picture</b>, above the roof, so you see it while you drag.']],
     ['1.3.0', 'Dec 15, 2026', [
@@ -4885,7 +4887,7 @@
   // as the tutorial doc. The pop-up that offers it when the app opens is tutPrompt below.
   const tutPic = (f, alt, narrow) => `<button class="tut-pic${narrow ? ' narrow' : ''}" data-act="tut-pic" data-src="ple/tutorial/${f}" data-alt="${esc(alt)}" title="Click to see it bigger"><img src="ple/tutorial/${f}" alt="${esc(alt)}" loading="lazy"></button>`;
   const tutGo = (href, label) => `<div class="row" style="margin-top:12px"><a class="btn small primary lit" href="${href}">${label}</a></div>`;
-  const TUT_STEPS = [['tut-1', 'Find your PS5'], ['tut-2', 'Sign in'], ['tut-3', 'Pair'], ['tut-4', 'Download'], ['tut-5', 'Edit'], ['tut-6', 'Save'], ['tut-7', 'Send back'], ['tut-more', 'Other ways'], ['tut-help', 'Problems']];
+  const TUT_STEPS = [['tut-1', 'Find your PS5'], ['tut-2', 'Sign in'], ['tut-3', 'Pair'], ['tut-4', 'Download'], ['tut-5', 'Edit'], ['tut-6', 'Save'], ['tut-7', 'Send back'], ['tut-xbox', 'Xbox'], ['tut-more', 'Other ways'], ['tut-help', 'Problems']];
   function tutStep(id, n, tone, title, body) {
     return `<div class="card tube ${tone} tut-step" id="${id}"><h2 class="neon ${tone} soft">${n ? `<span class="tut-n">Step ${n}</span>` : ''}${title}</h2>${body}</div>`;
   }
@@ -4911,7 +4913,8 @@
         <p><b>What you need</b></p><ul class="tut-list"><li>A PS5 with GTA VI and at least one story save.</li><li>This PC on the same home network as the PS5 (Wi-Fi or cable).</li>
           <li>A GarlicSaves account. GarlicSaves decrypts your saves so they can be edited, then encrypts and signs them again for your PS5.</li><li>About 15 minutes the first time. After that, an edit takes a few minutes.</li></ul>
         <p>Everything starts on the <b>Home</b> page, in the card <b>Get saves from your PS5</b>. Its four lights turn on as you go: <b>PS5 found</b>, <b>Signed in</b>, <b>Paired</b> and <b>Saves downloaded</b>. Steps 1 to 4 light them up one by one. Then you edit, save, and send the save back.</p>
-        ${tutPic('1-home.webp', 'The Get saves from your PS5 card on Home, with the buttons for steps 1 to 4 circled', true)}`)}
+        ${tutPic('1-home.webp', 'The Get saves from your PS5 card on Home, with the buttons for steps 1 to 4 circled', true)}
+        <p><b>Playing on Xbox?</b> Steps 1 to 4 and 7 are for a PS5. Read <button class="link" data-act="tut-jump" data-id="tut-xbox">Xbox</button> instead; steps 5 and 6 work the same.</p>`)}
       ${tutStep('tut-1', 1, 'pink', 'Find your PS5', `<p>The app looks for your PS5 on your network and remembers it. This lights up <b>PS5 found</b>.</p>
         <ol class="tut-list"><li>Turn the PS5 on. Rest mode works too if <b>Stay Connected to the Internet</b> is on (PS5: Settings → System → Power Saving → Features Available in Rest Mode).</li>
           <li>On <b>Home</b>, under <b>1 · Your PS5</b>, press <b>Find my PS5</b>.</li><li>Your PS5 shows up in a list. Press <b>Use this PS5</b>.</li></ol>
@@ -4960,6 +4963,26 @@
         ${tutPic('7-send.webp', 'Send it back: tick the box after deleting the PS5 save, then Send save to PS5')}
         <p><b>Load it in GTA VI</b></p><p>Start GTA VI and go to Story Mode → Load Game. Load the save you edited, not the Autosave: <b>Continue</b> loads the Autosave. Check your edits before you play on.</p>
         <p><b>Sending to another account</b></p><p>If the PS5 has more than one account, <b>Send it to</b> lets you pick one. The app signs the save for that account first. On the PS5, switch to that account before you delete its GTA VI save.</p>${tutGo('#/save', 'Go to Save &amp; download')}`)}
+      ${tutStep('tut-xbox', 0, 'green', 'Xbox (Windows, experimental)', `<p>On a Windows PC the app can download GTA VI’s cloud saves from your Xbox account and send edited ones back. Your Xbox then syncs them. This comes from Save Garage’s engine (the Xbox cloud transfer by LotteWS).</p>
+        <div class="note yellow"><b>Experimental.</b> Tested on Xbox by players (on an Xbox Series X and an Xbox Series S), not by us. It needs Windows: not a Mac. Microsoft doesn’t offer this to other apps and doesn’t support replacing cloud saves this way, so it may stop working at any time. Use it at your own risk, with a copy of your save.</div>
+        <p><b>What you need</b></p><ul class="tut-list"><li>A Windows 10 or 11 PC with the <b>Xbox app</b>, signed in with the account you play GTA VI on.</li><li>GTA VI on an Xbox Series X|S, with cloud saves.</li></ul>
+        <p><b>Get your saves</b></p><ol class="tut-list"><li>On the Xbox, save your game, close GTA VI and wait for it to finish syncing.</li>
+          <li>On <b>Home</b>, set <b>My console</b> to <b>Xbox</b>. The card <b>Get saves from your Xbox</b> takes the place of the PS5 card.</li>
+          <li>Read <b>Before you start</b> and tick <b>I understand it’s experimental</b> (have a copy of your save first).</li>
+          <li>Under <b>1 · Your Xbox account</b>: press <b>Open the Xbox app</b> and sign in there if it asks, then <b>Check my Xbox account</b>. Check the gamertag and press <b>Use this account</b>.</li>
+          <li>Under <b>2 · Your saves</b>, press <b>Get my Xbox saves</b>. The app keeps a complete copy of GTA VI’s cloud saves on this PC, untouched, with an editable copy next to it, and opens them in the editor. <b>More Xbox tools</b> → <b>Open the download folder</b> shows them; the <b>Classic Xbox page</b> there can also save a timestamped backup copy to a folder you choose.</li></ol>
+        <p><b>Edit and send back</b></p>
+        <div class="note red"><b>Sending makes Microsoft close GTA VI if it’s running on your Xbox, and you lose anything unsaved.</b> Save and close the game first.</div>
+        <ol class="tut-list"><li>Edit as in step 5, then save your edits on <b>Save &amp; download</b> as in step 6.</li>
+          <li>On <b>Save &amp; download</b>, in <b>Send it back to your Xbox</b>, press <b>Send to Xbox</b> and confirm.</li>
+          <li>The app checks the cloud saves haven’t changed since your download, downloads a fresh backup of them, replaces only the saves you edited, and reads them back to check them. It says <b>Sent and checked</b>.</li>
+          <li>On the Xbox, start GTA VI and load the edited save from <b>Load Game</b>.</li>
+          <li>Changed your mind? <b>Restore backup</b> puts back the saves from before the send (until you close the app; the backup stays in the app’s data folder).</li></ol>
+        <p><b>How it works</b></p><p>It uses the Xbox app’s own sign-in on this PC. A PowerShell script runs inside the Xbox app’s package, as you and never as administrator, signs each request there and sends it. No password, token or cookie reaches this app or is written to disk, and the script installs and downloads nothing. It reads only your gamertag and your game history (to find GTA VI), and reads or writes only GTA VI’s own cloud storage.</p>
+        <p><b>Good to know</b></p><ul class="tut-list"><li>Players’ tests on Xbox: money edits, the BuckMe balance, Strength level 5, Focus and Cardio level 4, outfits, added cars and re-offering the 1010 x Grotti Collab worked. <b>9,999 sticky bombs and storing a police vehicle didn’t.</b></li>
+          <li>Restoring a backup and editing an earlier download again aren’t tested yet.</li>
+          <li>It isn’t tested on Windows on ARM (an ARM laptop). If the Xbox sign-in can’t start there, the app says so.</li>
+          <li>When a step fails, open the details under the message to see what happened.</li></ul>${tutGo('#/home', 'Go to Home')}`)}
       ${tutStep('tut-more', 0, 'purple', 'Other ways to use it', `<p><b>A save file from your PC</b></p><p>For a decrypted save you already have, like one a friend sent you:</p>
         <ol class="tut-list"><li>On <b>Home</b>, under <b>Saves on this PC</b>, click <b>Open a decrypted save file</b> and pick it (SARC0001 to SARC0010, or memory.dat for the Autosave).</li>
           <li>Edit it and save it as in steps 5 and 6.</li><li>On <b>Save &amp; download</b>, press <b>Send this file to my PS5</b>.</li>
