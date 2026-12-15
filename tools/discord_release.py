@@ -91,10 +91,15 @@ def releases():
 
 
 def setup_link(rel):
-    for a in rel.get("assets", []):
-        if a["name"].lower().endswith("setup.exe"):
-            return f"[{a['name']}]({a['browser_download_url']})"
-    return f"[Release page]({rel['html_url']})"
+    """Download links: Windows' Setup.exe and the Mac disk images (Apple Silicon, Intel), or the release page."""
+    labels = (("setup.exe", "Windows"), ("-macos-applesilicon.dmg", "Mac (Apple Silicon)"), ("-macos-intel.dmg", "Mac (Intel)"))
+    links = []
+    for end, label in labels:
+        for a in rel.get("assets", []):
+            if a["name"].lower().endswith(end):
+                links.append(f"[{label}]({a['browser_download_url']})")
+                break
+    return " · ".join(links) if links else f"[Release page]({rel['html_url']})"
 
 
 def build_message(rel, versions, changes, alpha):

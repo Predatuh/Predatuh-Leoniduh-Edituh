@@ -14,10 +14,19 @@ I want his to auto update like the public one"): a copy with "alpha": true also 
 which /releases/latest skips): it updates to whichever is newest, a test build or a release. A copy joins by itself the
 first time it finds it is a test build (its version is newer than the latest release: it was installed from a test
 build's link), unless it was switched off before; Settings → Updates shows the switch on copies that are in it.
+
+MAC (Dec 15, Tanner: "can i setup support for macs so it works on them?"): every release also carries
+PredatuhLeoniduhEdituh-<v>-macOS-AppleSilicon.dmg and -macOS-Intel.dmg (release.yml, scripts/build_macos.sh). A Mac
+copy takes the one for its chip (an Intel copy running under Rosetta takes Apple Silicon), and installs it by a small
+script that waits for this app to close, copies the .app out of the disk image over this one and opens it again. It
+can't when the app runs from the disk image or from where macOS moved it to check it (App Translocation): it says to
+drag the app into Applications first.
 """
 import json
 import os
+import platform
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -37,6 +46,50 @@ def parse(v):
     return tuple(int(x) for x in m.groups()) if m else None
 
 
+def _rosetta():
+    """True when this (Intel) copy runs on an Apple Silicon Mac through Rosetta."""
+    try:
+        out = subprocess.run(['sysctl', '-n', 'sysctl.proc_translated'], capture_output=True, text=True, timeout=5).stdout
+        return out.strip() == '1'
+    except Exception:
+        return False
+
+
+def asset_suffix(plat=None, machine=None, rosetta=None):
+    """The end of this computer's download's name (lower case): Windows' installer, or the Mac disk image for its
+    chip; None where there is no download (Linux)."""
+    plat = plat or sys.platform
+    if plat.startswith('win'):
+        return 'setup.exe'
+    if plat == 'darwin':
+        machine = (machine or platform.machine() or '').lower()
+        arm = machine in ('arm64', 'aarch64') or (rosetta if rosetta is not None else _rosetta())
+        return '-macos-applesilicon.dmg' if arm else '-macos-intel.dmg'
+    return None
+
+
+def mac_app_path(executable=None):
+    """The .app this copy runs from (…/X.app/Contents/MacOS/X → …/X.app), or None."""
+    p = Path(executable or sys.executable).resolve()
+    for q in [p] + list(p.parents):
+        if q.suffix == '.app':
+            return q
+    return None
+
+
+def mac_install_problem(app):
+    """Why the update can't replace this .app, in words for the player, or None."""
+    if app is None:
+        return 'This copy isn’t a Mac app bundle.'
+    s = str(app)
+    if '/AppTranslocation/' in s or s.startswith('/Volumes/'):
+        return ('Drag Predatuh’s Leoniduh Edituh into your Applications folder and open it from there, then it can update '
+                'itself (right now it runs from the disk image or from where macOS checks new apps).')
+    if not os.access(str(app.parent), os.W_OK):
+        return 'This Mac user can’t change %s. Download the new version from the release page and replace the app.' % app.parent
+    return None
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     """GitHub answers an asset download with a redirect to its storage, which must be fetched without the token."""
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -50,6 +103,7 @@ class Updater:
         self.default_repo = default_repo
         self.exe_name = exe_name
         self.lock = threading.Lock()
+        self.suffix = asset_suffix()
         self.st = {'status': 'idle', 'current': current, 'latest': None, 'error': None, 'progress': None,
                    'total': None, 'checked': None, 'notes': None, 'testBuild': False}
 
@@ -138,7 +192,7 @@ class Updater:
         if s['alpha']:
             rel = self._newest(s, rel)
         tag = rel.get('tag_name') or ''
-        asset = next((a for a in rel.get('assets') or [] if str(a.get('name', '')).lower().endswith('setup.exe')), None)
+        asset = self._asset(rel)
         latest = parse(tag)
         # a TEST BUILD (Dec 14): this copy is newer than the latest release, so it's a pre-release nobody updates to yet
         # (release.yml publishes test builds as pre-releases; /releases/latest skips them). The page shows ALPHA for it,
@@ -149,13 +203,21 @@ class Updater:
         if latest and cur and latest > cur and asset:
             self._set(status='available', **info)
         elif latest and cur and latest > cur:
-            self._set(status='error', **dict(info, error='Release %s has no Setup.exe attached yet (GitHub may still be building it).' % tag))
+            what = 'a Mac download' if sys.platform == 'darwin' else 'a Setup.exe' if self.suffix else 'a download for this computer'
+            self._set(status='error', **dict(info, error='Release %s has no %s attached yet (GitHub may still be building it).' % (tag, what)))
         else:
             self._set(status='up_to_date', **info)
         return self.status()
 
+    def _asset(self, rel):
+        """This computer's download in a release (see asset_suffix), or None."""
+        if not self.suffix:
+            return None
+        return next((a for a in rel.get('assets') or [] if str(a.get('name', '')).lower().endswith(self.suffix)), None)
+
     def _newest(self, s, public_rel):
-        """The alpha channel: the newest of the latest release and the test builds (pre-releases) that have a Setup.exe."""
+        """The alpha channel: the newest of the latest release and the test builds (pre-releases) that have this
+        computer's download (Setup.exe, or the Mac disk image for its chip)."""
         try:
             with self._get('%s/repos/%s/releases?per_page=30' % (API, s['repo']), s['token']) as r:
                 rels = json.loads(r.read().decode('utf-8'))
@@ -164,7 +226,7 @@ class Updater:
         best, best_v = public_rel, parse(public_rel.get('tag_name') or '')
         for x in rels if isinstance(rels, list) else []:
             v = parse(x.get('tag_name') or '')
-            if not v or x.get('draft') or not any(str(a.get('name', '')).lower().endswith('setup.exe') for a in x.get('assets') or []):
+            if not v or x.get('draft') or not self._asset(x):
                 continue
             if best_v is None or v > best_v:
                 best, best_v = x, v
@@ -202,13 +264,55 @@ class Updater:
         return dest
 
     def install(self, setup):
-        """Run the installer silently on its own; it closes this app (CloseApplications), installs and starts it again."""
+        """Windows: run the installer silently on its own; it closes this app (CloseApplications), installs and starts it
+        again. Mac: install_mac. Returns False when it can't install (status error says why)."""
+        if sys.platform == 'darwin':
+            return self.install_mac(setup)
         self._set(status='installing')
         flags = 0
         if os.name == 'nt':
             flags = 0x00000008 | 0x00000200          # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
         subprocess.Popen([str(setup), '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS', '/RESTARTAPPLICATIONS'],
                          creationflags=flags, close_fds=True)
+        return True
+
+    def install_mac(self, dmg, app=None, pid=None, run=True):
+        """Start a script that waits for this app (pid) to close, copies the .app from the disk image over this one
+        (app) and opens it again. The app must quit right after (run_auto / update_now do). Returns False, with the
+        reason in status error, when this copy can't be replaced; with run=False returns the script's text."""
+        app = app or mac_app_path()
+        why = mac_install_problem(app) if run else None
+        if why:
+            self._set(status='error', error=why)
+            return False
+        self._set(status='installing')
+        q = shlex.quote
+        log = Path(dmg).parent / 'install.log'
+        script = '\n'.join([
+            '#!/bin/bash',
+            '# Predatuh’s Leoniduh Edituh: installs the downloaded update over the app once it has closed',
+            'exec >>%s 2>&1' % q(str(log)),
+            'APP=%s; DMG=%s; PID=%d' % (q(str(app)), q(str(dmg)), pid or os.getpid()),
+            'for i in $(seq 1 120); do kill -0 "$PID" 2>/dev/null || break; sleep 0.5; done',
+            'MNT=$(mktemp -d /tmp/ple-update-mnt.XXXXXX)',
+            'hdiutil attach -nobrowse -readonly -noautoopen -mountpoint "$MNT" "$DMG" || { open "$APP"; exit 1; }',
+            'SRC=$(find "$MNT" -maxdepth 1 -name "*.app" -print -quit)',
+            'rm -rf "$APP.new"',
+            'if [ -n "$SRC" ] && ditto "$SRC" "$APP.new"; then',
+            '  rm -rf "$APP.old"; mv "$APP" "$APP.old" && mv "$APP.new" "$APP" && rm -rf "$APP.old" || { rm -rf "$APP.new"; [ -d "$APP" ] || mv "$APP.old" "$APP"; }',
+            'fi',
+            'hdiutil detach -quiet "$MNT" || hdiutil detach -force -quiet "$MNT"',
+            'rmdir "$MNT" 2>/dev/null; rm -f "$DMG"',
+            'open "$APP"',
+            ''])
+        if not run:
+            return script
+        sh = Path(dmg).parent / 'install.sh'
+        sh.write_text(script, 'utf-8')
+        os.chmod(sh, 0o700)
+        subprocess.Popen(['/bin/bash', str(sh)], close_fds=True, start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True
 
     def run_auto(self, can_install=lambda: True, quit_app=lambda: None):
         """On start: check, and with automatic updates on, download and install a newer release."""
@@ -222,7 +326,8 @@ class Updater:
         if not can_install():                         # a transfer started meanwhile: install on the next start
             self._set(status='waiting', error='The update is downloaded and installs when nothing is running.')
             return self.status()
-        self.install(setup)
+        if self.install(setup) is False:
+            return self.status()
         time.sleep(1.5)
         quit_app()
         return self.status()

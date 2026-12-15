@@ -4695,6 +4695,7 @@
     ['The neon interface', 'A new dashboard with a sidebar in place of the old step-by-step pages: Home with the PS5 and this PC side by side, Overview, Money, Ammo, Garage, Copy parts, Save & download, Settings. Glowing tube signs, words and outlines like the old Vice City neon, on dark brick.'],
     ['The desktop app', 'Opens in its own window instead of a browser tab, holds one copy at a time, and closes its helpers when you close it.'],
     ['The installer', 'A normal Windows setup: Start menu and desktop shortcuts and an uninstaller, installed for your user without an admin prompt.'],
+    ['The Mac app', 'A signed Mac app for Apple Silicon and Intel Macs, in a disk image: drag it into Applications. It updates itself from GitHub like the Windows app.'],
     ['Download the encrypted save', 'Every saved save can be downloaded as a file: encrypted and edited (to resign on GarlicSaves for another account), its decrypted folder, or the original from the PS5, with its title ID and account ID shown to copy. A save opened from an encrypted image can be encrypted again for any account and downloaded.'],
     ['Live code', 'The installed app runs its engine and pages straight from the project folder, so a change shows up after a restart (Settings → Restart the app) with no rebuild or reinstall. If the folder’s code won’t start, the app falls back to its built-in copy and says why.'],
     ['Updates from GitHub', 'Checks the app’s own GitHub releases on every start and installs a newer version by itself. GitHub Actions builds and publishes a release when the version goes up.'],
@@ -4746,6 +4747,8 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.2.8', 'Dec 15, 2026', [
+      '<b>Mac app</b>: Predatuh’s Leoniduh Edituh now runs on Macs (Apple Silicon and Intel, macOS 10.14 or newer for PS5 transfers). Download the .dmg for your Mac’s chip from the release page, open it and drag the app into Applications. It updates itself like the Windows app. Xbox cloud saves still need Windows.']],
     ['1.2.7', 'Dec 15, 2026', [
       'Mod shop → Head &amp; tail lights → Lights &amp; glass: <b>Clears</b> under Tail lights turns red tail lights clear on any car (tested on a PS5).',
       'Tuning: <b>one Wheel size slider</b> again (1–42), with a <b>Tire look</b>: Thin, Normal or Meaty. It picks how much of the wheel is rim and how much is tire, so you can have a big wheel with a tall, meaty tire. Drag setup uses Meaty.',
@@ -4872,8 +4875,8 @@
       ['showroom', 'Showroom', 'Builds from the Community and your own My Builds, ready to add to your garage.'],
       ['parts', 'Copy parts', 'Put the parts that make one car special (a lift, a blacked-out windshield) onto another car. Experimental.'],
       ['money', 'Money', 'Set your bank account, cash and savings, up to the game’s limits.']];
-    const HELP = [['<b>Find my PS5</b> finds nothing', 'Check the PS5 is on and both are on your home network, not a guest Wi-Fi. Type the PS5’s IP and press <b>Use this IP</b>. If Windows Firewall asks, allow the app on private networks.'],
-      ['The PS5 doesn’t list <b>Save Garage Pairing</b>, or shows CE-112025-1', 'Press <b>Start pairing</b> first, then open Data Transfer within 5 minutes. Set your Windows network to Private and turn on Network discovery and File and printer sharing (Settings → Network &amp; internet → Advanced network settings → Advanced sharing settings). Turn off any VPN. Still stuck: pair over your phone’s hotspot once.'],
+    const HELP = [['<b>Find my PS5</b> finds nothing', 'Check the PS5 is on and both are on your home network, not a guest Wi-Fi. Type the PS5’s IP and press <b>Use this IP</b>. If Windows Firewall asks, allow the app on private networks. On a Mac: System Settings → Privacy &amp; Security → <b>Local Network</b> → turn on Predatuh’s Leoniduh Edituh, and allow incoming connections if the Mac’s firewall asks.'],
+      ['The PS5 doesn’t list <b>Save Garage Pairing</b>, or shows CE-112025-1', 'Press <b>Start pairing</b> first, then open Data Transfer within 5 minutes. Set your Windows network to Private and turn on Network discovery and File and printer sharing (Settings → Network &amp; internet → Advanced network settings → Advanced sharing settings). On a Mac: allow the app under System Settings → Privacy &amp; Security → Local Network, and if the firewall is on, allow incoming connections for it (System Settings → Network → Firewall → Options). Turn off any VPN. Still stuck: pair over your phone’s hotspot once.'],
       ['Nothing happens after the power button', 'Make sure GTA VI is closed and the PS5 is on its home screen. Press the button once more for one second. Still nothing: press <b>Cancel</b>, restart the PS5 (Control Center → Power → Restart PS5) and download again.'],
       ['GarlicSaves is busy or has a queue', 'Let the app wait its turn. Don’t delete the save on your PS5 while it waits.'],
       ['The PS5 shows a network error right after you pick <b>Save Garage</b>', 'Open <b>If the PS5 shows a network error</b> under the send card and tick <b>Send over IPv4</b>, then send again.'],
@@ -4882,7 +4885,7 @@
       ['The save won’t load', 'Delete the GTA VI save on the PS5 again, press <b>Put the originals back</b>, then send again.']];
     return `<div class="page tut">${pageHead('Tutorial', 'yellow', 'Every step, from finding your PS5 to loading your edited save in GTA VI. The red rings in the pictures show what to press; click a picture to see it bigger.')}
       <div class="row tut-jumps">${TUT_STEPS.map(([id, l], i) => `<button class="chipbtn" data-act="tut-jump" data-id="${id}">${i < 7 ? `${i + 1} · ` : ''}${l}</button>`).join('')}</div>
-      ${tutStep('tut-start', 0, 'cyan', 'Before you start', `<p>This app edits your GTA VI story saves on a Windows PC and sends them straight back to your PS5. The whole trip happens inside the app: you don’t need the GarlicSaves website or GarlicTransfer.</p>
+      ${tutStep('tut-start', 0, 'cyan', 'Before you start', `<p>This app edits your GTA VI story saves on a Windows PC or a Mac and sends them straight back to your PS5. The whole trip happens inside the app: you don’t need the GarlicSaves website or GarlicTransfer.</p>
         <p><b>What you need</b></p><ul class="tut-list"><li>A PS5 with GTA VI and at least one story save.</li><li>This PC on the same home network as the PS5 (Wi-Fi or cable).</li>
           <li>A GarlicSaves account. GarlicSaves decrypts your saves so they can be edited, then encrypts and signs them again for your PS5.</li><li>About 15 minutes the first time. After that, an edit takes a few minutes.</li></ul>
         <p>Everything starts on the <b>Home</b> page, in the card <b>Get saves from your PS5</b>. Its four lights turn on as you go: <b>PS5 found</b>, <b>Signed in</b>, <b>Paired</b> and <b>Saves downloaded</b>. Steps 1 to 4 light them up one by one. Then you edit, save, and send the save back.</p>

@@ -65,6 +65,14 @@ def _message(title, text):
     if os.name == 'nt':
         import ctypes
         ctypes.windll.user32.MessageBoxW(None, text, title, 0x40)
+    elif sys.platform == 'darwin':                          # a packed Mac app has no terminal to print to
+        import subprocess
+        esc = lambda t: str(t).replace('\\', '\\\\').replace('"', '\\"')
+        try:
+            subprocess.run(['osascript', '-e', 'display dialog "%s" with title "%s" buttons {"OK"} default button 1'
+                            % (esc(text), esc(title))], timeout=120)
+        except Exception:
+            print('%s: %s' % (title, text))
     else:
         print('%s: %s' % (title, text))
 
@@ -140,7 +148,8 @@ class Api:
                 setup = self._updater.download()
             except Exception:
                 return
-            self._updater.install(setup)
+            if self._updater.install(setup) is False:   # a Mac copy that can't be replaced where it is: status says why
+                return
             time.sleep(1.5)
             _quit(self._app)
         threading.Thread(target=go, daemon=True).start()
@@ -148,7 +157,7 @@ class Api:
 
     def save_download(self, path, name):
         """Save one of the engine's downloads (an /api/ path, such as /api/local-export?…) where the player picks, with
-        Windows' own Save dialog. {'ok', 'path'}, {'ok': False, 'cancelled': True} or {'ok': False, 'error'}."""
+        Windows' (or macOS') own Save dialog. {'ok', 'path'}, {'ok': False, 'cancelled': True} or {'ok': False, 'error'}."""
         if not isinstance(path, str) or not path.startswith('/api/') or '\n' in path or '\r' in path:
             return {'ok': False, 'error': 'Not a download of this app.'}
         name = os.path.basename(str(name or 'save')) or 'save'
@@ -189,9 +198,11 @@ class Api:
         """Open the folder of a file this app saved, with the file selected."""
         if not isinstance(path, str) or not os.path.isfile(path):
             return False
+        import subprocess
         if os.name == 'nt':
-            import subprocess
             subprocess.Popen(['explorer', '/select,', os.path.normpath(path)])
+        elif sys.platform == 'darwin':
+            subprocess.Popen(['open', '-R', path])
         return True
 
     def open_url(self, url):
