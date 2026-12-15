@@ -74,3 +74,20 @@ npx wrangler deploy
 
 Paste the new `worker.js` into the dashboard editor and press Deploy (or run `npx wrangler deploy`). The database
 keeps its data. If a new version adds tables, run `schema.sql` again: it only creates the tables that are missing.
+
+## Discord "Build count" channel (optional)
+
+A locked voice channel at the top of the Discord server named `🔧 Build count: 1,234` (builds made, all time), renamed
+every 10 minutes by the Worker. Nobody has to click anything: the number is in the channel list.
+
+1. **Bot:** https://discord.com/developers/applications → your app → OAuth2 → URL Generator → tick `bot`, then
+   `Manage Channels` (or `Administrator`) → open the link → add it to the server. Leave the bot in the server.
+   Bot → Reset Token → copy the token.
+2. **Worker code:** paste the new `worker.js` and press Deploy.
+3. **Secret:** Worker → Settings → Variables and Secrets → Add → type Secret, name `DISCORD_BOT_TOKEN`, value the token.
+   (Optional plain variable `DISCORD_GUILD_ID` if the bot is in more than one server.)
+4. **Timer:** Worker → Settings → Trigger Events → Add → Cron Triggers → every 10 minutes (`*/10 * * * *`).
+
+Within 10 minutes the channel appears (the first run makes it) and keeps its number up to date. Discord allows only
+2 renames per channel every 10 minutes, so it can't go faster. With the admin key, `GET /admin/discord-count` runs it
+right away and says what happened.

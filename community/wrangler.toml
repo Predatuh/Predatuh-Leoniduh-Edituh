@@ -8,3 +8,7 @@ workers_dev = true
 binding = "DB"
 database_name = "ple-community"
 database_id = "PUT-YOUR-DATABASE-ID-HERE"
+
+# updates the Discord "Build count" channel (needs the DISCORD_BOT_TOKEN secret)
+[triggers]
+crons = ["*/10 * * * *"]

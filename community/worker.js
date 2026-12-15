@@ -39,6 +39,7 @@
 //   GET  /mod/me                      {name, admin}  who the sent mod or admin key belongs to (403 not_mod)
 //   POST /hello                       {}  the app was opened today (once a day per install)
 //   POST /event                       {kind: 'build_created', model}  a build made in My Builds (the car's model only)
+//   GET  /admin/discord-count        (admin) update the Discord "Build count" channel now (the Cron trigger does it every 10 min)
 //   GET  /admin/stats?days=30         (admin) per day: users, new, created, uploaded, removed, reports; totals
 //   GET  /admin/log?before=&kind=     (admin) the activity log, newest first, 100 at a time
 //   GET  /admin/mods                  (admin) the mods
@@ -139,7 +140,42 @@ async function botw(env, who) {
   return {week, how, build: row ? {...card(row, who), code: row.code} : null};
 }
 
+// ---- Discord: a locked voice channel at the top of the server named "🔧 Build count: 1,234" (builds made, all time).
+// Runs from the Cron trigger (every 10 minutes; Discord allows 2 renames per 10 minutes). Needs the secret
+// DISCORD_BOT_TOKEN (a bot in the server with Manage Channels). DISCORD_GUILD_ID is optional: without it the bot's first
+// server is used. The channel is made the first time if it isn't there.
+async function discordCount(env) {
+  const tok = env.DISCORD_BOT_TOKEN;
+  if (!tok || !env.DB) return {skipped: 'no_token'};
+  const api = (p, init = {}) => fetch('https://discord.com/api/v10' + p, {...init, headers: {Authorization: 'Bot ' + tok,
+    'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (https://github.com/Predatuh/Predatuh-Leoniduh-Edituh, 1)'}});
+  const n = (await env.DB.prepare("SELECT COALESCE(SUM(n), 0) AS n FROM counts WHERE kind = 'created'").first())?.n || 0;
+  const name = `🔧 Build count: ${Number(n).toLocaleString('en-US')}`;
+  let guild = env.DISCORD_GUILD_ID;
+  if (!guild) {
+    const gs = await (await api('/users/@me/guilds')).json();
+    if (!Array.isArray(gs) || !gs.length) return {error: 'bot_not_in_a_server'};
+    guild = gs[0].id;
+  }
+  const chans = await (await api(`/guilds/${guild}/channels`)).json();
+  if (!Array.isArray(chans)) return {error: 'cant_read_channels', detail: chans};
+  const ch = chans.find(c => c.type === 2 && /build count/i.test(c.name));
+  if (!ch) {
+    // everyone sees it, nobody can join it (VIEW_CHANNEL allowed, CONNECT denied)
+    const r = await api(`/guilds/${guild}/channels`, {method: 'POST', body: JSON.stringify({name, type: 2, position: 0,
+      permission_overwrites: [{id: guild, type: 0, allow: '1024', deny: '1048576'}]})});
+    return r.ok ? {created: name} : {error: 'cant_create', status: r.status, detail: await r.text()};
+  }
+  if (ch.name === name) return {same: name};
+  const r = await api(`/channels/${ch.id}`, {method: 'PATCH', body: JSON.stringify({name})});
+  return r.ok ? {renamed: name} : {error: r.status === 429 ? 'rate_limited' : 'cant_rename', status: r.status};
+}
+
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(discordCount(env).catch(() => null));
+  },
+
   async fetch(req, env) {
     try {
       const url = new URL(req.url), path = url.pathname.replace(/\/+$/, '') || '/', m = req.method;
@@ -348,6 +384,7 @@ export default {
             mods: await one('SELECT COUNT(*) AS n FROM mods WHERE gone = 0'), adds: await one('SELECT COALESCE(SUM(adds), 0) AS n FROM builds'),
             ratings: await one('SELECT COUNT(*) AS n FROM ratings')}});
         }
+        if (m === 'GET' && path === '/admin/discord-count') return json(await discordCount(env));
         if (m === 'GET' && path === '/admin/log') {
           const before = +url.searchParams.get('before') || 9e15, kinds = (url.searchParams.get('kind') || '').split(',').filter(k => LOG_KINDS.includes(k));
           const lim = Math.min(500, Math.max(1, +url.searchParams.get('limit') || 100));
