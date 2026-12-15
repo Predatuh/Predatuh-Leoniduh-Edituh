@@ -35,6 +35,11 @@ on:
         description: 'Release a test build to everyone: its version, e.g. 1.1.0. Leave empty to build the branch picked above.'
         required: false
         default: ''
+      mac:
+        description: 'With promote: also release the Mac downloads (.dmg). Off: they are removed from the release first (Dec 15: the Mac app is still "coming soon").'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -264,6 +269,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           V: ${{ inputs.promote }}
+          MAC: ${{ inputs.mac }}
         run: |
           set -e
           V="${V#v}"
@@ -272,7 +278,17 @@ jobs:
           git fetch --tags --force origin
           sha=$(git rev-list -n 1 "v$V")
           git merge-base --is-ancestor origin/main "$sha" || { echo "main has commits the test build doesn't. Push them to test and make a new test build first."; exit 1; }
-          gh release edit "v$V" --prerelease=false --latest --title "Predatuh's Leoniduh Edituh $V" --notes "Version $V. Installed copies update themselves the next time they start. Windows: PredatuhLeoniduhEdituh-$V-Setup.exe. Mac: the .dmg for your Mac's chip (AppleSilicon or Intel); open it and drag the app into Applications."
+          notes="Version $V. Installed copies update themselves the next time they start. Windows: PredatuhLeoniduhEdituh-$V-Setup.exe."
+          if [ "$MAC" = "true" ]; then
+            notes="$notes Mac: the .dmg for your Mac's chip (AppleSilicon or Intel); open it and drag the app into Applications."
+          else
+            # the Mac app isn't released to everyone yet: its downloads come off the release (and so off the Discord post)
+            for id in $(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$V" --jq '.assets[] | select(.name | endswith(".dmg")) | .id'); do
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id"
+              echo "Took Mac download $id off v$V."
+            done
+          fi
+          gh release edit "v$V" --prerelease=false --latest --title "Predatuh's Leoniduh Edituh $V" --notes "$notes"
           git push origin "$sha:refs/heads/main"
           echo "v$V is the latest release now; main is at $sha."
 
