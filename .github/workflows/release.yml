@@ -22,6 +22,8 @@
 #                                     not working i dont upload it").
 #
 # Raise "version" in ple.json for every new test build that follows a release.
+# Download link that never changes (newest public installer):
+#   https://github.com/Predatuh/Predatuh-Leoniduh-Edituh/releases/latest/download/PredatuhLeoniduhEdituh-Setup.exe
 # Discord: each test build posts to #alpha-builds and each promoted release to #releases (tools/discord_release.py,
 # repo secrets DISCORD_ALPHA_WEBHOOK and DISCORD_RELEASES_WEBHOOK; with no secret set, nothing is posted).
 name: Release
@@ -266,6 +268,7 @@ jobs:
           fetch-depth: 0
 
       - name: Release the test build to everyone
+        id: rel
         env:
           GH_TOKEN: ${{ github.token }}
           V: ${{ inputs.promote }}
@@ -274,7 +277,24 @@ jobs:
           set -e
           V="${V#v}"
           pre=$(gh release view "v$V" --json isPrerelease --jq .isPrerelease) || { echo "No test build v$V."; exit 1; }
-          if [ "$pre" != "true" ]; then echo "v$V is released to everyone already."; exit 1; fi
+          # the permanent download link: every public release also carries its installer as PredatuhLeoniduhEdituh-Setup.exe
+          # (no version in the name), so .../releases/latest/download/PredatuhLeoniduhEdituh-Setup.exe always starts the
+          # newest installer. Running promote again on a version that's already public only adds that copy (no Discord post).
+          link_copy() {
+            if gh release view "v$V" --json assets --jq '.assets[].name' | grep -qx "PredatuhLeoniduhEdituh-Setup.exe"; then
+              echo "v$V already has PredatuhLeoniduhEdituh-Setup.exe."; return; fi
+            mkdir -p "$RUNNER_TEMP/dl"
+            gh release download "v$V" -p "PredatuhLeoniduhEdituh-$V-Setup.exe" -D "$RUNNER_TEMP/dl" --clobber
+            cp "$RUNNER_TEMP/dl/PredatuhLeoniduhEdituh-$V-Setup.exe" "$RUNNER_TEMP/dl/PredatuhLeoniduhEdituh-Setup.exe"
+            gh release upload "v$V" "$RUNNER_TEMP/dl/PredatuhLeoniduhEdituh-Setup.exe" --clobber
+            echo "Added PredatuhLeoniduhEdituh-Setup.exe to v$V."
+          }
+          if [ "$pre" != "true" ]; then
+            echo "v$V is released to everyone already."
+            link_copy
+            echo "fresh=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           git fetch --tags --force origin
           sha=$(git rev-list -n 1 "v$V")
           git merge-base --is-ancestor origin/main "$sha" || { echo "main has commits the test build doesn't. Push them to test and make a new test build first."; exit 1; }
@@ -289,12 +309,15 @@ jobs:
             done
           fi
           gh release edit "v$V" --prerelease=false --latest --title "Predatuh's Leoniduh Edituh $V" --notes "$notes"
+          link_copy
+          echo "fresh=true" >> "$GITHUB_OUTPUT"
           git push origin "$sha:refs/heads/main"
           echo "v$V is the latest release now; main is at $sha."
 
       # posts every change since the last public release to #releases (repo secret DISCORD_RELEASES_WEBHOOK), using the
       # What's new list from the commit being released. Never fails the release.
       - name: Post the release to Discord
+        if: steps.rel.outputs.fresh == 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}

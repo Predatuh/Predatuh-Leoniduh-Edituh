@@ -2,6 +2,12 @@
 
 <p align="center"><img src="assets/icon-256.png" width="128" alt=""></p>
 
+<h2 align="center"><a href="https://github.com/Predatuh/Predatuh-Leoniduh-Edituh/releases/latest/download/PredatuhLeoniduhEdituh-Setup.exe">⬇️ Download for Windows</a></h2>
+
+<p align="center">Click the link above: the installer downloads straight away. Run it, and the app updates itself after that.<br>
+If Windows says "Windows protected your PC", click <b>More info</b> → <b>Run anyway</b>.<br>
+<a href="https://discord.gg/JvdXExeV5">Join the Discord</a> for help, builds and news.</p>
+
 **Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)**
 
 This is a modified version of Save Garage, not the official one. NotHGM doesn't make, check or support it, so please
