@@ -164,7 +164,9 @@
         return reply(await settings());
       }
       case '/api/garage': return reply(await snap('garage'));
-      case '/api/models3d': return reply(await snap('models3d'));
+      // savegarage.dev sends its 3D models only to an app on the player's own computer (a website gets 403), so the
+      // website has no 3D: the Mod shop lists every part from the app's own shop lists (modshop.js listsOnly)
+      case '/api/models3d': return reply({feature: 'models3d', assets: {base: '', no3d: true}, source: 'none on the website'});
       case '/api/garage/donors': return reply(await snap('donors'));
       case '/api/garage/part-notes': return reply(method === 'POST' ? {} : {});
       case '/api/build-art': return reply({items: {}});

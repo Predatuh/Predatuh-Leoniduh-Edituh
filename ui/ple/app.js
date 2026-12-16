@@ -1458,7 +1458,9 @@
   // part is a part swap (the record's word for that slot out, the new one in; EXPERIMENTAL), as Copy parts writes.
   let M3S = null, M3W = null, M3V = null, M3HOST = null, M3SIG = '', M3MSG = '';
   async function m3Load() {
-    if (M3S || M3W) return M3W;
+    // once it failed, only Try again (m3-retry clears M3MSG) loads it again: a view that asks on every render would
+    // otherwise fail, render and ask again in a loop (Dec 15: the website, where savegarage.dev refuses the 3D models)
+    if (M3S || M3W || M3MSG) return M3W;
     M3W = (async () => {
       try { const m = await import('./modshop.js'); await m.catalogue(api); M3S = m; }
       catch (e) { M3MSG = e.code === 'off' ? '3D is turned off.' : 'The 3D parts list couldn’t be loaded (no internet, or savegarage.dev is down).'; }
@@ -1467,6 +1469,8 @@
     return M3W;
   }
   const M3 = () => M3S?.ready?.() ? M3S : null;
+  const NO3D = () => !!M3()?.ready()?.no3d;            // the website's lists-only Mod shop (modshop.js listsOnly): no 3D view
+  const NO3D_NOTE = `<div class="card tube purple mx-stage no3d"><h3 style="margin:0 0 6px">3D preview: on your PC</h3><p class="muted small" style="margin:0">savegarage.dev only sends its 3D car models to the app on your own computer, not to websites. Every part and every number here still works: open the build in the desktop app to see it in 3D.</p></div>`;
   // SUSPENSION (Predatuh): the mod shops write a suspension setup as a group of words in the car's record. Read from four
   // saves of one Sandking XT (Predatuh, Dec 2026: stock, highest lift, the lowrider shop's lowest, the tuner shop's lowered
   // and cambered): stock carries a 6-word off-road group; the lift adds 8 words (shared with the '82 Crawler and '92
@@ -2731,9 +2735,9 @@
     return `<div class="page">${pageHead('Tuning', 'cyan', `Forza-style tuning: pick a setup or drag a slider, see the number, then ${slot()?.workbench ? 'Save to My Builds' : 'Save &amp; download'}.`)}
       <div class="note yellow small"><b>Experimental.</b> Every number here is a part in the car’s record. Past the blue part of a slider is untested: the game may ignore it. Try it on a backup.</div>
       <div class="cars mini-row">${carRow}</div>
-      <div class="tn-layout${pin3d() ? ' pin' : ''}"><div class="tn-left">
-      <div class="card tube purple mx-stage tn-3d"><div class="m3-wrap"><div id="m3-slot" class="m3-slot"></div>${M3_WARN}</div>
-        <div class="row" style="margin-top:8px"><button class="btn small" data-act="m3-reset">Reset view</button><label class="check small" title="The 3D view stays on screen while you scroll the menus"><input type="checkbox" data-act="pin3d" ${pin3d() ? 'checked' : ''}> Keep 3D in view</label><span class="muted small" id="m3-msg">${esc(M3MSG)}</span></div></div>
+      <div class="tn-layout${pin3d() && !WEB ? ' pin' : ''}"><div class="tn-left">
+      ${WEB ? NO3D_NOTE : `<div class="card tube purple mx-stage tn-3d"><div class="m3-wrap"><div id="m3-slot" class="m3-slot"></div>${M3_WARN}</div>
+        <div class="row" style="margin-top:8px"><button class="btn small" data-act="m3-reset">Reset view</button><label class="check small" title="The 3D view stays on screen while you scroll the menus"><input type="checkbox" data-act="pin3d" ${pin3d() ? 'checked' : ''}> Keep 3D in view</label><span class="muted small" id="m3-msg">${esc(M3MSG)}</span></div></div>`}
         <div class="card tube cyan tn-side"><h3 style="margin:0 0 4px">${esc(v.appName || v.label)}</h3><p class="muted small" style="margin:0 0 12px">${esc(v.label)}${v.plate ? ' · ' + esc(v.plate.replace(/\s+/g, ' ')) : ''}</p>
           ${s.workbench ? `<div class="note cyan small" style="margin:0 0 12px"><b>Build mode.</b> No save open: this car is kept as a build when you press <b>Save to My Builds</b>. Engine upgrades go on once it's in a save.</div>` : ''}${v.virtual && !s.workbench ? `<div class="note green small" style="margin:0 0 12px"><b>Not in the save yet.</b> ${v.replaces ? 'It goes in place of your ' + esc(carOf(s.file, v.replaces)?.label || 'car') : v.spotId ? 'It goes in ' + esc(spotName(G, v.spotId)) : v.standout ? 'A standout goes in the spot you picked' : 'It goes in the first free garage spot'} when you save, with everything you set here. No need to save it in first.</div>` : ''}
           ${tnStats(s.file, v)}
@@ -2884,7 +2888,7 @@
     if (!S.donors) loadDonors();
     if (!G) { loadGarage(s.file); return `<div class="page">${pageHead('Leonida Customs', 'purple')}<p class="muted"><span class="spin"></span> Reading the garage…</p></div>`; }
     if (!M3()) { m3Load(); return `<div class="page">${pageHead('Leonida Customs', 'purple', 'Swap rims, tyres, bumpers and more from any car onto yours, and see it in 3D first.')}
-      ${M3MSG ? `<div class="note red">${esc(M3MSG)}</div><button class="btn" data-act="m3-retry">Try again</button>` : '<p class="muted"><span class="spin"></span> Loading every car’s parts from the 3D models (about 24 MB, once per start)…</p>'}</div>`; }
+      ${M3MSG ? `<div class="note red">${esc(M3MSG)}</div><button class="btn" data-act="m3-retry">Try again</button>` : `<p class="muted"><span class="spin"></span> ${WEB ? 'Loading every car’s parts…' : 'Loading every car’s parts from the 3D models (about 24 MB, once per start)…'}</p>`}</div>`; }
     const C = M3().ready(), X = S.mx ||= {key: null, slot: null, q: '', prev: null, n: 60, only3d: true};
     const cars = [...(G.vehicles || []).filter(v => v.key && v.partsEdit), ...pendingCars(s.file)];   // + cars picked, not in the save yet
     const v = cars.find(c => c.key === X.key) || cars[0];
@@ -2901,7 +2905,7 @@
     if (sl) {
       const now = mxNow(s.file, v, sl), q = X.q.trim().toLowerCase();
       const engineOpts = new Set((G.mods?.models?.[v.model] || []).find(x => x.hash === sl.hash || x.slot === sl.name)?.options || []);
-      let list = sl.parts.filter(p => (!X.only3d || p.pieces) && (!q || p.modelName.toLowerCase().includes(q) || p.part.includes(q) || (NOTE(p.part)?.label || '').toLowerCase().includes(q)));
+      let list = sl.parts.filter(p => (!X.only3d || NO3D() || p.pieces) && (!q || p.modelName.toLowerCase().includes(q) || p.part.includes(q) || (NOTE(p.part)?.label || '').toLowerCase().includes(q)));
       const seen = new Set(); list = list.filter(p => !seen.has(p.part) && seen.add(p.part));
       if (['rims', 'rims_rear'].includes(sl.name)) rimSizes();
       if (sl.name === 'rims' && isDually(v.model) && X.dually !== false) list = list.filter(p => duallyRim(p.part));
@@ -2936,7 +2940,7 @@
       const ownHas = !!(gv && Object.values(gv.mods || {}).some(m => m.slot === sl.hash));
       browser = `<div class="card tube cyan mx-browser"><div class="row"><h3 style="margin:0">${esc(sl.label)} <span class="muted small">${nf.format(list.length)} parts · now: ${esc(mxName(now.part, v.model))}</span></h3><button class="btn small" data-act="mx-close" style="margin-left:auto">Close ✕</button></div>
         <div class="row" style="margin:10px 0"><input type="text" id="mx-q" value="${esc(X.q)}" placeholder="Search a car (e.g. Sandking, Bison, Infernus)" style="flex:1">
-          <label class="check"><input type="checkbox" data-act="mx-only3d" ${X.only3d ? 'checked' : ''}> Only parts with a 3D model</label>
+          ${NO3D() ? '' : `<label class="check"><input type="checkbox" data-act="mx-only3d" ${X.only3d ? 'checked' : ''}> Only parts with a 3D model</label>`}
           ${['rims', 'rims_rear'].includes(sl.name) ? `<label class="check"><input type="checkbox" data-act="mx-big" ${X.big ? 'checked' : ''}> Biggest rims first</label>` : ''}
           ${sl.name === 'rims' && isDually(v.model) ? `<label class="check"><input type="checkbox" data-act="mx-dually" ${X.dually !== false ? 'checked' : ''}> Only rims for all 6 wheels</label>` : ''}
           ${['rims', 'tyres'].includes(sl.name) && C.slotByName[sl.name + '_rear'] ? `<label class="check"><input type="checkbox" data-act="mx-rear" ${S.mxRear !== false ? 'checked' : ''}> Front and rear (takes out a separate rear ${sl.name === 'rims' ? 'rim' : 'tyre'})</label>` : ''}</div>
@@ -3037,10 +3041,10 @@
     return `<div class="page">${pageHead('Leonida Customs', 'purple', 'Swap rims, tyres, bumpers and more from any car onto yours, and see it in 3D before you save.')}
       <div class="note yellow small"><b>Experimental.</b> Parts from other models aren’t tested on a PS5 yet. Try it on a backup.</div>
       <div class="cars mini-row">${carRow}</div>
-      <div class="mx-grid${pin3d() ? ' pin' : ''}">
-        <div class="card tube purple mx-stage"><div class="m3-wrap"><div id="m3-slot" class="m3-slot"></div>${M3_WARN}</div>
-          <div class="row" style="margin-top:8px"><button class="btn small" data-act="m3-reset">Reset view</button><label class="check small" title="The 3D view stays on screen while you scroll the menus"><input type="checkbox" data-act="pin3d" ${pin3d() ? 'checked' : ''}> Keep 3D in view</label><span class="muted small" id="m3-msg">${esc(M3MSG)}</span></div></div>
-        <div class="mx-col"><div class="card tube purple mx-slots"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">${esc(v.label)}${gv ? '' : ' <span class="badge red">no 3D model of this car</span>'}</h3><button class="btn small" data-act="mb-save" data-key="${esc(v.key)}" ${v.virtual ? 'hidden' : ''} style="margin-left:auto">Save as My Build</button></div>
+      <div class="mx-grid${pin3d() && !NO3D() ? ' pin' : ''}">
+        ${NO3D() ? NO3D_NOTE : `<div class="card tube purple mx-stage"><div class="m3-wrap"><div id="m3-slot" class="m3-slot"></div>${M3_WARN}</div>
+          <div class="row" style="margin-top:8px"><button class="btn small" data-act="m3-reset">Reset view</button><label class="check small" title="The 3D view stays on screen while you scroll the menus"><input type="checkbox" data-act="pin3d" ${pin3d() ? 'checked' : ''}> Keep 3D in view</label><span class="muted small" id="m3-msg">${esc(M3MSG)}</span></div></div>`}
+        <div class="mx-col"><div class="card tube purple mx-slots"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">${esc(v.label)}${gv || NO3D() ? '' : ' <span class="badge red">no 3D model of this car</span>'}</h3><button class="btn small" data-act="mb-save" data-key="${esc(v.key)}" ${v.virtual ? 'hidden' : ''} style="margin-left:auto">Save as My Build</button></div>
           ${mxCatBar}
           ${mxMode === 'classic' || mxMode === 'body' ? cfgRow(s.file, v) : ''}
           ${mxMode === 'classic' ? mxClassic() : mxCatView()}
@@ -3063,7 +3067,7 @@
   // when what it shows changed
   function m3Attach() {
     const at = document.getElementById('m3-slot');
-    if (!at || !M3()) return;
+    if (!at || !M3() || NO3D()) return;
     if (!M3HOST) { M3HOST = document.createElement('div'); M3HOST.className = 'm3-host'; }
     if (M3HOST.parentNode !== at) at.appendChild(M3HOST);
     if (!M3V) { try { M3V = new (M3().Mod3D)(M3HOST); } catch (e) { M3MSG = '3D doesn’t work here: ' + e.message; return; } }
@@ -4870,6 +4874,9 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.3.6', 'Dec 15, 2026', [
+      'Leoniduh Online (the phone website): the <b>Mod shop</b> works there now, with every part of every car by name. savegarage.dev only sends its 3D models to the app on your PC, so the 3D preview stays in the desktop app.',
+      'When the 3D models can’t be loaded, the Mod shop says so once with <b>Try again</b> instead of trying over and over.']],
     ['1.3.5', 'Dec 15, 2026', [
       '<b>Leoniduh Online</b>: build cars on your phone, with the same Garage, Add a car, Mod shop and Tuning as this app. Open it from <b>Showroom → Open the website</b>.',
       '<b>Link a phone</b> (Showroom, or the Garage page with no save open): type a 6-letter code on your phone once, and every build you save there shows up here in My Builds by itself.',

@@ -52,6 +52,7 @@ export async function catalogue(api) {
   if (CAT) return CAT;
   return (LOADING ||= (async () => {
     const idx = await api('/api/models3d');
+    if (idx?.assets?.no3d) return (CAT = await listsOnly(api));    // LEONIDUH ONLINE: no 3D on the website
     const base = idx?.assets?.base;
     if (!base) throw Object.assign(new Error('3D is off'), {code: 'off'});
     const r = await fetch(new URL('manifest.json', base).href, {credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-cache', signal: AbortSignal.timeout(60000)});
@@ -79,6 +80,40 @@ export async function catalogue(api) {
   })().catch(e => { LOADING = null; throw e; }));
 }
 export const ready = () => CAT;
+
+// LEONIDUH ONLINE (Dec 15): savegarage.dev sends its 3D models only to an app on the player's own computer (any website
+// gets 403: Tanner saw "The 3D parts list couldn't be loaded" on the phone). The website's Mod shop takes its lists
+// from the app's own per-car shop lists instead (ui/studio/studio-cars.json, Save Garage's game extraction that ships
+// with the app): every part of every car by slot, the same parts, no 3D pieces (CAT.no3d: the page shows no 3D view
+// and lists every part). Names of the cars from the Garage's catalogue.
+async function listsOnly(api) {
+  const [st, gar] = await Promise.all([fetch(new URL('../studio/studio-cars.json', import.meta.url).href).then(r => r.json()),
+    api('/api/garage?file=__workbench__').catch(() => null)]);
+  const names = {}, hashOf = {}, label = {}, garage = {}, slots = {}, byPart = {}, models = {};
+  for (const [h, n] of Object.entries(st?.slots || {})) if (HEX.test(h) && typeof n === 'string' && /^[a-z0-9_]{1,40}$/.test(n)) { names[h] = n; hashOf[n] ||= h; }
+  for (const c of gar?.catalogue || []) if (HEX.test(c?.model || '')) label[c.model] = c.label || c.name || c.model;
+  for (const [mh, car] of Object.entries(st?.cars || {})) {
+    if (!HEX.test(mh) || !car?.o || typeof car.o !== 'object') continue;
+    const mods = {};
+    for (const [sk, parts] of Object.entries(car.o)) {
+      const sh = HEX.test(sk) ? sk : hashOf[sk];
+      if (!sh || !Array.isArray(parts)) continue;
+      for (const part of parts) if (HEX.test(part) && !mods[part]) mods[part] = {slot: sh, pieces: [], hides: []};
+    }
+    models[mh] = label[mh] || mh;
+    garage[mh] = {name: models[mh], make: '', tiers: {web: {pieces: {}}}, palettes: [], configs: {}, mods, decals: {}, slotNames: names, partKeys: {}};
+    for (const [part, m] of Object.entries(mods)) {
+      const name = names[m.slot];
+      if (!name) continue;
+      (slots[m.slot] ||= {hash: m.slot, name, label: slotLabel(name), parts: []}).parts.push({part, model: mh, modelName: models[mh], pieces: 0});
+      (byPart[part] ||= []).push({model: mh, slot: m.slot, pieces: 0});
+    }
+  }
+  for (const x of Object.values(slots)) x.parts.sort((a, b) => a.modelName.localeCompare(b.modelName) || a.part.localeCompare(b.part));
+  const slotByName = {};
+  for (const x of Object.values(slots)) slotByName[x.name] = x;
+  return {base: '', garage, slots, slotByName, byPart, models, names, no3d: true};
+}
 
 // what a part is, for the lists: [{slotName, slotLabel, modelName, model}] (every model whose mods table has it)
 export function partInfo(part) {
@@ -337,6 +372,7 @@ export function closestCfg(model, words) { const v = CAT?.garage?.[model]; retur
 const CARQ = [];
 let CARBUSY = false, CSHOW = null;
 export function carPicture(car, id) {
+  if (CAT?.no3d) return Promise.resolve('');            // nothing to draw it from (listsOnly)
   return new Promise(res => { CARQ.push({car, id, res}); carPump(); });
 }
 async function carPump() {

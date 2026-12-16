@@ -30,7 +30,6 @@ SNAPS = {                       # file name -> the engine's answer (the same cal
     'state': '/api/state',
     'settings': '/api/community/settings',
     'garage': '/api/garage?file=__workbench__',
-    'models3d': '/api/models3d',
     'donors': '/api/garage/donors',
 }
 
