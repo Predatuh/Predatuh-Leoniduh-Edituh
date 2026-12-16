@@ -104,7 +104,7 @@ class Names(unittest.TestCase):
                 self.assertIn('isn’t checked here', garments.EVIDENCE[h]['note'])
 
     def test_names_in_every_language(self):
-        self.assertEqual(len(GI.DESC), 12)
+        self.assertEqual(len(GI.DESC), 15)
         for code, d in GI.DESC.items():
             for t in ('Bird in the Hand night vision goggles (costume)', 'Headliners security T-shirt (black)'):
                 with self.subTest(code=code, t=t):
@@ -161,7 +161,7 @@ class Text(unittest.TestCase):
         for t in texts:
             self.assertNotIn('—', t)
             self.assertIn(t.split('{')[0], APP)                                  # the page's text, up to its first number
-        self.assertEqual(len(LANGS), 12)
+        self.assertEqual(len(LANGS), 15)
         for lang, d in LANGS.items():
             for t in texts:
                 with self.subTest(lang=lang, text=t[:30]):

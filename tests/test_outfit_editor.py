@@ -587,7 +587,7 @@ class GameUpdateWarning(unittest.TestCase):
 
     def test_warning_in_all_twelve_languages(self):
         files = sorted(self.I18N.glob('*.json'))
-        self.assertEqual(len(files), 12)
+        self.assertEqual(len(files), 15)
         for p in files:
             d = json.loads(p.read_text('utf-8'))
             self.assertIn(BARE_UPDATE_NOTE, d, p.stem)

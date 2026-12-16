@@ -239,7 +239,7 @@ class Page(unittest.TestCase):
 
     def test_twelve_languages(self):
         files = sorted((ROOT / 'ui' / 'i18n').glob('*.json'))
-        self.assertEqual(len(files), 12)
+        self.assertEqual(len(files), 15)
         for f in files:
             d = json.loads(f.read_text('utf-8'))
             for s in self.STEPS:

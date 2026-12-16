@@ -4791,6 +4791,12 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.3.4', 'Dec 15, 2026', [
+      'Updated to <b>Save Garage 1.63.1</b> under the hood.',
+      'PS5 pairing now uses the network your PS5 is on, which helps PCs with a VPN or virtual network adapters.',
+      'Sending back over IPv6 only happens when this PC has an IPv6 address, and a save no longer gets stuck on GarlicSaves when its backup server is busy.',
+      'Xbox: the backup folder picker opens in front instead of hiding behind the app.',
+      'Classic editor: trunk and plate fixes, stats up to 255, more character looks and Vietnamese.']],
     ['1.3.3', 'Dec 15, 2026', [
       'New installs start with a <b>Choose your theme</b> pop-up, with a picture of the app in every theme. It only shows on the very first open. Everyone else can still pick with the <b>Theme</b> button at the top.']],
     ['1.3.2', 'Dec 15, 2026', [

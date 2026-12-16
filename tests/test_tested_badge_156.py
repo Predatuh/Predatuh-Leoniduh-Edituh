@@ -116,7 +116,7 @@ class Wiring(unittest.TestCase):
 
 class Languages(unittest.TestCase):
     def test_every_new_label_in_every_language(self):
-        self.assertEqual(len(LANGS), 12)
+        self.assertEqual(len(LANGS), 15)
         for label in NEW_LABELS:
             self.assertIn(label, MODULE)                 # the English label lives in the module
             self.assertNotIn('—', label)
