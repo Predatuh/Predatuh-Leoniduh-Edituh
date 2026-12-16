@@ -303,12 +303,13 @@
     const pick = slots().length > 1 ? `<select id="slotpick" data-keep aria-label="Save">${slots().map(x => `<option value="${esc(x.file)}"${x.file === s?.file ? ' selected' : ''}>${esc(slotName(x))}${draftCount(x.file) ? ' •' : ''}</option>`).join('')}</select>`
       : s ? `<b>${esc(slotName(s))}</b>` : '<span class="muted">No save open</span>';
     const n = totalDraft();
-    const html = `<div class="save"><span class="save-label">Save</span>${pick}${ST.xboxCloudSession ? '<span class="badge green">From your Xbox</span>' : ST.localEdit ? '<span class="badge yellow">File on this PC</span>' : ''}</div>
+    const html = `<div class="save"><span class="save-label">Save</span>${pick}${ST.xboxCloudSession ? '<span class="badge green">From your Xbox</span>' : ST.localEdit ? `<span class="badge yellow">${isPc(ST.platform?.source) ? 'From ' + esc(PLAT_NAME[ST.platform.source]) : 'File on this PC'}</span>` : ''}</div>
       <div class="chips">
         ${n ? `<a class="chip hot" href="#/save"><span class="lamp"></span>${n} unsaved edit${n === 1 ? '' : 's'}</a>` : ''}
         ${ST.readyToUpload ? '<a class="chip warn" href="#/save"><span class="lamp"></span>Ready to download</a>' : ''}
         ${jobRunning() ? `<span class="chip warn"><span class="spin"></span>${esc(STAGE[ST.job.stage] || 'Working')}</span>` : ''}
-        ${WEB ? '' : plat() === 'xbox' ? `<a class="chip ${xc().connected ? 'ok' : xc().identity ? 'warn' : ''}" href="#/home" title="Your Xbox account (Home)"><span class="lamp"></span>${xc().identity?.gamertag ? 'Xbox: ' + esc(xc().identity.gamertag) : 'Xbox: not signed in'}</a>`
+        ${WEB ? '' : isPc(plat()) ? `<a class="chip ${S.pcStat?.keys ? 'ok' : ''}" href="#/home" title="Your PC launcher (Home)"><span class="lamp"></span>PC: ${esc(PLAT_NAME[plat()])}${S.pcStat && !S.pcStat.keys ? ' · key file needed' : ''}</a>`
+        : plat() === 'xbox' ? `<a class="chip ${xc().connected ? 'ok' : xc().identity ? 'warn' : ''}" href="#/home" title="Your Xbox account (Home)"><span class="lamp"></span>${xc().identity?.gamertag ? 'Xbox: ' + esc(xc().identity.gamertag) : 'Xbox: not signed in'}</a>`
         : `<span class="chip ${c ? 'ok' : ''}"><span class="lamp"></span>${c ? esc(c.name || 'PS5') + ' · ' + esc(c.host) : 'No PS5'}</span>
         <span class="chip ${g.signedIn ? (g.refused ? 'bad' : 'ok') : ''}"><span class="lamp"></span>${g.signedIn ? (g.username ? 'Signed in: ' + esc(g.username) : 'Signed in') : 'Not signed in'}</span>
         <button class="chip gs-chip ${gl.tone}" data-act="gs-details" title="GarlicSaves right now: click for details"><span class="lamp"></span>GarlicSaves: ${esc(gl.word)}</button>`}
@@ -478,7 +479,7 @@
     loadCs();                                   // the PS5 / Xbox choice is kept in community.json (1.2.0)
     const s = slot(), g = ST.garlic || {}, sign = g.signin || {}, c = ST.console;
     const cont = s ? `<div class="card tube green"><h2 class="neon green soft">Pick up where you left off</h2>
-        <p class="sub">${esc(slotName(s))}${slots().length > 1 ? ` and ${slots().length - 1} more` : ''}${ST.xboxCloudSession ? ' · from your Xbox' : ST.localEdit ? ' · a file on this PC' : ' · from your PS5'}</p>
+        <p class="sub">${esc(slotName(s))}${slots().length > 1 ? ` and ${slots().length - 1} more` : ''}${ST.xboxCloudSession ? ' · from your Xbox' : ST.localEdit ? (isPc(ST.platform?.source) ? ' · from ' + PLAT_NAME[ST.platform.source] : ' · a file on this PC') : ' · from your PS5'}</p>
         <div class="row"><a class="btn go lit" href="#/overview">Open the editor</a>${ST.xboxCloudSession ? '<a class="btn small" href="#/save">Send to Xbox</a>' : ST.localEdit ? '<button class="btn small" data-act="local-close">Close this file</button>' : ''}</div></div>` : '';
     // the PS5: four lamps, each with its one action
     const lamp = (ok, label) => `<span class="badge ${ok ? 'green' : 'purple'}">${ok ? '●' : '○'} ${label}</span>`;
@@ -537,18 +538,352 @@
       <h3 style="margin-top:18px">Edited on this PC</h3>${libList}
       <h3 style="margin-top:18px">Earlier PS5 downloads</h3>${dlList}
     </div>`;
-    const platRow = `<div class="plat-row"><span class="stat-label">My console</span><div class="tn-segs">
-        <button class="tn-seg${plat() === 'ps5' ? ' on' : ''}" data-act="plat" data-p="ps5">PS5</button><button class="tn-seg${plat() === 'xbox' ? ' on' : ''}" data-act="plat" data-p="xbox">Xbox</button></div></div>`;
-    const consoleCard = plat() === 'xbox' ? xboxCard() : ps5;
+    // 1.3.9: Consoles, then PC launchers, every one by name (Tanner, Dec 16)
+    const seg = p => `<button class="tn-seg${plat() === p ? ' on' : ''}" data-act="plat" data-p="${p}"${isPc(p) ? ' title="Experimental"' : ''}>${PLAT_NAME[p]}</button>`;
+    const platRow = `<div class="plat-row"><div class="plat-group"><span class="stat-label">Consoles</span><div class="tn-segs">${['ps5', 'xbox'].map(seg).join('')}</div></div>
+        <div class="plat-group"><span class="stat-label">PC launchers <span class="badge yellow">Experimental</span></span><div class="tn-segs">${PC_PLATS.map(seg).join('')}</div></div></div>`;
+    const consoleCard = plat() === 'xbox' ? xboxCard() : isPc(plat()) ? pcCard(plat()) : ps5;
     if (s && hasSave()) return `<div class="page">${retWait()}${garageHome(s)}
       <h2 class="neon purple soft" style="margin:26px 0 0">Saves</h2>${platRow}
       <div class="grid two">${consoleCard}${pc}</div></div>`;
     return `<div class="page">
       <section class="hero tube pink"><span class="beta-sign big flicker-b" title="Beta: still in testing">BETA</span><span class="sign-script neon pink flicker">Predatuh’s</span><span class="sign neon cyan" style="font-size:clamp(22px,3vw,34px)">LEONIDUH EDITUH</span>
-        <p class="lead" style="margin-top:10px">Edit your GTA VI story saves: money, ammo, your garage and more. Then send them back to your ${plat() === 'xbox' ? 'Xbox' : 'PS5'} from Save & download.</p></section>
+        <p class="lead" style="margin-top:10px">Edit your GTA VI story saves: money, ammo, your garage and more. Then ${isPc(plat()) ? `put them back into ${PLAT_NAME[plat()]}` : `send them back to your ${PLAT_NAME[plat()]}`} from Save & download.</p></section>
       ${retWait()}${cont}${platRow}
       <div class="grid two">${consoleCard}${pc}</div>
     </div>`;
+  }
+  // ================================================================ PC LAUNCHERS (1.3.9, Dec 16, Tanner: "add support for other pc
+  // launchers that save garage works with like vodka", Home naming them all, grouped: Consoles, then PC launchers). The
+  // engine's own readers and writers do the work (Save Garage 1.63.1's platforms.py and vodka.py, GPL v3, credit NotHGM;
+  // the save container code from Noamb15's gta6-ps5-to-victory, MIT): /api/platform/ (a file, folder or zip from
+  // VIctory, Whiplash or another PC port: inspect, open, export, download) and /api/vodka/ (VODKA's own save folder on
+  // this PC: status, folder, open, write). Every one needs the key file the Xbox flow uses (/api/xbox/keys). Home shows
+  // each launcher's steps; Save & download puts the edited save back for it (or for another launcher). EXPERIMENTAL:
+  // Save Garage marks all of it "not tested yet" with players on those launchers.
+  const PC_PLATS = ['vodka', 'victory', 'whiplash', 'pcport'];
+  const PLAT_NAME = {ps5: 'PS5', xbox: 'Xbox', vodka: 'VODKA', victory: 'VIctory', whiplash: 'Whiplash', pcport: 'Other PC port'};
+  const isPc = p => PC_PLATS.includes(p);
+  const STORY_SLOTS = [...Array.from({length: 15}, (_, i) => 'SARC' + String(i).padStart(4, '0')), 'SARC0015'];
+  const slotWord = sl => sl === 'SARC0015' ? 'Autosave (SARC0015)' : sl || '';
+  const PC_INFO = {
+    vodka: {what: 'VODKA runs the Xbox Series version of GTA VI on a PC and keeps its saves in a folder on this PC. The editor finds that folder by itself, opens a save, and puts the edited one back.',
+      back: 'Close VODKA, then on Save & download press Put it in VODKA’s saves. The editor keeps a copy of the save it replaces.'},
+    victory: {what: 'VIctory runs the Xbox Series version of GTA VI on a PC. In the game, press F1, then EXPORT SAVE: it makes a zip of your saves. Open that zip here.',
+      open: 'Open the zip from F1 → EXPORT SAVE', sub: 'Or one save file. Click to choose it, or drop it here.',
+      back: 'Save & download makes an import zip that keeps your other saves and your profile. Put it in VIctory’s Saves folder, then press F1 → IMPORT SAVE.'},
+    whiplash: {what: 'Whiplash runs the Xbox Series version of GTA VI on a PC and keeps its saves in a 7952987A folder. With the game closed, copy that folder somewhere safe and open the copy here.',
+      open: 'Open your copy of the 7952987A folder', sub: 'A zip of it or one save file works too. Click to choose, or drop it here.',
+      back: 'Save & download gives your folder back with the edited save in it. With the game closed, put it in place of the 7952987A folder.'},
+    pcport: {what: 'Another PC version of GTA VI that keeps its saves the way the Xbox Series version does (a 7952987A folder of saves). Copy that folder and open the copy here.',
+      open: 'Open your copy of the 7952987A folder', sub: 'A zip of it or one save file works too. Click to choose, or drop it here.',
+      back: 'Save & download gives the folder back with the edited save in it, to put in place with the game closed.'}};
+  const PC_NONE = 'No GTA VI story save was found in it. Choose a save file, the 7952987A folder (or a zip of it), or the zip from VIctory’s EXPORT SAVE.';
+  const PC_DAMAGED = 'This save’s data doesn’t read: the file is damaged or cut short. Copy it again from the launcher, then try again.';
+  const PC_GONE = 'That file isn’t kept any more. Open it again.';
+  Object.assign(ERR, {
+    platform_encrypted: 'These are encrypted PS5 save images (sdimg_…). Open them with Open an encrypted save, below.',
+    platform_bad_zip: 'Predatuh’s Leoniduh Edituh won’t open this zip: it holds a link, an encrypted file or a name that could leave its folder.',
+    platform_jsav_name: 'The name of this decrypted save doesn’t say which save it is. Rename it memory.dat or a SARC name, such as SARC0001, then open it again.',
+    platform_json_only: 'This is save data as text. Open the decrypted save file instead.',
+    platform_not_a_profile: 'That holds no saves of VIctory or Whiplash. Choose the zip that F1, then EXPORT SAVE makes, or the game’s 7952987A folder or a zip of it.',
+    platform_need_profile: 'VIctory’s import replaces all your saves, so it needs the zip of them. Choose your zip, or choose This save only.',
+    platform_bad_slot: 'Choose the slot of a story save.',
+    xbox_keys_missing: 'This needs the key file. Set it up first.',
+    vodka_not_a_folder: 'That folder doesn’t hold VODKA’s saves. Choose VODKA’s data folder, the one that holds 7952987A.',
+    vodka_no_folder: 'Predatuh’s Leoniduh Edituh can’t find that VODKA save folder any more. Look again, or choose the folder again.',
+    vodka_running: 'VODKA is running. Close VODKA, then try again. Predatuh’s Leoniduh Edituh puts a save back only while VODKA is closed.',
+    vodka_no_saves_yet: 'VODKA has no story save in this folder yet. Play VODKA and save once, then try again.',
+    vodka_damaged: 'VODKA’s folder for this save doesn’t read. Start VODKA once so it repairs it, then try again. Nothing was changed.',
+    vodka_legacy: 'This save is in VODKA’s older layout. Start VODKA once so it updates it, then try again. Nothing was changed.',
+    vodka_no_save: 'That save isn’t in VODKA’s folder any more. Look again.',
+    vodka_backup_failed: 'Predatuh’s Leoniduh Edituh couldn’t keep a copy of the save it would replace, so it changed nothing.',
+    vodka_write_denied: 'Windows didn’t let Predatuh’s Leoniduh Edituh write to VODKA’s save folder. Your original save is untouched. Windows does this for a folder only an administrator may change, or when Controlled folder access blocks Predatuh’s Leoniduh Edituh.',
+    vodka_write_denied_linux: 'Linux didn’t let Predatuh’s Leoniduh Edituh write to VODKA’s save folder. Your original save is untouched. The folder may belong to another user, for example after VODKA was run with sudo.',
+    vodka_write_readonly: 'VODKA’s save folder, or a file in it, is marked read-only, so Predatuh’s Leoniduh Edituh couldn’t write the save. Your original save is untouched.',
+    vodka_write_locked: 'Another program has a file in VODKA’s save folder open, so Predatuh’s Leoniduh Edituh couldn’t write the save. Your original save is untouched.',
+    vodka_disk_full: 'The drive that holds VODKA’s save folder is full, so Predatuh’s Leoniduh Edituh couldn’t write the save. Your original save is untouched.',
+    vodka_write_failed: 'Predatuh’s Leoniduh Edituh couldn’t write the save into VODKA’s save folder. Your original save is untouched. Show details has the exact error.',
+    vodka_not_removed: 'The save Predatuh’s Leoniduh Edituh wrote into VODKA’s folder didn’t read back correctly, and Predatuh’s Leoniduh Edituh couldn’t take it out again. Your original save is still there, in the version folder before it.',
+    vodka_unreadable: 'The newest version of this save in VODKA’s folder doesn’t read, so Predatuh’s Leoniduh Edituh won’t open it. Nothing was changed.',
+    vodka_read_failed: 'Predatuh’s Leoniduh Edituh couldn’t read this save’s files in VODKA’s folder. Show details has the exact error.',
+    xbox_keys_unknown: 'That file doesn’t hold the values Predatuh’s Leoniduh Edituh checks for, so it wasn’t kept. Choose gta6_save_tool.py from alfizari’s GTA-6-Save-decrypt.',
+    xbox_keys_download: 'Predatuh’s Leoniduh Edituh couldn’t download the key file from GitHub. Try again in a moment, or choose “Load the file myself” to set it from a copy you downloaded. Show details has the exact error.',
+    xbox_verify_failed: 'The file Predatuh’s Leoniduh Edituh wrote didn’t give your save back when it was read again, so it wasn’t kept. Try again.',
+    file_empty: 'This file is empty: it has 0 bytes. The copy or download didn’t finish.',
+    platform_no_saves: PC_NONE, xbox_not_a_save: PC_NONE, platform_too_big: 'That’s too big. The editor opens files, folders and zips of up to 64 MB.', xbox_too_big: 'That’s too big. The editor opens files, folders and zips of up to 64 MB.',
+    xbox_bad_header: PC_DAMAGED, xbox_bad_checksum: PC_DAMAGED, xbox_truncated: PC_DAMAGED, xbox_bad_tag: PC_DAMAGED, xbox_bad_padding: PC_DAMAGED, xbox_bad_lz4: PC_DAMAGED,
+    xbox_bad_header_blob: PC_DAMAGED, xbox_size_mismatch: PC_DAMAGED, xbox_bad_jsav: PC_DAMAGED, xbox_container_mismatch: PC_DAMAGED, platform_bad_manifest: PC_DAMAGED,
+    platform_missing_blob: PC_DAMAGED, platform_slot_mismatch: PC_DAMAGED, platform_header_mismatch: PC_DAMAGED,
+    platform_no_such_save: PC_GONE, platform_no_upload: PC_GONE, platform_no_export: PC_GONE,
+    xbox_not_story: 'This is the game’s profile or settings, not a story save.',
+    xbox_header_blob_only: 'This is the Save Game Header. Choose the Save Game Data file next to it, or the folder that holds both.',
+    xbox_unknown_version: 'This save is in a form the editor doesn’t know yet.'});
+
+  const pcKeys = () => !!S.pcStat?.keys;
+  const pcBusy = () => jobRunning() || !!S.pcBusy;
+  function pcLoad(again) {
+    if (WEB || (S.pcStatAsked && !again)) return;
+    S.pcStatAsked = true;
+    api('/api/platform/status').then(r => { S.pcStat = r; render(true); }).catch(() => { S.pcStatAsked = false; });
+  }
+  function vkLoad(again) {
+    if (WEB || (S.vkAsked && !again)) return;
+    S.vkAsked = true;
+    api('/api/vodka/status').then(r => { S.vk = r; render(true); }).catch(() => { S.vkAsked = false; });
+  }
+  const pcProblem = e => e ? `<div class="note red" style="margin-top:12px"><b>That didn’t work.</b> ${esc(e.text)}${e.code ? ` <span class="muted small">(${esc(e.code)})</span>` : ''}${e.vodka?.path ? `<div class="muted small" style="margin-top:4px">Folder: <span class="mono">${esc(e.vodka.path)}</span></div>` : ''}</div>` : '';
+  const pcFail = e => ({code: e?.code || 'request_failed', text: errText(e), vodka: e?.vodka || null});
+  const pcWhen = t => { const ms = typeof t === 'number' ? (t > 1e12 ? t : t * 1000) : Date.parse(t || ''); return ms ? new Date(ms).toLocaleString('en-US', {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'}) : ''; };
+
+  // step 1 for every launcher: the key file (the same one Xbox saves use)
+  function pcKeysStep() {
+    const st = S.pcStat, busy = pcBusy();
+    if (!st) return '<p class="muted small" style="margin:6px 0 0"><span class="spin"></span> Checking the key file…</p>';
+    if (st.keys) return `<div class="row" style="margin-top:6px"><span class="badge green">● Key file ready</span><button class="btn small" data-act="pc-keys-forget" ${busy ? 'disabled' : ''}>Remove it</button></div>`;
+    return `<p class="muted small" style="margin:6px 0">These saves are encrypted by the game, the same way as Xbox saves. The editor reads the values that unlock them from <b>gta6_save_tool.py</b> in alfizari’s GTA-6-Save-decrypt on GitHub and checks them against a fingerprint. Nothing in that file is run. It downloads only when you press the button.</p>
+      <div class="row"><button class="btn primary lit" data-act="pc-keys-get" ${busy ? 'disabled' : ''}>${S.pcBusy === 'keys' ? '<span class="spin"></span> Downloading…' : 'Download the key file'}</button>
+        <label class="btn small"><input type="file" id="pc-keys-file" hidden>Load the file myself</label>
+        <button class="btn small" data-act="open" data-url="https://github.com/alfizari/GTA-6-Save-decrypt">Where it comes from</button></div>`;
+  }
+  // step 2 for VODKA: its saves, found where VODKA keeps them (or in a folder the player chose)
+  function vkStep() {
+    vkLoad();
+    const v = S.vk, busy = pcBusy();
+    if (!v) return '<p class="muted small" style="margin:6px 0 0"><span class="spin"></span> Looking for VODKA’s saves…</p>';
+    if (v.supported === false) return '<div class="note yellow" style="margin-top:6px">VODKA’s saves can be opened here on Windows and Linux, the systems VODKA runs on. On this computer, pick another launcher above and open a copy of the saves.</div>';
+    const folders = v.folders || [], off = busy || !pcKeys();
+    const where = v.system === 'linux' ? '~/.local/share/vodka/data' : '%APPDATA%\\app.skuza.vodka\\data';
+    const list = folders.length ? folders.map(f => `<div style="margin-top:8px"><div class="muted small">VODKA’s save folder: <span class="mono">${esc(f.path)}</span></div>
+        ${(f.saves || []).length ? `<ul class="list">${f.saves.map(sv => `<li><div class="grow"><div class="t">${esc(sv.title || slotWord(sv.slot))}${sv.percent != null ? ` <span class="muted">(${esc(nf.format(Math.round(sv.percent * 10) / 10))}%)</span>` : ''}</div>
+            <div class="s">${esc(slotWord(sv.slot))}${sv.time ? ' · saved ' + esc(pcWhen(sv.time)) : ''}${!sv.supported && sv.why ? ' · ' + esc(errText({code: sv.why})) : ''}</div></div>
+            <button class="btn small ${sv.supported && !off ? 'primary' : ''}" data-act="vk-open" data-root="${esc(f.path)}" data-provider="${esc(sv.provider)}" data-slot="${esc(sv.slot)}" ${off || !sv.supported ? 'disabled' : ''}>${S.pcBusy === sv.slot ? '<span class="spin"></span> Opening…' : 'Open'}</button></li>`).join('')}</ul>`
+          : '<p class="empty">No story saves in this folder yet. Play VODKA and save once, then look again.</p>'}
+        ${f.legacy?.length ? '<p class="muted small">Some saves are in VODKA’s older layout. Start VODKA once so it updates them, then look again.</p>' : ''}</div>`).join('')
+      : '<div class="note yellow" style="margin-top:6px">The editor didn’t find VODKA’s saves on this PC. Choose VODKA’s data folder below.</div>';
+    return `${v.running ? '<div class="note yellow" style="margin-top:6px"><b>VODKA is running.</b> You can open its saves now. Close VODKA before you put a save back.</div>' : ''}${list}
+      ${!pcKeys() && folders.some(f => (f.saves || []).length) ? '<p class="muted small">Set up the key file (step 1) to open them.</p>' : ''}
+      <div class="row" style="margin-top:10px"><button class="btn small" data-act="vk-look" ${busy ? 'disabled' : ''}>Look again</button></div>
+      <details ${folders.length ? '' : 'open'} style="margin-top:10px"><summary class="muted small">Choose VODKA’s save folder</summary>
+        <div class="row" style="margin-top:8px"><input type="text" id="vk-path" data-keep placeholder="${esc(where)}" style="flex:1;min-width:240px"><button class="btn small" data-act="vk-folder" ${busy ? 'disabled' : ''}>Use this folder</button>
+          ${v.chosen ? `<button class="btn small" data-act="vk-forget" ${busy ? 'disabled' : ''}>Forget the folder I chose</button>` : ''}</div>
+        <p class="muted small">Paste VODKA’s data folder, the one that holds 7952987A. Unless you moved it, it’s <span class="mono">${esc(where)}</span>.</p></details>`;
+  }
+  // step 2 for VIctory, Whiplash and other PC ports: a file, a folder or a zip of the saves
+  const PC_KIND = {profile: 'a zip of saves', backup: 'a copy of the 7952987A folder', 'xbox-zip': 'Xbox save files', jsav: 'a decrypted save', asav: 'a save file',
+    files: 'save files', 'ps5-zip': 'a PS5 save folder', slayer: 'a PS5 save container', download: 'a save of a PS5 download'};
+  function pcFileStep(p) {
+    const f = S.pcFound, busy = pcBusy();
+    let found = '';
+    if (f?.busy) found = `<p class="muted" style="margin-top:10px"><span class="spin"></span> ${f.busy === 'open' ? 'Opening the save…' : 'Reading it…'}</p>`;
+    else if (f?.saves) {
+      const ok = f.saves.filter(x => x.supported), why = f.saves.filter(x => !x.supported), locked = ok.some(x => x.encrypted) && !pcKeys();
+      found = `<div class="note cyan" style="margin-top:12px"><b>${esc(f.fileName || 'Your file')}</b> · ${esc(PC_KIND[f.kind] || 'save files')}
+        ${locked ? '<p style="margin:6px 0 0">These saves are encrypted. Set up the key file (step 1), then choose a save.</p>' : ''}
+        ${ok.length ? `<p class="muted small" style="margin:8px 0 4px">Choose the save to edit:</p><div class="row">${ok.map(x => `<button class="btn small ${locked ? '' : 'primary'}" data-act="pc-open" data-save="${esc(x.id)}" ${locked || busy ? 'disabled' : ''}>${esc(x.title || slotWord(x.slot) || x.name || 'Save')}${x.slot && x.title ? ` <span class="muted">· ${esc(slotWord(x.slot))}</span>` : ''}</button>`).join('')}</div>` : ''}
+        ${why.length ? `<ul class="muted small" style="margin:8px 0 0 18px">${why.map(x => `<li><b>${esc(slotWord(x.slot) || x.name || x.path || '')}</b>: ${esc(errText({code: x.why || 'xbox_not_a_save'}))}</li>`).join('')}</ul>` : ''}</div>`;
+    }
+    return `<label class="drop" id="pc-drop" style="margin-top:6px"><input type="file" id="pc-file" hidden>
+        <span class="neon pink" style="font: 400 20px var(--f-neon)">${esc(PC_INFO[p].open)}</span>
+        <span class="muted small">${esc(PC_INFO[p].sub)}</span></label>
+      <div class="row" style="margin-top:8px"><label class="btn small"><input type="file" id="pc-folder" webkitdirectory hidden>Choose a folder</label><label class="btn small"><input type="file" id="pc-file2" hidden>Choose a file or zip</label></div>${found}`;
+  }
+  function pcCard(p) {
+    pcLoad();
+    const tag = '<span class="badge yellow" title="Save Garage, whose engine this uses, marks it as not tested with players on this launcher yet">Experimental</span>';
+    return `<div class="card tube cyan pc-card"><div class="row"><h2 class="neon cyan soft" style="margin:0">Get saves from ${esc(PLAT_NAME[p])}</h2>${tag}</div>
+      <p class="sub">${esc(PC_INFO[p].what)}</p>
+      <div class="stack">
+        <div><div class="stat-label">1 · The key file (once)</div>${pcKeysStep()}</div>
+        <div><div class="stat-label">2 · ${p === 'vodka' ? 'Your VODKA saves' : 'Your saves'}</div>${p === 'vodka' ? vkStep() : pcFileStep(p)}</div>
+        <div><div class="stat-label">3 · Edit, then put it back</div><p class="muted small" style="margin:6px 0 0">${esc(PC_INFO[p].back)}</p></div>
+      </div>${pcProblem(S.pcErr)}</div>`;
+  }
+
+  // a save open now: unsaved edits are lost when another opens (asked first); a file or Xbox saves open are closed first
+  async function pcLeave() {
+    if (slots().some(x => isDirty(x.file)) && await ask('Open another save?', '<p class="muted">Edits you haven’t saved here are lost.</p>', [['yes', 'Open it']]) !== 'yes') return false;
+    if (ST.localEdit) await api('/api/local-close', {body: {selectionId: ST.selectionId}}).catch(() => {});
+    if (ST.xboxCloudSession) await api('/api/xbox-cloud/leave', {body: {}}).catch(() => {});
+    return true;
+  }
+  function pcOpened(p) {
+    toast(`Your ${PLAT_NAME[p] || 'PC'} save is open. Edit it, then Save & download puts it back.`, 'green', 7000);
+    S.pcRes = null; S.pcBackErr = null; S.pcSlot = null; S.pcTarget = null; S.pcBase = null;
+    location.hash = '#/overview';
+  }
+  async function pcFile(file, name) {
+    if (!file || pcBusy()) return;
+    const max = S.pcStat?.maxUpload || 64 * 1024 * 1024;
+    S.pcErr = null;
+    if (!file.size || file.size > max) { S.pcFound = null; S.pcErr = pcFail({code: file.size ? 'platform_too_big' : 'file_empty'}); render(true); return; }
+    S.pcFound = {busy: 'read'}; render(true);
+    try {
+      const info = await api('/api/platform/inspect?' + new URLSearchParams({name: name || file.name}), {raw: file});
+      if (!info.supported) { S.pcFound = null; S.pcErr = pcFail({code: info.why || 'platform_no_saves'}); render(true); return; }
+      S.pcFound = info;
+      const ok = (info.saves || []).filter(x => x.supported);
+      if (ok.some(x => x.encrypted) && !pcKeys()) pcLoad(true);
+      else if (ok.length === 1) return pcOpen(ok[0].id);
+    } catch (e) { S.pcFound = null; S.pcErr = pcFail(e); }
+    render(true);
+  }
+  async function pcOpen(save) {
+    const f = S.pcFound, p = plat();
+    if (!f?.id || pcBusy()) return;
+    if (!(await pcLeave())) { render(true); return; }
+    S.pcFound = {...f, busy: 'open'}; S.pcErr = null; render(true);
+    try {
+      const body = {id: f.id, save};
+      if ((f.platforms || []).length > 1 && (f.platforms || []).includes(p)) body.platform = p;
+      await api('/api/platform/open', {body});
+      S.pcFound = null; await poll(); pcOpened(p);
+    } catch (e) { S.pcFound = {...f, busy: null}; S.pcErr = pcFail(e); if (e.code === 'xbox_keys_missing') pcLoad(true); }
+    render(true);
+  }
+  async function vkOpen(b) {
+    if (pcBusy()) return;
+    if (!(await pcLeave())) { render(true); return; }
+    S.pcBusy = b.dataset.slot; S.pcErr = null; render(true);
+    try { await api('/api/vodka/open', {body: {root: b.dataset.root, provider: b.dataset.provider, slot: b.dataset.slot}}); await poll(); S.pcBusy = null; pcOpened('vodka'); }
+    catch (e) { S.pcErr = pcFail(e); if (e.code === 'xbox_keys_missing') pcLoad(true); }
+    S.pcBusy = null; render(true);
+  }
+  async function pcRun(label, fn) {
+    if (pcBusy()) return;
+    S.pcBusy = label; S.pcErr = null; render(true);
+    try { await fn(); } catch (e) { S.pcErr = pcFail(e); }
+    S.pcBusy = null; render(true);
+  }
+  const pcKeysGet = () => pcRun('keys', async () => { S.pcStat = {...S.pcStat, ...(await api('/api/xbox/keys', {body: {fetch: true}}))}; toast('Key file ready.', 'green'); vkLoad(true); });
+  const pcKeysFile = f => pcRun('keys', async () => { S.pcStat = {...S.pcStat, ...(await api('/api/xbox/keys', {raw: f}))}; toast('Key file ready.', 'green'); vkLoad(true); });
+  const pcKeysForget = () => pcRun('keys', async () => { S.pcStat = {...S.pcStat, ...(await api('/api/xbox/keys', {body: {forget: true}}))}; });
+  const vkFolder = (forget) => pcRun('folder', async () => {
+    const path = ($('#vk-path')?.value || '').trim();
+    if (!forget && !path) throw Object.assign(new Error('Paste VODKA’s data folder first.'), {code: 'vodka_not_a_folder'});
+    S.vk = await api('/api/vodka/folder', {body: forget ? {forget: true} : {path}});
+    if (!forget) toast('VODKA’s folder is set.', 'green');
+  });
+
+  // a folder chosen: only the files saves are made of go up, as one zip made here (the classic editor's way)
+  const FOLDER_FILE = /^(SARC[0-9]{4}|memory\.dat|chives\.dat|param\.sfo|[0-9]{1,4}|manifest|blobs|Save Game Data|Save Game Header|containers\.index|container\.[0-9]+|[0-9A-F]{32})$/i;
+  const zipPart = p => { let s = p.replace(/[\u0000-\u001f\\:<>"|?*]/g, '_').replace(/[ .]+$/, m => '_'.repeat(m.length)); if (/^(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])(\.|$)/i.test(s)) s = '_' + s; return s || '_'; };
+  async function zipStored(items) {          // the files as they are (stored, not packed: the saves are packed already)
+    const enc = new TextEncoder(), parts = [], central = [];
+    let off = 0;
+    for (const {path, file} of items) {
+      const name = enc.encode(path), data = new Uint8Array(await file.arrayBuffer()), crc = CRC(data);   // CRC: the preset codes' CRC-32 (below)
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x800, true); h.setUint16(12, 0x21, true);
+      h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x800, true); c.setUint16(14, 0x21, true);
+      c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+      parts.push(h, name, data); central.push(c, name);
+      off += 30 + name.length + data.length;
+    }
+    const size = central.reduce((n, x) => n + x.byteLength, 0), end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, items.length, true); end.setUint16(10, items.length, true); end.setUint32(12, size, true); end.setUint32(16, off, true);
+    return new Blob([...parts, ...central, end], {type: 'application/zip'});
+  }
+  async function pcFolder(files, base) {
+    const keep = [], seen = new Set();
+    for (const f of files) {
+      const parts = (f.webkitRelativePath || f.name).split('/').filter(Boolean);
+      if (!FOLDER_FILE.test(f.name) && !parts.slice(0, -1).some(p => /^(saves|storage)$/i.test(p) || /~[0-9a-f]{16}$/i.test(p))) continue;
+      const path = parts.map(zipPart).join('/');
+      if (seen.has(path.toLowerCase())) continue;
+      seen.add(path.toLowerCase()); keep.push({path, file: f});
+    }
+    const name = ((files[0]?.webkitRelativePath || '').split('/')[0] || 'folder') + '.zip';
+    if (!keep.length) { const e = new Error(ERR.platform_no_saves); e.code = 'platform_no_saves'; throw e; }
+    if (keep.reduce((n, x) => n + x.file.size, 0) > (S.pcStat?.maxUpload || 64 * 1024 * 1024)) { const e = new Error(ERR.platform_too_big); e.code = 'platform_too_big'; throw e; }
+    const zip = await zipStored(keep);
+    return base ? pcBaseFile(zip, name) : pcFile(zip, name);
+  }
+
+  // ---- Save & download: the edited save back to its launcher (or to another one)
+  async function pcBaseFile(file, name) {       // VIctory's EXPORT SAVE zip (or the 7952987A folder), when the save came alone
+    if (!file || pcBusy()) return;
+    S.pcBusy = 'base'; S.pcBackErr = null; render(true);
+    try {
+      const info = await api('/api/platform/inspect?' + new URLSearchParams({name: name || file.name}), {raw: file});
+      if (!['profile', 'backup'].includes(info.kind)) throw Object.assign(new Error(ERR.platform_not_a_profile), {code: 'platform_not_a_profile'});
+      S.pcBase = info; S.pcBusy = null; return pcExport(S.pcTarget || ST.platform?.source);
+    } catch (e) { S.pcBackErr = pcFail(e); }
+    S.pcBusy = null; render(true);
+  }
+  async function pcExport(target, mode) {
+    if (pcBusy() || !ST.localEdit) return;
+    const slotTo = S.pcSlot || ST.platform?.slot;
+    S.pcBusy = 'export'; S.pcBackErr = null; S.pcRes = null; S.pcNeedBase = false; render(true);
+    try {
+      const body = {selectionId: ST.selectionId, target, slot: slotTo};
+      if (mode) body.mode = mode;
+      if (S.pcBase?.id) body.base = S.pcBase.id;
+      S.pcRes = await api('/api/platform/export', {body});
+    } catch (e) {
+      if (e.code === 'platform_need_profile') S.pcNeedBase = true; else S.pcBackErr = pcFail(e);
+      if (e.code === 'xbox_keys_missing') pcLoad(true);
+    }
+    S.pcBusy = null; render(true);
+  }
+  async function vkWrite() {
+    if (pcBusy() || !ST.localEdit) return;
+    const f = vkFolderFor();
+    if (!f) return;
+    S.pcBusy = 'vodka'; S.pcBackErr = null; S.pcRes = null; render(true);
+    try { S.pcRes = Object.assign(await api('/api/vodka/write', {body: {selectionId: ST.selectionId, root: f.path, slot: S.pcSlot || ST.platform?.slot}}), {target: 'vodka'}); toast('The save is in VODKA’s saves.', 'green'); }
+    catch (e) { S.pcBackErr = pcFail(e); if (e.code === 'xbox_keys_missing') pcLoad(true); }
+    S.pcBusy = null; vkLoad(true); render(true);
+  }
+  const vkFolderFor = () => (S.vk?.folders || []).find(f => f.path === ST.platform?.vodka?.root) || (S.vk?.folders || [])[0] || null;
+  const PC_HOW = {
+    'victory:profile': 'Put this zip in VIctory’s Saves folder, then in the game press F1 → IMPORT SAVE. It keeps your other saves and your profile.',
+    'victory:alone': 'Put this zip in VIctory’s Saves folder, then press F1 → IMPORT SAVE. It holds only this save: VIctory replaces all your saves with it and makes a new profile.',
+    'victory:folder': 'The zip holds just this save’s folder and a READ ME that says where it goes in VIctory’s saves.',
+    'whiplash:backup': 'With the game closed, keep a copy of your 7952987A folder, then put the 7952987A folder from this zip in its place. Your other saves and your profile are in it as they were.',
+    'whiplash:folder': 'The zip holds just this save’s folder and a READ ME that says where it goes in the 7952987A folder. Close the game first.',
+    'pcport:backup': 'With the game closed, keep a copy of its 7952987A folder, then put the 7952987A folder from this zip in its place.',
+    'pcport:folder': 'The zip holds just this save’s folder and a READ ME that says where it goes. Close the game first.'};
+  function pcBackCard(busy) {
+    const pf = ST.platform || {}, s = slots()[0] || {}, dirty = isDirty(s.file);
+    pcLoad();
+    const targets = PC_PLATS.filter(t => t !== 'vodka' || S.vk?.supported !== false);
+    if (targets.includes('vodka')) vkLoad();
+    const target = targets.includes(S.pcTarget) ? S.pcTarget : targets.includes(pf.source) ? pf.source : 'victory';
+    const slotTo = S.pcSlot || pf.slot || 'SARC0015';
+    const r = S.pcRes && (S.pcRes.target === target) ? S.pcRes : null;
+    const seg = `<div class="tn-segs" style="margin-top:6px">${targets.map(t => `<button class="tn-seg${t === target ? ' on' : ''}" data-act="pc-target" data-p="${t}" ${busy ? 'disabled' : ''}>${esc(PLAT_NAME[t])}${t === pf.source ? ' <span class="muted small">(where it came from)</span>' : ''}</button>`).join('')}</div>`;
+    const slotPick = `<label class="stack" style="gap:4px;margin-top:10px"><span class="stat-label">Into which save slot</span>
+        <select data-act="pc-slot" data-keep ${busy ? 'disabled' : ''}>${STORY_SLOTS.map(sl => `<option value="${sl}"${sl === slotTo ? ' selected' : ''}>${esc(slotWord(sl))}${sl === pf.slot ? ' · where it came from' : ''}</option>`).join('')}</select></label>`;
+    const first = dirty ? '<div class="note yellow" style="margin-top:10px"><b>Save your edits first</b> (above). Then put the save back.</div>' : '';
+    const keys = pcKeys() ? '' : `<div class="note yellow" style="margin-top:10px">This needs the key file. <a href="#/home">Set it up on Home</a> (pick ${esc(PLAT_NAME[target])}).</div>`;
+    let body;
+    if (target === 'vodka') {
+      const v = S.vk, f = vkFolderFor(), has = (f?.saves || []).some(x => x.slot === slotTo);
+      body = !v ? '<p class="muted small"><span class="spin"></span> Looking for VODKA’s saves…</p>'
+        : !f ? '<div class="note yellow" style="margin-top:10px">The editor didn’t find VODKA’s saves on this PC. On Home, pick VODKA and choose its save folder.</div>'
+        : `<p class="muted small" style="margin:10px 0 0">VODKA’s save folder: <span class="mono">${esc(f.path)}</span></p>
+          ${v.running ? '<div class="note yellow" style="margin-top:10px"><b>VODKA is running.</b> Close VODKA, then press Look again. The editor writes a save only while VODKA is closed. <button class="btn small" data-act="vk-look">Look again</button></div>' : ''}
+          <p class="muted small">${has ? 'This replaces the save in that slot. The editor keeps a copy of it in its own data folder first.' : 'That slot is empty in VODKA, so the save goes in as a new save.'} An edited save is dated now, so it’s the newest save the game lists.</p>
+          <div class="row" style="margin-top:10px"><button class="btn go ${!busy && !dirty && pcKeys() && !v.running ? 'lit' : ''}" data-act="vk-write" ${busy || dirty || !pcKeys() || v.running ? 'disabled' : ''}>${S.pcBusy === 'vodka' ? '<span class="spin"></span> Writing the save…' : 'Put it in VODKA’s saves'}</button></div>
+          ${r ? `<div class="note green" style="margin-top:12px"><b>The save is in VODKA’s saves.</b> ${esc(slotWord(r.slot))} · version ${esc(r.version)}. Start VODKA and load the save.${r.backup ? `<div class="muted small" style="margin-top:4px">A copy of the save it replaced: <span class="mono">${esc(r.backup)}</span></div>` : ''}</div>` : ''}`;
+    } else {
+      const label = target === 'victory' ? 'Make the VIctory import zip' : target === 'whiplash' ? 'Make the Whiplash folder' : 'Make the PC port folder';
+      const need = S.pcNeedBase && !S.pcBase ? `<div class="note cyan" style="margin-top:12px"><b>VIctory’s import replaces all your saves</b>, so it needs the zip of them: the one F1 → EXPORT SAVE makes. Choose it, and the edited save goes into it with your other saves and profile kept.
+          <div class="row" style="margin-top:8px"><label class="btn small cyan"><input type="file" id="pc-base-file" accept=".zip" hidden>Choose the EXPORT SAVE zip</label><label class="btn small"><input type="file" id="pc-base-folder" webkitdirectory hidden>Or the 7952987A folder</label>
+          <button class="btn small" data-act="pc-export" data-p="${target}" data-mode="alone">This save only</button></div></div>` : '';
+      body = `${S.pcBase ? `<p class="muted small" style="margin:10px 0 0">Your other saves and profile come from <b>${esc(S.pcBase.fileName || 'your zip')}</b>.</p>` : ''}
+        <div class="row" style="margin-top:10px"><button class="btn go ${!busy && !dirty && pcKeys() ? 'lit' : ''}" data-act="pc-export" data-p="${target}" ${busy || dirty || !pcKeys() ? 'disabled' : ''}>${S.pcBusy === 'export' ? '<span class="spin"></span> Making it…' : esc(label)}</button></div>${need}
+        ${r ? `<div class="note green" style="margin-top:12px"><b>Ready: ${esc(r.name)}</b>
+          <p style="margin:6px 0 0">${esc(PC_HOW[target + ':' + r.mode] || 'The zip has a READ ME that says where it goes.')}</p>
+          <div class="row" style="margin-top:8px"><button class="btn go lit" data-act="exp-get" data-path="/api/platform/download?id=${encodeURIComponent(r.id)}" data-name="${esc(r.name)}">⬇ Download it</button>
+            ${r.mode === 'alone' ? '<label class="btn small cyan"><input type="file" id="pc-base-file" accept=".zip" hidden>Keep my other saves: choose the EXPORT SAVE zip</label>' : ''}</div><div id="exp-saved">${savedLine()}</div></div>` : ''}`;
+    }
+    return `<div class="card tube cyan"><div class="row"><h2 class="neon cyan soft" style="margin:0">${target === pf.source ? 'Put it back into ' + esc(PLAT_NAME[target]) : 'Put it in ' + esc(PLAT_NAME[target])}</h2><span class="badge yellow">Experimental</span></div>
+      <p class="sub">The edited save, written the way ${esc(PLAT_NAME[target])} reads it. Pick another launcher to move it there instead.</p>
+      ${seg}${slotPick}${first}${keys}${body}${pcProblem(S.pcBackErr)}</div>`;
   }
   // ================================================================ XBOX (1.2.0, Dec 14, Tanner: "add it to dev and let me see how
   // it looks make it as seamless smooth and easy as possible"). The engine's Xbox cloud transfer (engine/xbox_cloud, by
@@ -566,7 +901,7 @@
     xbox_uploaded: 'Sent and checked', xbox_restored: 'Backup put back and checked', xbox_lock_wait: 'Waiting: another device is using this save'};
   const XBOX_JOBS = Object.keys(XBOX_WORK);
   const xc = () => ST.xboxCloud || {};
-  const plat = () => (S.plat || S.cs?.platform || (ST.xboxCloudSession ? 'xbox' : 'ps5')) === 'xbox' ? 'xbox' : 'ps5';
+  const plat = () => { const p = S.plat || S.cs?.platform || (ST.xboxCloudSession ? 'xbox' : 'ps5'); return PLAT_NAME[p] ? p : 'ps5'; };
   const xbAck = () => !!(S.xbAck ?? S.cs?.xboxAck);
   const xbBusy = () => jobRunning() || !!S.xbWork;
   const xbWhen = iso => { const t = Date.parse(iso || ''); return t ? new Date(t).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : ''; };
@@ -4033,7 +4368,7 @@
       ['trophies', 'Trophies', 'Set the progress behind trophies, profile awards', 'yellow'], ['savedata', 'Save data', 'Every raw value, section by section', 'red']];
     return `<div class="page">${pageHead('More tools', 'yellow', 'Every tool of the classic editor now has a page here. Each one keeps its edits until you save on Save & download.')}
       <div class="tools">${tools.map(([r, n, d, t]) => `<a class="card tube ${t} tool" href="#/${r}"><span class="tool-name neon ${t} soft">${esc(n)}</span><span class="muted small">${esc(d)}</span></a>`).join('')}</div>
-      <div class="card"><h3 style="margin-top:0">Still only in the classic editor</h3><p class="muted">Xbox save files from this PC (your Xbox cloud saves are on Home: pick Xbox), VIctory and Whiplash saves, and the 3D outfit preview. <a href="classic.html">Open the classic editor</a> for those; it opens the same save.</p>
+      <div class="card"><h3 style="margin-top:0">Still only in the classic editor</h3><p class="muted">Xbox save files from this PC (your Xbox cloud saves are on Home: pick Xbox; VODKA, VIctory and Whiplash are on Home too) and the 3D outfit preview. <a href="classic.html">Open the classic editor</a> for those; it opens the same save.</p>
       ${totalDraft() ? '<div class="note yellow"><b>Save your edits first.</b> Edits made here and not saved yet don’t show in the classic editor.</div>' : ''}</div></div>`;
   }
 
@@ -4286,7 +4621,8 @@
     }).join('');
     const local = ST.localEdit, xbox = !!ST.xboxCloudSession;
     const lf = slots()[0] || {}, rawName = lf.file === AUTOSAVE ? 'memory.dat' : (lf.file || '').replace('sdimg_SAVEDATA', '');
-    const send = xbox ? xboxSendCard(busy) : local ? `<div class="card tube green"><h2 class="neon green soft">Get it back onto the PS5</h2>
+    const fromPc = local && isPc(ST.platform?.source);
+    const send = xbox ? xboxSendCard(busy) : local ? `${fromPc ? pcBackCard(busy) : ''}<div class="card tube green${fromPc ? ' dim' : ''}"><h2 class="neon green soft">${fromPc ? 'Or send it to a PS5' : 'Get it back onto the PS5'}</h2>
         <p class="sub">Send it straight to your PS5: it goes into a save of one of your PS5 downloads, GarlicSaves encrypts and signs it, and the PS5 takes it back over its own Data Transfer.</p>
         <div class="row" style="margin-top:10px"><button class="btn go lit" data-act="ret-start" ${busy ? 'disabled' : ''}>Send this file to my PS5</button></div>
         <p class="muted small">It needs a download from your PS5 on this PC (Home → Download my saves), and you pick which save your file replaces. Save your edits first.</p>
@@ -4300,7 +4636,7 @@
           <p class="muted small">Just the game’s save data, with no PS5 wrapper. GarlicSaves’ resign can’t read it (“Could not determine save platform”). It’s for tools that take the one file.</p>
           <div class="row"><button class="btn small" data-act="exp-get" data-path="/api/local-file?selectionId=${encodeURIComponent(ST.selectionId || '')}" data-name="${esc(rawName)}">Export ${esc(rawName)}</button></div></details>
         ${lf.modified ? `<div class="row" style="margin-top:10px"><button class="btn small danger" data-act="restore" ${busy ? 'disabled' : ''}>Undo all saved edits</button></div>` : ''}
-        <div id="exp-saved">${savedLine()}</div></details></div>`
+        <div id="exp-saved">${savedLine()}</div></details></div>${!fromPc && !WEB ? `<details class="card" style="margin-top:14px"><summary><b>Play it on a PC launcher instead</b> <span class="muted small">VODKA, VIctory, Whiplash or another PC port (experimental)</span></summary>${pcBackCard(busy)}</details>` : ''}`
       : `${retCard(busy)}${sendBackCard(busy)}<div class="card tube pink dim"><details><summary><b>Or download the edited saves</b> <span class="muted small">for GarlicTransfer or to keep</span></summary>
 
         <p class="sub">${slots().some(s => s.exportReady) ? 'Your edits are saved and encrypted. Download them, then put them on the PS5 with GarlicTransfer.' : 'Save your edits first. Each save is encrypted again as it’s saved; then it can be downloaded.'}</p>
@@ -4310,7 +4646,7 @@
           <button class="btn small" data-act="exp-get" data-path="/api/local-export/all?kind=folder" data-name="${esc((ST.title || 'GTA VI') + ' edited saves (decrypted).zip')}" ${slots().some(s => s.exportReady) ? '' : 'disabled'}>⬇ All, decrypted folders (.zip)</button>
           ${slots().some(s => s.modified) ? `<button class="btn small danger" data-act="restore" ${busy ? 'disabled' : ''}>Undo all saved edits</button>` : ''}</div>
         <div id="exp-saved">${savedLine()}</div></details></div>`;
-    return `<div class="page">${pageHead('Save & download', 'pink', xbox ? 'Save writes your edits into the save. Then Send to Xbox puts them back in your GTA VI cloud saves.' : 'Save writes your edits into the save. Then send it back to your PS5: GarlicSaves encrypts and signs it, and your PS5 takes it over Data Transfer.')}
+    return `<div class="page">${pageHead('Save & download', 'pink', xbox ? 'Save writes your edits into the save. Then Send to Xbox puts them back in your GTA VI cloud saves.' : local && isPc(ST.platform?.source) ? `Save writes your edits into the save. Then put it back into ${PLAT_NAME[ST.platform.source]}, or move it to another launcher or a PS5.` : 'Save writes your edits into the save. Then send it back to your PS5: GarlicSaves encrypts and signs it, and your PS5 takes it over Data Transfer.')}
       ${jobBox(['patch', 'restore', 'recover'])}<div class="stack">${cards}</div>${send}</div>`;
   }
 
@@ -4877,6 +5213,11 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.3.9', 'Dec 16, 2026', [
+      '<b>PC launchers</b> (experimental): Home now lists <b>VODKA</b>, <b>VIctory</b>, <b>Whiplash</b> and <b>Other PC port</b> next to PS5 and Xbox. Open their saves, edit them like any other save, and put them back from Save & download.',
+      '<b>VODKA</b>: the editor finds VODKA’s save folder on this PC, lists your saves, and writes the edited save straight back (with VODKA closed), keeping a copy of the one it replaces.',
+      '<b>VIctory</b>: open the zip from F1 → EXPORT SAVE and get an import zip back that keeps your other saves. <b>Whiplash</b>: open a copy of the 7952987A folder and get it back with your edits in it.',
+      'Move a save between launchers, or from a launcher to a PS5. The Tutorial has a new <b>PC launchers</b> step.']],
     ['1.3.8', 'Dec 16, 2026', [
       'If the app’s own window can’t open on your PC (usually antivirus removing one of its files), the editor now <b>opens in your web browser</b> instead of showing an error. A strip at the top says so, with the steps to get the window back and a <b>Quit the app</b> button.']],
     ['1.3.7', 'Dec 16, 2026', [
@@ -5023,7 +5364,7 @@
   // as the tutorial doc. The pop-up that offers it when the app opens is tutPrompt below.
   const tutPic = (f, alt, narrow) => `<button class="tut-pic${narrow ? ' narrow' : ''}" data-act="tut-pic" data-src="ple/tutorial/${f}" data-alt="${esc(alt)}" title="Click to see it bigger"><img src="ple/tutorial/${f}" alt="${esc(alt)}" loading="lazy"></button>`;
   const tutGo = (href, label) => `<div class="row" style="margin-top:12px"><a class="btn small primary lit" href="${href}">${label}</a></div>`;
-  const TUT_STEPS = [['tut-1', 'Find your PS5'], ['tut-2', 'Sign in'], ['tut-3', 'Pair'], ['tut-4', 'Download'], ['tut-5', 'Edit'], ['tut-6', 'Save'], ['tut-7', 'Send back'], ['tut-xbox', 'Xbox'], ['tut-more', 'Other ways'], ['tut-help', 'Problems']];
+  const TUT_STEPS = [['tut-1', 'Find your PS5'], ['tut-2', 'Sign in'], ['tut-3', 'Pair'], ['tut-4', 'Download'], ['tut-5', 'Edit'], ['tut-6', 'Save'], ['tut-7', 'Send back'], ['tut-xbox', 'Xbox'], ['tut-pc', 'PC launchers'], ['tut-more', 'Other ways'], ['tut-help', 'Problems']];
   function tutStep(id, n, tone, title, body) {
     return `<div class="card tube ${tone} tut-step" id="${id}"><h2 class="neon ${tone} soft">${n ? `<span class="tut-n">Step ${n}</span>` : ''}${title}</h2>${body}</div>`;
   }
@@ -5103,7 +5444,7 @@
         <div class="note yellow"><b>Experimental.</b> Tested on Xbox by players (on an Xbox Series X and an Xbox Series S), not by us. It needs Windows: not a Mac. Microsoft doesn’t offer this to other apps and doesn’t support replacing cloud saves this way, so it may stop working at any time. Use it at your own risk, with a copy of your save.</div>
         <p><b>What you need</b></p><ul class="tut-list"><li>A Windows 10 or 11 PC with the <b>Xbox app</b>, signed in with the account you play GTA VI on.</li><li>GTA VI on an Xbox Series X|S, with cloud saves.</li></ul>
         <p><b>Get your saves</b></p><ol class="tut-list"><li>On the Xbox, save your game, close GTA VI and wait for it to finish syncing.</li>
-          <li>On <b>Home</b>, set <b>My console</b> to <b>Xbox</b>. The card <b>Get saves from your Xbox</b> takes the place of the PS5 card.</li>
+          <li>On <b>Home</b>, under <b>Consoles</b>, pick <b>Xbox</b>. The card <b>Get saves from your Xbox</b> takes the place of the PS5 card.</li>
           <li>Read <b>Before you start</b> and tick <b>I understand it’s experimental</b> (have a copy of your save first).</li>
           <li>Under <b>1 · Your Xbox account</b>: press <b>Open the Xbox app</b> and sign in there if it asks, then <b>Check my Xbox account</b>. Check the gamertag and press <b>Use this account</b>.</li>
           <li>Under <b>2 · Your saves</b>, press <b>Get my Xbox saves</b>. The app keeps a complete copy of GTA VI’s cloud saves on this PC, untouched, with an editable copy next to it, and opens them in the editor. <b>More Xbox tools</b> → <b>Open the download folder</b> shows them; the <b>Classic Xbox page</b> there can also save a timestamped backup copy to a folder you choose.</li></ol>
@@ -5119,6 +5460,21 @@
           <li>Restoring a backup and editing an earlier download again aren’t tested yet.</li>
           <li>It isn’t tested on Windows on ARM (an ARM laptop). If the Xbox sign-in can’t start there, the app says so.</li>
           <li>When a step fails, open the details under the message to see what happened.</li></ul>${tutGo('#/home', 'Go to Home')}`)}
+      ${tutStep('tut-pc', 0, 'cyan', 'PC launchers: VODKA, VIctory, Whiplash (experimental)', `<p>VODKA, VIctory and Whiplash run the Xbox Series version of GTA VI on a PC. The editor opens their saves, edits them like any other save and puts them back. Save Garage, whose engine does this, hasn’t had it tested with players on these launchers yet, so keep a copy of your saves.</p>
+        <p><b>First, once: the key file</b></p><p>These saves are encrypted by the game, like Xbox saves. On <b>Home</b>, under <b>PC launchers</b>, pick yours, then under <b>1 · The key file</b> press <b>Download the key file</b>. It downloads the values that unlock the saves from alfizari’s GTA-6-Save-decrypt on GitHub; nothing in the file runs.</p>
+        <p><b>VODKA</b></p><ol class="tut-list"><li>Pick <b>VODKA</b>. The editor finds VODKA’s save folder by itself (or press <b>Choose VODKA’s save folder</b> and paste it) and lists your saves.</li>
+          <li>Press <b>Open</b> on a save. Edit it, then save your edits on <b>Save &amp; download</b>.</li>
+          <li>Close VODKA. On <b>Save &amp; download</b>, press <b>Put it in VODKA’s saves</b>. The editor keeps a copy of the save it replaces in its own data folder.</li>
+          <li>Start VODKA and load the save. An edited save is dated now, so it’s the newest one.</li></ol>
+        <p><b>VIctory</b></p><ol class="tut-list"><li>In the game, press <b>F1</b>, then <b>EXPORT SAVE</b>. It makes a zip of your saves.</li>
+          <li>Pick <b>VIctory</b> on Home and open that zip. Choose the save to edit, edit it and save your edits.</li>
+          <li>On <b>Save &amp; download</b>, press <b>Make the VIctory import zip</b>, then <b>Download it</b>. It keeps your other saves and your profile.</li>
+          <li>Put the zip in VIctory’s Saves folder, then press <b>F1</b> → <b>IMPORT SAVE</b>.</li></ol>
+        <p><b>Whiplash (and other PC ports)</b></p><ol class="tut-list"><li>With the game closed, copy its <b>7952987A</b> folder somewhere safe.</li>
+          <li>Pick <b>Whiplash</b> (or <b>Other PC port</b>) on Home and press <b>Choose a folder</b>: pick your copy. Choose the save, edit it and save your edits.</li>
+          <li>On <b>Save &amp; download</b>, press <b>Make the Whiplash folder</b>, then <b>Download it</b>.</li>
+          <li>With the game closed, put the <b>7952987A</b> folder from the zip in place of the game’s.</li></ol>
+        <p><b>Moving a save to another launcher or a PS5</b></p><p>On <b>Save &amp; download</b>, pick another launcher in <b>Put it back</b>, or use <b>Or send it to a PS5</b>. A save from a PS5 file can go to a launcher too: <b>Play it on a PC launcher instead</b>.</p>${tutGo('#/home', 'Go to Home')}`)}
       ${tutStep('tut-more', 0, 'purple', 'Other ways to use it', `<p><b>A save file from your PC</b></p><p>For a decrypted save you already have, like one a friend sent you:</p>
         <ol class="tut-list"><li>On <b>Home</b>, under <b>Saves on this PC</b>, click <b>Open a decrypted save file</b> and pick it (SARC0001 to SARC0010, or memory.dat for the Autosave).</li>
           <li>Edit it and save it as in steps 5 and 6.</li><li>On <b>Save &amp; download</b>, press <b>Send this file to my PS5</b>.</li>
@@ -5448,7 +5804,17 @@
         if (!rear) S.mxRear = !stag;                     // staggered: the back keeps its own rim; same: it goes on all four
         mxUse(s.file, v, sl.hash, b.dataset.part); M3SIG = '';
         toast(`${rear ? 'Rear wheels' : stag ? 'Front wheels' : 'Wheels'} picked. Save it on Save & download.`, 'green'); render(true); break; }
-      case 'plat': platSet(b.dataset.p === 'xbox' ? 'xbox' : 'ps5'); break;
+      case 'plat': S.pcErr = null; S.pcFound = null; platSet(PLAT_NAME[b.dataset.p] ? b.dataset.p : 'ps5'); break;
+      case 'pc-keys-get': pcKeysGet(); break;
+      case 'pc-keys-forget': pcKeysForget(); break;
+      case 'vk-open': vkOpen(b); break;
+      case 'vk-look': S.pcErr = null; S.pcBackErr = null; vkLoad(true); break;
+      case 'vk-folder': vkFolder(false); break;
+      case 'vk-forget': vkFolder(true); break;
+      case 'vk-write': vkWrite(); break;
+      case 'pc-open': pcOpen(Number(b.dataset.save)); break;   // the engine numbers an upload's saves 0, 1, ...
+      case 'pc-target': S.pcTarget = b.dataset.p; S.pcRes = null; S.pcBackErr = null; S.pcNeedBase = false; render(true); break;
+      case 'pc-export': pcExport(b.dataset.p, b.dataset.mode || null); break;
       case 'xb-app': api('/api/xbox-cloud/app', {body: {}}).then(() => toast('The Xbox app is opening. Sign in there, then come back and check your account.', 'cyan', 7000)).catch(e => { S.xbErr = {code: e.code, text: errText(e)}; render(true); }); break;
       case 'xb-signin': xbRun('Checking your Xbox account', () => xbJob('signin')); break;
       case 'xb-confirm': { const id = $('#xb-game')?.value || xc().games?.[0]?.id; xbRun('Connecting to your GTA VI cloud saves', () => xbJob('confirm', {titleId: id})); break; }
@@ -5615,6 +5981,12 @@
     if (t.dataset?.act === 'send-ipv6') { S.sendGlobalIpv6 = t.checked; return; }
     if (t.dataset?.act === 'ret-to') { S.retTo = t.value; render(true); return; }
     if (t.id === 'file' || t.id === 'side-file') { if (t.files[0]) openFile(t.files[0]); t.value = ''; return; }
+    // PC launchers (1.3.9): the key file, a save file or zip, a folder, VIctory's zip to write into, the slot to write
+    if (t.id === 'pc-keys-file') { const f = t.files[0]; t.value = ''; if (f) pcKeysFile(f); return; }
+    if (t.id === 'pc-file' || t.id === 'pc-file2') { const f = t.files[0]; t.value = ''; if (f) pcFile(f); return; }
+    if (t.id === 'pc-folder' || t.id === 'pc-base-folder') { const fs = [...t.files], base = t.id === 'pc-base-folder'; t.value = ''; if (fs.length) pcFolder(fs, base).catch(e => { if (base) S.pcBackErr = pcFail(e); else S.pcErr = pcFail(e); render(true); }); return; }
+    if (t.id === 'pc-base-file') { const f = t.files[0]; t.value = ''; if (f) pcBaseFile(f); return; }
+    if (t.dataset?.act === 'pc-slot') { S.pcSlot = t.value; S.pcRes = null; render(true); return; }
     if (t.id === 'parts-file') { const f = t.files[0]; t.value = ''; if (f) act(() => api('/api/local-enc/parts?selectionId=' + encodeURIComponent(ST.selectionId || ''), {raw: f}), 'PS5 parts added. Now press “Decrypted PS5 folder (.zip)”.'); return; }
     if (t.dataset.money) { setMoney(t.dataset.money, t.value); later(); }
     else if (t.dataset.ammo) { setAmmo(t.dataset.ammo, t.value); later(); }
@@ -5701,7 +6073,8 @@
   // drop a save file anywhere on Home
   document.addEventListener('dragover', e => { if (S.route === 'home') { e.preventDefault(); $('#drop')?.classList.add('over'); } });
   document.addEventListener('dragleave', () => $('#drop')?.classList.remove('over'));
-  document.addEventListener('drop', e => { if (S.route !== 'home') return; e.preventDefault(); $('#drop')?.classList.remove('over'); openFile(e.dataTransfer.files[0]); });
+  document.addEventListener('drop', e => { if (S.route !== 'home') return; e.preventDefault(); $('#drop')?.classList.remove('over'); const f = e.dataTransfer.files[0];
+    if (isPc(plat()) && plat() !== 'vodka' && e.target.closest?.('#pc-drop, .pc-card')) pcFile(f); else openFile(f); });
 
   // ALPHA (Dec 14): a TEST BUILD (the updater found this copy newer than GitHub's latest release: a pre-release, not
   // released to everyone yet) shows ALPHA in place of BETA, and a strip on top of every page. Once the build is

@@ -92,8 +92,13 @@ def public_settings(data_dir, ple):
             'seenVersion': d.get('seenVersion') if re.fullmatch(r'\d{1,4}\.\d{1,4}\.\d{1,4}', str(d.get('seenVersion') or '')) else None,
             # Settings → Look (1.1.7): kept here, as the window's own storage doesn't last from one start to the next
             'theme': theme(data_dir),
-            # Home's PS5 / Xbox switch and the Xbox flow's one-time "experimental" tick (1.2.0)
-            'platform': 'xbox' if d.get('platform') == 'xbox' else 'ps5', 'xboxAck': d.get('xboxAck') is True}
+            # Home's platform choice (1.2.0 PS5 / Xbox; 1.3.9 the PC launchers too) and the Xbox flow's one-time
+            # "experimental" tick
+            'platform': d.get('platform') if d.get('platform') in PLATFORMS else 'ps5', 'xboxAck': d.get('xboxAck') is True}
+
+
+# Home's choices (1.3.9, Dec 16): the consoles, then the PC launchers the engine reads (Save Garage's platforms.py, vodka.py)
+PLATFORMS = ('ps5', 'xbox', 'vodka', 'victory', 'whiplash', 'pcport')
 
 
 THEME = re.compile(r'(?:|gator|sunset|lights|flat-(?:dark|light|amoled|slate|graphite|midnight|forest|crimson|sand|contrast))')
@@ -124,7 +129,7 @@ def set_settings(data_dir, ple, body):
             d['count'] = body.get('count') is not False
         if 'tutorialPopup' in body:
             d['tutorialPopup'] = body.get('tutorialPopup') is not False
-        if 'platform' in body and body.get('platform') in ('ps5', 'xbox'):
+        if 'platform' in body and body.get('platform') in PLATFORMS:
             d['platform'] = body.get('platform')
         if 'xboxAck' in body:
             d['xboxAck'] = body.get('xboxAck') is True
