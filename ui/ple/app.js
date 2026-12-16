@@ -2728,7 +2728,7 @@
           ${groups.map(gname => `<optgroup label="${esc(gname)}">${pres.filter(p => p.group === gname).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}</select>
         <span class="muted small">Moves the ride height, offset and tire / wheel width sliders to that setup. Camber stays where you set it, and your wheels and tires stay; edit from there.</span></div>`;
     const changes = Object.keys(d.swap[v.key] || {}).filter(k => k.startsWith('tune:') || k === 'perf:engine' || k === 'addon:liftkit').length + (d.upgrades[v.key]?.length || 0);
-    return `<div class="page">${pageHead('Tuning', 'cyan', 'Forza-style tuning: pick a setup or drag a slider, see the number, then Save &amp; download.')}
+    return `<div class="page">${pageHead('Tuning', 'cyan', `Forza-style tuning: pick a setup or drag a slider, see the number, then ${slot()?.workbench ? 'Save to My Builds' : 'Save &amp; download'}.`)}
       <div class="note yellow small"><b>Experimental.</b> Every number here is a part in the car’s record. Past the blue part of a slider is untested: the game may ignore it. Try it on a backup.</div>
       <div class="cars mini-row">${carRow}</div>
       <div class="tn-layout${pin3d() ? ' pin' : ''}"><div class="tn-left">
