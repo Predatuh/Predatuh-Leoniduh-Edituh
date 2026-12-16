@@ -1,0 +1,38 @@
+Predatuh's Leoniduh Edituh for Mac: how to install and open it
+=================================================================
+
+1. Install
+   Drag the app (PredatuhLeoniduhEdituh) onto the Applications folder in this window.
+
+2. Open it once
+   Open it from Applications. macOS says it can't check the app ("Not Opened").
+   Click Done. Don't click Move to Trash.
+
+3. Allow it (only the first time)
+   Apple menu > System Settings > Privacy & Security.
+   Scroll down to Security. Next to "PredatuhLeoniduhEdituh was blocked",
+   click Open Anyway, type your Mac's password, then click Open.
+   The Open Anyway button only shows for about an hour after step 2.
+   If it's gone, open the app again and come straight back here.
+
+4. Let it find your PS5
+   When the app asks to find devices on your local network, click Allow.
+   If macOS asks whether to accept incoming network connections, click Allow too.
+   (Changed your mind? System Settings > Privacy & Security > Local Network.)
+
+Says the app "is damaged and can't be opened"? Open Terminal (Applications >
+Utilities), paste this line and press Return, then open the app again:
+   xattr -dr com.apple.quarantine /Applications/PredatuhLeoniduhEdituh.app
+
+That's it. After this it opens like any other app, and updates install themselves.
+
+Why the extra step? The Mac app isn't notarized by Apple yet, so macOS asks you to
+allow it once. It's the same app as the Windows version.
+
+Which download? Apple menu > About This Mac:
+  Chip: Apple M1, M2, M3 or M4 ... AppleSilicon
+  Processor: Intel ............... Intel
+
+Notes
+- The Mac app is new (beta). Xbox cloud saves are Windows only.
+- Help and updates: https://discord.gg/JvdXExeV5

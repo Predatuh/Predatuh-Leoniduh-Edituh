@@ -120,6 +120,7 @@ DMG="$ROOT/build_out/installer/$NAME-$VERSION-macOS-$CHIP.dmg"
 STAGE=$(mktemp -d)
 ditto "$APP" "$STAGE/$NAME.app"
 ln -s /Applications "$STAGE/Applications"
+cp "$ROOT/installer/mac-READ-ME.txt" "$STAGE/READ ME - How to open.txt"   # Dec 16: the first-open steps (not notarized yet)
 rm -f "$DMG"
 hdiutil create -volname "Predatuh’s Leoniduh Edituh $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
 rm -rf "$STAGE"

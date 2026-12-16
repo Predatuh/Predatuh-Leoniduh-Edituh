@@ -241,10 +241,12 @@ jobs:
             f="dist/PredatuhLeoniduhEdituh-$V-macOS-$chip.dmg"
             if [ -f "$f" ]; then files+=("$f"); else missing="$missing $chip"; fi
           done
+          # Dec 16: the Mac first-open steps next to the downloads too (also inside each .dmg)
+          if [ "$missing" != " AppleSilicon Intel" ]; then cp installer/mac-READ-ME.txt dist/READ-ME-Mac.txt; files+=("dist/READ-ME-Mac.txt"); fi
           if [ "$STATE" = "test" ]; then gh release delete "v$V" --yes --cleanup-tag; fi
           notes="TEST BUILD of $V, not released to everyone yet: installed copies don't update to it. Install it to try exactly what people will get. When it works, release it: Actions -> Release -> Run workflow -> promote: $V.
 
-          Windows: PredatuhLeoniduhEdituh-$V-Setup.exe. Mac: the .dmg for your Mac's chip (Apple menu -> About This Mac: Apple M1/M2/M3/M4 = AppleSilicon, Intel = Intel); open it and drag the app into Applications."
+          Windows: PredatuhLeoniduhEdituh-$V-Setup.exe. Mac: the .dmg for your Mac's chip (Apple menu -> About This Mac: Apple M1/M2/M3/M4 = AppleSilicon, Intel = Intel); open it and drag the app into Applications. First open on a Mac: READ-ME-Mac.txt."
           if [ -n "$missing" ]; then
             echo "::warning::No Mac build for:$missing (see the mac job's log). Published without it."
             notes="$notes No Mac download for:$missing in this build."
@@ -277,17 +279,24 @@ jobs:
           set -e
           V="${V#v}"
           pre=$(gh release view "v$V" --json isPrerelease --jq .isPrerelease) || { echo "No test build v$V."; exit 1; }
-          # the permanent download link: every public release also carries its installer as PredatuhLeoniduhEdituh-Setup.exe
-          # (no version in the name), so .../releases/latest/download/PredatuhLeoniduhEdituh-Setup.exe always starts the
-          # newest installer. Running promote again on a version that's already public only adds that copy (no Discord post).
+          # the permanent download links: every public release also carries its installers with no version in the name,
+          # so .../releases/latest/download/PredatuhLeoniduhEdituh-Setup.exe (and, with the Mac app released,
+          # PredatuhLeoniduhEdituh-macOS-AppleSilicon.dmg / -macOS-Intel.dmg) always start the newest one. Running promote
+          # again on a version that's already public only adds the missing copies (no Discord post).
           link_copy() {
-            if gh release view "v$V" --json assets --jq '.assets[].name' | grep -qx "PredatuhLeoniduhEdituh-Setup.exe"; then
-              echo "v$V already has PredatuhLeoniduhEdituh-Setup.exe."; return; fi
+            local have; have=$(gh release view "v$V" --json assets --jq '.assets[].name')
             mkdir -p "$RUNNER_TEMP/dl"
-            gh release download "v$V" -p "PredatuhLeoniduhEdituh-$V-Setup.exe" -D "$RUNNER_TEMP/dl" --clobber
-            cp "$RUNNER_TEMP/dl/PredatuhLeoniduhEdituh-$V-Setup.exe" "$RUNNER_TEMP/dl/PredatuhLeoniduhEdituh-Setup.exe"
-            gh release upload "v$V" "$RUNNER_TEMP/dl/PredatuhLeoniduhEdituh-Setup.exe" --clobber
-            echo "Added PredatuhLeoniduhEdituh-Setup.exe to v$V."
+            for pair in "PredatuhLeoniduhEdituh-$V-Setup.exe:PredatuhLeoniduhEdituh-Setup.exe" \
+                        "PredatuhLeoniduhEdituh-$V-macOS-AppleSilicon.dmg:PredatuhLeoniduhEdituh-macOS-AppleSilicon.dmg" \
+                        "PredatuhLeoniduhEdituh-$V-macOS-Intel.dmg:PredatuhLeoniduhEdituh-macOS-Intel.dmg"; do
+              src="${pair%%:*}" dst="${pair##*:}"
+              echo "$have" | grep -qx "$src" || continue          # not in this release (the Mac app held back)
+              if echo "$have" | grep -qx "$dst"; then echo "v$V already has $dst."; continue; fi
+              gh release download "v$V" -p "$src" -D "$RUNNER_TEMP/dl" --clobber
+              cp "$RUNNER_TEMP/dl/$src" "$RUNNER_TEMP/dl/$dst"
+              gh release upload "v$V" "$RUNNER_TEMP/dl/$dst" --clobber
+              echo "Added $dst to v$V."
+            done
           }
           if [ "$pre" != "true" ]; then
             echo "v$V is released to everyone already."
@@ -300,10 +309,10 @@ jobs:
           git merge-base --is-ancestor origin/main "$sha" || { echo "main has commits the test build doesn't. Push them to test and make a new test build first."; exit 1; }
           notes="Version $V. Installed copies update themselves the next time they start. Windows: PredatuhLeoniduhEdituh-$V-Setup.exe."
           if [ "$MAC" = "true" ]; then
-            notes="$notes Mac: the .dmg for your Mac's chip (AppleSilicon or Intel); open it and drag the app into Applications."
+            notes="$notes Mac: the .dmg for your Mac's chip (Apple menu > About This Mac: Apple M1/M2/M3/M4 = AppleSilicon, Intel = Intel); open it and drag the app into Applications. The first time, macOS asks you to allow it: open the app once, then System Settings > Privacy & Security > Open Anyway (READ-ME-Mac.txt has every step)."
           else
             # the Mac app isn't released to everyone yet: its downloads come off the release (and so off the Discord post)
-            for id in $(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$V" --jq '.assets[] | select(.name | endswith(".dmg")) | .id'); do
+            for id in $(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$V" --jq '.assets[] | select((.name | endswith(".dmg")) or .name == "READ-ME-Mac.txt") | .id'); do
               gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id"
               echo "Took Mac download $id off v$V."
             done

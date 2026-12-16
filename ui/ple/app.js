@@ -4874,6 +4874,8 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.3.7', 'Dec 16, 2026', [
+      '<b>The Mac app is here</b> (beta), for Apple Silicon and Intel Macs. The first time you open it, macOS asks you to allow it: the download has a READ ME with the steps.']],
     ['1.3.6', 'Dec 15, 2026', [
       'Leoniduh Online (the phone website): the <b>Mod shop</b> works there now, with every part of every car by name. savegarage.dev only sends its 3D models to the app on your PC, so the 3D preview stays in the desktop app.',
       'When the 3D models can’t be loaded, the Mod shop says so once with <b>Try again</b> instead of trying over and over.']],
