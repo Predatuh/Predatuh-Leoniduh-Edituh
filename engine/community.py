@@ -198,6 +198,8 @@ def _with_car(b):
     out = {k: b.get(k) for k in ('id', 'name', 'maker', 'model', 'modelLabel', 'tags', 'descr', 'created', 'adds', 'n', 'avg',
                                  'photo', 'mine', 'myScore', 'hidden', 'reports', 'code')}
     out['photos'] = int(b.get('photos') if isinstance(b.get('photos'), int) else (1 if b.get('photo') else 0))   # server version 2
+    import mybuilds
+    out['bg'] = mybuilds.background(b.get('bg'))           # server version 5: the builder's 3D view background
     out['car'] = car
     return out
 
@@ -415,7 +417,9 @@ def share(data_dir, ple, car, model_label, body, maker=None):
     if len(descr) < 10:
         raise Refused('need_descr')
     tags = body.get('tags') if isinstance(body.get('tags'), list) else []
-    return _call(data_dir, ple, 'POST', '/builds', {
+    import mybuilds
+    extra = {'bg': body['bg']} if mybuilds.background(body.get('bg')) else {}   # 1.4.0: a server before version 5 ignores it
+    return _call(data_dir, ple, 'POST', '/builds', {**extra,
         'name': ' '.join(str(body.get('name') or '').split())[:40], 'maker': maker, 'model': car['model'],
         'modelLabel': model_label, 'tags': [' '.join(str(t).split())[:20] for t in tags[:6]],
         'descr': descr, 'code': vehicleshare.encode(car), 'photos': [p.split(',', 1)[-1] for p in sent]}, timeout=90)

@@ -27,6 +27,13 @@ the PC shows, typed on the phone once) drops each build in that PC's inbox for t
 from the browser, so it answers CORS. From version 3: paste the new `worker.js`, deploy, and run `schema.sql` once more
 (it only adds the new tables: `web_builds`, `link_codes`, `links`, `inbox`). `/health` then shows `"version":4`.
 
+**Version 5 (Dec 16): garage backgrounds.** A posted build keeps the 3D view background its builder picked (Custom
+shop, Chop shop, Neon night garage, White photo studio, Underground parking, Sunset lot, the game's mod shop, the Studio
+hall or Plain), and the Showroom's 3D preview shows it behind the car. From version 3 or 4: paste the new `worker.js`,
+deploy, and run `schema.sql` once more (it only adds the new tables; from version 3 that includes version 4's, and
+`build_bg` here). `/health` then shows `"version":5`. Until then the app still posts builds; their background just
+isn't kept.
+
 You do this once. Afterwards, put the Worker's address in `ple.json` (`"community": "https://…workers.dev"`) and
 release. Every copy of the app then uses it. To test before releasing, paste the address in Settings → Community →
 For the server's owner.

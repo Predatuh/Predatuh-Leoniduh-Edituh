@@ -3002,7 +3002,7 @@
     const got = await askText('Name this build', WEB ? '<p class="muted small">It goes in My Builds on this phone, with a build code. Linked to your PC? It goes there too.</p>' : '<p class="muted small">It goes in My Builds on this PC. Post it to the Community page or add it to a save later.</p>', v.appName || v.label, [['save', 'Save to My Builds'], ['', 'Cancel']]);
     if (!got) return; const label = got.text;
     try {
-      const out = await api('/api/builds/new', {body: {model: v.model, words: wbWords(s.file, v), label: String(label).trim() || v.label, plate: v.plate || '', modelLabel: v.label}});
+      const out = await api('/api/builds/new', {body: {model: v.model, words: wbWords(s.file, v), label: String(label).trim() || v.label, plate: v.plate || '', modelLabel: v.label, bg: bgSave()}});
       S.mb = out.builds || S.mb; toast(savedMsg(out), 'green', 9000);
     } catch (e) { toast(errText(e), 'red', 8000); }
   }
@@ -3075,7 +3075,7 @@
       <div class="cars mini-row">${carRow}</div>
       <div class="tn-layout${pin3d() && !WEB ? ' pin' : ''}"><div class="tn-left">
       ${WEB ? NO3D_NOTE : `<div class="card tube purple mx-stage tn-3d"><div class="m3-wrap"><div id="m3-slot" class="m3-slot"></div>${M3_WARN}</div>
-        <div class="row" style="margin-top:8px"><button class="btn small" data-act="m3-reset">Reset view</button><label class="check small" title="The 3D view stays on screen while you scroll the menus"><input type="checkbox" data-act="pin3d" ${pin3d() ? 'checked' : ''}> Keep 3D in view</label><span class="muted small" id="m3-msg">${esc(M3MSG)}</span></div></div>`}
+        <div class="row" style="margin-top:8px"><button class="btn small" data-act="m3-reset">Reset view</button><label class="check small" title="The 3D view stays on screen while you scroll the menus"><input type="checkbox" data-act="pin3d" ${pin3d() ? 'checked' : ''}> Keep 3D in view</label>${bgSel('m3-bg', bgNow())}<span class="muted small" id="m3-msg">${esc(M3MSG)}</span></div></div>`}
         <div class="card tube cyan tn-side"><h3 style="margin:0 0 4px">${esc(v.appName || v.label)}</h3><p class="muted small" style="margin:0 0 12px">${esc(v.label)}${v.plate ? ' · ' + esc(v.plate.replace(/\s+/g, ' ')) : ''}</p>
           ${s.workbench ? `<div class="note cyan small" style="margin:0 0 12px"><b>Build mode.</b> No save open: this car is kept as a build when you press <b>Save to My Builds</b>. Engine upgrades go on once it's in a save.</div>` : ''}${v.virtual && !s.workbench ? `<div class="note green small" style="margin:0 0 12px"><b>Not in the save yet.</b> ${v.replaces ? 'It goes in place of your ' + esc(carOf(s.file, v.replaces)?.label || 'car') : v.spotId ? 'It goes in ' + esc(spotName(G, v.spotId)) : v.standout ? 'A standout goes in the spot you picked' : 'It goes in the first free garage spot'} when you save, with everything you set here. No need to save it in first.</div>` : ''}
           ${tnStats(s.file, v)}
@@ -3381,7 +3381,7 @@
       <div class="cars mini-row">${carRow}</div>
       <div class="mx-grid${pin3d() && !NO3D() ? ' pin' : ''}">
         ${NO3D() ? NO3D_NOTE : `<div class="card tube purple mx-stage"><div class="m3-wrap"><div id="m3-slot" class="m3-slot"></div>${M3_WARN}</div>
-          <div class="row" style="margin-top:8px"><button class="btn small" data-act="m3-reset">Reset view</button><label class="check small" title="The 3D view stays on screen while you scroll the menus"><input type="checkbox" data-act="pin3d" ${pin3d() ? 'checked' : ''}> Keep 3D in view</label><span class="muted small" id="m3-msg">${esc(M3MSG)}</span></div></div>`}
+          <div class="row" style="margin-top:8px"><button class="btn small" data-act="m3-reset">Reset view</button><label class="check small" title="The 3D view stays on screen while you scroll the menus"><input type="checkbox" data-act="pin3d" ${pin3d() ? 'checked' : ''}> Keep 3D in view</label>${bgSel('m3-bg', bgNow())}<span class="muted small" id="m3-msg">${esc(M3MSG)}</span></div></div>`}
         <div class="mx-col"><div class="card tube purple mx-slots"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">${esc(v.label)}${gv || NO3D() ? '' : ' <span class="badge red">no 3D model of this car</span>'}</h3><button class="btn small" data-act="mb-save" data-key="${esc(v.key)}" ${v.virtual ? 'hidden' : ''} style="margin-left:auto">Save as My Build</button></div>
           ${mxCatBar}
           ${mxMode === 'classic' || mxMode === 'body' ? cfgRow(s.file, v) : ''}
@@ -3401,6 +3401,25 @@
   // 3D WARNING (Dec 12): over every 3D view, fading in and out in red: the 3D models aren't the game's (ride height, wheel
   // size past the game's levels, offsets and the like aren't shown as the game shows them)
   const M3_WARN = '<div class="m3-warn" aria-hidden="true">3D VIEW IS NOT AN ACCURATE REPRESENTATION OF HOW THE CAR WILL APPEAR IN GAME</div>';
+  // GARAGE THEMES (1.4.0, Predatuh): the room behind the car in the 3D views (ui/garagethemes.js GARAGE_THEMES, same keys
+  // and order). The pick is kept in this browser for every car view (the 3D module's own keys); a build saved to My
+  // Builds keeps the background it was saved with, and its 3D preview in the Showroom shows that one
+  const BG_THEMES = [['room', 'Game mod shop'], ['shop', 'Custom shop'], ['chop', 'Chop shop'], ['neon', 'Neon night garage'],
+    ['studio', 'White photo studio'], ['parking', 'Underground parking'], ['sunset', 'Sunset lot'], ['hall', 'Studio hall'], ['plain', 'Plain']];
+  const BG_NAME = Object.fromEntries(BG_THEMES);
+  const bgNow = () => {
+    let p = '', k = '';
+    try { p = localStorage.getItem('sg.backdrop') || ''; k = localStorage.getItem('sg.backdrop.kind') || ''; } catch { /* storage off */ }
+    return p === '1' || p === 'auto' || (!p && !!navigator.connection?.saveData) ? 'plain' : BG_NAME[k] && k !== 'plain' ? k : 'room';
+  };
+  const bgSave = () => WEB ? undefined : bgNow();      // what a saved build keeps (the website has no 3D view)
+  const bgSel = (act, cur) => `<label class="small m3-bg" title="The room behind the car in the 3D view">Background <select data-act="${act}">${BG_THEMES.map(([k, l]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+  function bgPick(v) {
+    if (!BG_NAME[v]) return;
+    try { if (v !== 'plain') localStorage.setItem('sg.backdrop.kind', v); localStorage.setItem('sg.backdrop', v === 'plain' ? '1' : '0'); } catch { /* storage off: this page only */ }
+    const w = M3V?.view;
+    if (w) { if (v !== 'plain') w.setBackdropStyle?.(v); w.setSimple?.(v === 'plain', true); }
+  }
   // the 3D viewer: one host kept across renders, put into the page's #m3-slot after each render, and the car redrawn
   // when what it shows changed
   function m3Attach() {
@@ -3920,10 +3939,10 @@
   // COMMUNITY BUILDS (Dec 11): builds players shared (engine/community.py, community/worker.js on Cloudflare): who made it,
   // a 1–10 rating with the average, how many players added it, its picture. They go in like Ready Modded builds.
   const comItem = b => ({id: 'c-' + b.id, cid: b.id, kind: 'com', label: b.name, desc: b.descr || '', tags: b.tags || [], model: b.model, modelLabel: b.modelLabel,
-    car: b.car, code: b.code, maker: b.maker, avg: b.avg, n: b.n || 0, adds: b.adds || 0, myScore: b.myScore ?? null, mine: !!b.mine, photo: !!b.photo, photos: b.photos ?? (b.photo ? 1 : 0), hidden: b.hidden || 0});
+    car: b.car, code: b.code, bg: b.bg || null, maker: b.maker, avg: b.avg, n: b.n || 0, adds: b.adds || 0, myScore: b.myScore ?? null, mine: !!b.mine, photo: !!b.photo, photos: b.photos ?? (b.photo ? 1 : 0), hidden: b.hidden || 0});
   const allBuilds = () => { const seen = new Set(), out = [];
     for (const p of [
-      ...(S.mb || []).map(b => ({id: 'mb-' + b.id, bid: b.id, kind: 'mine', label: b.label, desc: '', tags: b.tags || [], model: b.model, modelLabel: b.modelLabel, car: b.car, code: b.code})),
+      ...(S.mb || []).map(b => ({id: 'mb-' + b.id, bid: b.id, kind: 'mine', label: b.label, desc: '', tags: b.tags || [], model: b.model, modelLabel: b.modelLabel, car: b.car, code: b.code, bg: b.bg || null})),
       ...[...(S.com?.builds || []), S.com?.botw, ...Object.values(S.comFav || {})].filter(Boolean).map(comItem)])
       if (!seen.has(p.id)) { seen.add(p.id); out.push(p); }
     return out; };
@@ -4097,7 +4116,7 @@
         : S.cs?.mod && !p.mine ? `<button class="btn small ${p.hidden === 2 ? '' : 'danger'}" data-act="com-hide" data-cid="${p.cid}" data-hidden="${p.hidden === 2 ? '0' : '1'}" title="As a mod: ${p.hidden === 2 ? 'put it back on the Community page' : 'take it off the Community page (the owner can bring it back)'}">${p.hidden === 2 ? 'Bring back' : 'Remove'}</button>` : ''}`;
     return `<div class="accard ${tone}${n ? ' on' : ''}">${acPic(G, 'premade', p)}<div class="acbody"><div class="row" style="gap:6px;align-items:flex-start;flex-wrap:nowrap"><div class="nm grow">${esc(p.label)}</div><button class="favb${fav ? ' on' : ''}" data-act="fav" data-kind="builds" data-key="${esc(fk)}" aria-pressed="${fav}" title="${fav ? 'Take out of your favorites' : 'Add to your favorites'}">${fav ? '♥' : '♡'}</button></div>
       <div class="meta">${k === 'com' ? `by <b>${esc(p.maker)}</b> · ` : ''}${esc(p.modelLabel)} · plate ${esc(p.car.plate.replace(/\s+/g, ' '))} · phone name “${esc(nameText(G, p.car.name) || '—')}”</div>${rating}
-      ${p.desc ? `<p class="muted small" style="margin:6px 0">${esc(p.desc)}</p>` : ''}<div class="tags">${k === 'mine' ? '<span class="badge cyan">My Build</span>' : k === 'com' ? '<span class="badge green">Community</span>' : ''}${p.hidden ? `<span class="badge red">${p.hidden === 2 ? 'taken down' : 'hidden: reported'}</span>` : ''}${(p.tags || []).map(t => `<span class="badge pink">${esc(t)}</span>`).join('')}${k === 'pm' ? '<span class="badge green">driven on a PS5</span>' : ''}${n ? `<span class="badge yellow">${n} picked</span>` : ''}</div>
+      ${p.desc ? `<p class="muted small" style="margin:6px 0">${esc(p.desc)}</p>` : ''}<div class="tags">${k === 'mine' ? '<span class="badge cyan">My Build</span>' : k === 'com' ? '<span class="badge green">Community</span>' : ''}${p.bg && BG_NAME[p.bg] ? `<span class="badge purple" title="The 3D preview's background">${esc(BG_NAME[p.bg])}</span>` : ''}${p.hidden ? `<span class="badge red">${p.hidden === 2 ? 'taken down' : 'hidden: reported'}</span>` : ''}${(p.tags || []).map(t => `<span class="badge pink">${esc(t)}</span>`).join('')}${k === 'pm' ? '<span class="badge green">driven on a PS5</span>' : ''}${n ? `<span class="badge yellow">${n} picked</span>` : ''}</div>
       <div class="acacts"><button class="btn small primary lit" data-act="ac-pm-add" data-id="${esc(p.id)}" ${left ? '' : 'disabled title="No free garage spot left: replace a car instead"'}>Add to garage</button>${replace}
         <button class="btn small" data-act="ac-pm-3d" data-id="${esc(p.id)}">3D preview</button>${photoActs}${shareAct}${mineActs}${comActs}</div></div></div>`;
   }
@@ -4348,12 +4367,13 @@
   }
   async function acPreview3d(p) {
     modal(`<div class="box tube pink" style="width:min(900px,94vw)"><div class="row"><h2 class="neon pink soft" style="margin:0">${esc(p.label)}</h2><button class="btn small" data-act="modal-close" style="margin-left:auto">Close</button></div>
-      <div class="m3-wrap"><div id="ac3d" style="height:min(60vh,520px);margin-top:10px;border-radius:12px;overflow:hidden"></div>${M3_WARN}</div><p class="muted small" id="ac3d-msg">Loading the 3D parts…</p></div>`);
+      <div class="m3-wrap"><div id="ac3d" style="height:min(60vh,520px);margin-top:10px;border-radius:12px;overflow:hidden"></div>${M3_WARN}</div>
+      <div class="row" style="margin-top:8px">${bgSel('ac3d-bg', p.bg || bgNow())}${p.bg ? `<span class="muted small">${p.kind === 'com' ? 'The builder’s pick' : 'Saved with this build'}: ${esc(BG_NAME[p.bg])}</span>` : ''}</div><p class="muted small" id="ac3d-msg">Loading the 3D parts…</p></div>`);
     try {
       await m3Load();
       if (!M3()) throw new Error(M3MSG || '3D is off');
       const host = $('#ac3d'); if (!host) return;
-      S.ac3d?.dispose?.(); S.ac3d = new M3S.Mod3D(host);
+      S.ac3d?.dispose?.(); S.ac3d = new M3S.Mod3D(host); if (p.bg) S.ac3d.setTheme?.(p.bg);
       await S.ac3d.show({model: p.model, words: p.car.words}, M3S.wheelSwaps?.({model: p.model, words: p.car.words}) || {});
       const m = $('#ac3d-msg'); if (m) m.textContent = 'Drag to turn it. The ride height isn’t shown: the 3D model sits at stock height.';
     } catch (e) { const m = $('#ac3d-msg'); if (m) m.textContent = 'Couldn’t show it in 3D: ' + (e.message || e); }
@@ -5213,6 +5233,11 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.0', 'Dec 16, 2026', [
+      '<b>Garage backgrounds</b> for the 3D car view: pick one from <b>Background</b> under the view in the Mod shop and Tuning. New rooms: <b>Custom shop</b>, <b>Chop shop</b>, <b>Neon night garage</b>, <b>White photo studio</b>, <b>Underground parking</b> and <b>Sunset lot</b>, plus the <b>game’s mod shop</b>, the Studio hall and Plain.',
+      'Your car’s paint reflects the room it’s in: neon tubes, a sunset sky, the shop’s lights.',
+      'Builds keep their background. Save a build to My Builds and its <b>3D preview</b> in the Showroom shows the room it was saved in. Community builds show the builder’s pick (you can switch it in the preview).',
+      'Slow PC? Pick <b>Plain</b>: no room is drawn.']],
     ['1.3.9', 'Dec 16, 2026', [
       '<b>PC launchers</b> (experimental): Home now lists <b>VODKA</b>, <b>VIctory</b>, <b>Whiplash</b> and <b>Other PC port</b> next to PS5 and Xbox. Open their saves, edit them like any other save, and put them back from Save & download.',
       '<b>VODKA</b>: the editor finds VODKA’s save folder on this PC, lists your saves, and writes the edited save straight back (with VODKA closed), keeping a copy of the one it replaces.',
@@ -5535,7 +5560,7 @@
     const r = await askText('Save as My Build', `<p class="muted">Saves this ${esc(v.label)} as a build of your own, kept on this PC: add it to any save from Add a car → Builds → My Builds, or put it in place of another car. It takes the car as it was <b>last saved</b>${pending ? ': <b>save your edits first</b> (Save &amp; download) so the build has them' : ''}.</p><label class="small muted">Name</label>`,
       `${v.appName || v.label}${v.plate ? ' ' + v.plate.replace(/\s+/g, ' ') : ''}`, [['save', 'Save build'], ['', 'Cancel']]);
     if (!r) return;
-    const out = await api('/api/builds/save', {body: {file, key: v.key, label: r.text}}).catch(e => ({refused: errText(e)}));
+    const out = await api('/api/builds/save', {body: {file, key: v.key, label: r.text, bg: bgSave()}}).catch(e => ({refused: errText(e)}));
     if (out.refused) { toast(`Couldn’t save the build: ${ERR[out.refused] || out.refused}${out.detail ? ' (' + out.detail + ')' : ''}`, 'red', 9000); return; }
     S.mb = out.builds || []; S.pmPic = {}; render(true);
     toast(`Saved to My Builds. Find it on Add a car → Builds.`, 'green');
@@ -5630,7 +5655,7 @@
           ${(S.mb || []).length ? `<h3 style="margin:16px 0 8px">Or one of My Builds</h3><div class="row">${S.mb.map(x => `<button class="btn small" data-act="post-mb" data-id="${esc(x.id)}">${esc(x.label)}</button>`).join('')}</div>` : ''}
           <div class="row end" style="margin-top:14px"><button class="btn small" data-act="modal-close">Cancel</button></div></div>`); break; }
       case 'post-car': { const G = S.garage[s.file], v = (G?.vehicles || []).find(c => c.key === b.dataset.key); if (!v) break; modal('');
-        const out = await api('/api/builds/save', {body: {file: s.file, key: v.key, label: `${v.appName || v.label}${v.plate ? ' ' + v.plate.replace(/\s+/g, ' ') : ''}`}}).catch(er => ({refused: errText(er)}));
+        const out = await api('/api/builds/save', {body: {file: s.file, key: v.key, label: `${v.appName || v.label}${v.plate ? ' ' + v.plate.replace(/\s+/g, ' ') : ''}`, bg: bgSave()}}).catch(er => ({refused: errText(er)}));
         if (out.refused) { toast(`Couldn’t take that car: ${ERR[out.refused] || out.refused}`, 'red', 8000); break; }
         S.mb = out.builds || []; const p = allBuilds().find(x => x.id === 'mb-' + S.mb[0]?.id); render(true);
         if (p) { if (S.cs?.url) await comShare(p); else toast('Saved to My Builds. Sharing works once the community server is set up.', 'green', 7000); } break; }
@@ -5720,7 +5745,7 @@
         saveDraft(); (S.mx ||= {key: null, slot: null, q: '', prev: null, n: 60, only3d: true}).key = 'new:' + uid; S.mx.slot = null; S.tnTab = 'wheels'; location.hash = '#/tune';
         toast(s.workbench ? `Editing ${x.label}. Press Update build when you're done.` : `Editing ${x.label}. Press Update build when you're done. It's also in your picks for this save: remove it there if you don't want it added.`, 'green', 7000); break; }
       case 'wb-update': { const v = carOf(s.file, b.dataset.key); if (!v?.mbId) break;
-        try { const out = await api('/api/builds/update', {body: {id: v.mbId, words: wbWords(s.file, v)}}); S.mb = out.builds || S.mb;
+        try { const out = await api('/api/builds/update', {body: {id: v.mbId, words: wbWords(s.file, v), bg: bgSave()}}); S.mb = out.builds || S.mb;
           toast(`Updated ${(S.mb || []).find(y => y.id === v.mbId)?.label || 'your build'} in My Builds${out.sent ? ', and sent to your PC' : ''}.`, 'green'); render(true); } catch (e) { toast(errText(e), 'red', 8000); } break; }
       case 'mb-rename': { const x = (S.mb || []).find(y => y.id === b.dataset.id); if (!x) break;
         const r = await askText('Rename build', '', x.label, [['save', 'Rename'], ['', 'Cancel']]); if (!r) break;
@@ -5971,6 +5996,8 @@
     if (MORE().change && MORE().change(t, e)) return;
     if (s && cxChange(t, s, false)) return;
     if (t.dataset?.act === 'pin3d') { try { localStorage.setItem('ple-pin3d', t.checked ? '1' : '0'); } catch { /* storage off */ } render(true); return; }
+    if (t.dataset?.act === 'm3-bg') { bgPick(t.value); return; }
+    if (t.dataset?.act === 'ac3d-bg') { S.ac3d?.setTheme?.(t.value); return; }
     if (t.dataset?.act === 'tn-hmv' && s) { const v = carOf(s.file, t.dataset.key); if (v && HMV_KINDS[t.dataset.tk]) { hmvSet(s.file, v, t.dataset.tk, t.value); render(true); } return; }
     if (t.id === 'slotpick') { S.file = t.value; S.sel = null; later(); return; }
     if (t.dataset?.act === 'tut-popup') { api('/api/community/settings', {body: {tutorialPopup: t.checked}}).then(out => { S.cs = out; render(true); toast(t.checked ? 'The tutorial pops up when the app opens.' : 'The tutorial won’t pop up. It’s always under Tutorial in the left menu.', 'green'); }).catch(er => toast(errText(er), 'red')); return; }

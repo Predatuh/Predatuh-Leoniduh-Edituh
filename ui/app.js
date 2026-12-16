@@ -6774,11 +6774,13 @@
   // THE CAR VIEWS' BACKGROUND (1.57.0, garagefeel): the game's mod shop room (the default), the studio hall built in
   // code (viewer3d.js garageRoom, from expcodes' fork) or a plain background; the same "Simple background" choice as
   // the button over the view, and remembered for every car view. Simple 3D quality draws no room at all
-  const M3D_BDS = [['room', 'Game garage'], ['hall', 'Studio hall'], ['plain', 'Plain']];
+  // Predatuh's garage themes (1.4.0, ui/garagethemes.js) are listed here too
+  const M3D_BDS = [['room', 'Game garage'], ['shop', 'Custom shop'], ['chop', 'Chop shop'], ['neon', 'Neon night garage'], ['studio', 'White photo studio'],
+    ['parking', 'Underground parking'], ['sunset', 'Sunset lot'], ['hall', 'Studio hall'], ['plain', 'Plain']];
   const m3dBackdropNow = () => {
     let p = '', k = '';
     try { p = localStorage.getItem('sg.backdrop') || ''; k = localStorage.getItem('sg.backdrop.kind') || ''; } catch { /* storage off */ }
-    return p === '1' || p === 'auto' || (!p && !!navigator.connection?.saveData) ? 'plain' : k === 'hall' || k === 'room' ? k : stLookHall() ? 'hall' : 'room';
+    return p === '1' || p === 'auto' || (!p && !!navigator.connection?.saveData) ? 'plain' : M3D_BDS.some(([x]) => x === k && x !== 'plain') ? k : stLookHall() ? 'hall' : 'room';
   };
   const m3dBackdropSel = (cls = 'm3d-opt') => `<label class="${cls}"><span>${esc(T('Background'))}</span> <select data-m3bd>${M3D_BDS.map(([v, l]) => `<option value="${v}"${m3dBackdropNow() === v ? ' selected' : ''}>${esc(T(l))}</option>`).join('')}</select></label>`;
   async function m3dBackdropPick(v) {

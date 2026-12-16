@@ -10698,7 +10698,7 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, C.admin(DATA, PLE, body))
             if path == '/api/community/save':            # a community build into My Builds
                 b = C.get_build(DATA, PLE, str(body.get('id') or ''))
-                return self._send(200, mybuilds.import_code(DATA, b['code'], b['name'], b.get('tags')))
+                return self._send(200, mybuilds.import_code(DATA, b['code'], b['name'], b.get('tags'), b.get('bg')))
             if path == '/api/community/share':           # one of My Builds or a Ready Modded build to the community
                 src, bid = body.get('source'), str(body.get('id') or '')
                 if src == 'mine':
@@ -10709,7 +10709,7 @@ class H(BaseHTTPRequestHandler):
                     raise Fail('stale_item')
                 # Predatuh (Dec 12): who made it is the player's GarlicSaves username, from this engine's own sign-in
                 gs = garlic_state()
-                return self._send(200, C.share(DATA, PLE, hit['car'], _g.model_label(int(hit['car']['model'], 16)), body,
+                return self._send(200, C.share(DATA, PLE, hit['car'], _g.model_label(int(hit['car']['model'], 16)), dict(body, bg=hit.get('bg')),
                                                maker=gs.get('username') if gs.get('signedIn') else None))
             return self._send(404, {'error': 'not_found'})
         except C.Refused as e:
@@ -11797,14 +11797,14 @@ class H(BaseHTTPRequestHandler):
                                 raise Fail(e.code, e.detail or '')
                         return self._send(200, mybuilds.import_code(DATA, str(body.get('code') or ''), body.get('label'), body.get('tags')))
                     return self._send(200, mybuilds.update(DATA, body.get('id'), body.get('label'), body.get('tags'), body.get('delete') is True,
-                                                           body.get('words') if isinstance(body.get('words'), list) else None))
+                                                           body.get('words') if isinstance(body.get('words'), list) else None, body.get('bg')))
                 except _fl.FeatureError as e:
                     raise Fail(str(e), getattr(e, 'detail', None))
             if path == '/api/builds/new':              # BUILD MODE: a car built with no save open, kept as a build (no PS5 needed)
                 import mybuilds
                 import featurelib as _fl
                 try:
-                    out = mybuilds.from_parts(DATA, body.get('model'), body.get('words'), body.get('label'), body.get('tags'), body.get('plate'))
+                    out = mybuilds.from_parts(DATA, body.get('model'), body.get('words'), body.get('label'), body.get('tags'), body.get('plate'), body.get('bg'))
                 except _fl.FeatureError as e:
                     raise Fail(str(e), getattr(e, 'detail', None))
                 # not counted here since 1.2.1: Build mode's car was counted when it was first edited (count-build)
@@ -11870,14 +11870,14 @@ class H(BaseHTTPRequestHandler):
                 import featurelib as _fl
                 try:
                     if path == '/api/builds/update':
-                        return self._send(200, mybuilds.update(DATA, body.get('id'), body.get('label'), body.get('tags'), body.get('delete') is True))
+                        return self._send(200, mybuilds.update(DATA, body.get('id'), body.get('label'), body.get('tags'), body.get('delete') is True, bg=body.get('bg')))
                     if path == '/api/builds/import':
                         out = mybuilds.import_code(DATA, str(body.get('code') or ''), body.get('label'), body.get('tags'))
                     else:
                         slot = slot_by_file(body.get('file') or '') if STATE['session'] else None
                         if not slot:
                             raise Fail('bad_slot')
-                        out = mybuilds.save_from(DATA, latest_slot_bytes(slot), body.get('key'), body.get('label'), body.get('tags'))
+                        out = mybuilds.save_from(DATA, latest_slot_bytes(slot), body.get('key'), body.get('label'), body.get('tags'), body.get('bg'))
                     try:                        # counted for the owner's Admin page (community.py; off in Settings)
                         import community as _C
                         _C.count_build(DATA, PLE, ((out or {}).get('builds') or [{}])[0].get('modelLabel'))

@@ -62,7 +62,7 @@
 //   GET  /inbox                       (PC) -> {items: [{id, at, build}]}  builds its phones sent, not yet taken
 //   POST /inbox/ack                   (PC) {ids}  taken into My Builds
 
-const VERSION = 4;
+const VERSION = 5;
 const MAX_PHOTO = 900 * 1024, MAX_PHOTOS = 4;
 const LIMITS = {upload: [8, 20], rate: [200, 400], report: [30, 60], added: [200, 400], compat: [300, 600], del: [30, 60], hello: [30, 600], event: [60, 600],
   webbuild: [60, 200], link: [20, 60], claim: [15, 40]};
@@ -147,9 +147,12 @@ async function limit(env, action, who, ipHash) {
 function card(r, who) {
   return {id: r.id, name: r.name, maker: r.maker, model: r.model, modelLabel: r.model_label, tags: JSON.parse(r.tags || '[]'),
     descr: r.descr, created: r.created, adds: r.adds, n: r.rating_n, avg: r.rating_n ? Math.round(10 * r.rating_sum / r.rating_n) / 10 : null,
-    photo: !!r.has_photo || (r.n_photos || 0) > 0, photos: (r.has_photo ? 1 : 0) + (r.n_photos || 0), mine: !!who && r.owner === who, myScore: r.my_score ?? null, hidden: r.hidden || 0, reports: r.reports || 0};
+    photo: !!r.has_photo || (r.n_photos || 0) > 0, photos: (r.has_photo ? 1 : 0) + (r.n_photos || 0), mine: !!who && r.owner === who, myScore: r.my_score ?? null, hidden: r.hidden || 0, reports: r.reports || 0,
+    bg: BACKGROUNDS.has(r.bg) ? r.bg : null};
 }
-const COLS = 'b.id, b.name, b.maker, b.model, b.model_label, b.tags, b.descr, b.created, b.adds, b.rating_n, b.rating_sum, b.owner, b.hidden, b.reports, (b.photo IS NOT NULL) AS has_photo, (SELECT COUNT(*) FROM photos p WHERE p.build = b.id) AS n_photos';
+// version 5 (1.4.0): the 3D view background the builder picked (the app's GARAGE_THEMES keys), in build_bg
+const BACKGROUNDS = new Set(['room', 'shop', 'chop', 'neon', 'studio', 'parking', 'sunset', 'hall', 'plain']);
+const COLS = 'b.id, b.name, b.maker, b.model, b.model_label, b.tags, b.descr, b.created, b.adds, b.rating_n, b.rating_sum, b.owner, b.hidden, b.reports, (b.photo IS NOT NULL) AS has_photo, (SELECT COUNT(*) FROM photos p WHERE p.build = b.id) AS n_photos, (SELECT g.bg FROM build_bg g WHERE g.build = b.id) AS bg';
 
 async function botw(env, who) {
   const week = isoWeek(), pick = await env.DB.prepare('SELECT build FROM botw WHERE week = ?').bind(week).first();
@@ -430,6 +433,7 @@ export default {
           env.DB.prepare('INSERT INTO builds (id, name, maker, model, model_label, tags, descr, code, photo, photo_type, owner, created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
             .bind(id, name, maker, model, label, JSON.stringify(tags), descr, code, null, null, who, now()),
           ...photos.map((p, i) => env.DB.prepare('INSERT INTO photos (build, n, data, type) VALUES (?, ?, ?, ?)').bind(id, i, p.bytes, p.type)),
+          ...(BACKGROUNDS.has(body.bg) ? [env.DB.prepare('INSERT OR REPLACE INTO build_bg (build, bg) VALUES (?, ?)').bind(id, body.bg)] : []),
           count(env, dayOf(env), 'uploaded'),
           logRow(env, 'upload', maker, `${name} (${label}) · ${id}${photos.length ? ` · ${photos.length} photo${photos.length === 1 ? '' : 's'}` : ''}`)]);
         await markSeen(env, who);

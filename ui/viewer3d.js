@@ -66,6 +66,8 @@ import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
 import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';
 import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
 import {MeshoptDecoder} from './vendor/meshoptimizer/meshopt_decoder_reference.js';
+import {THEME_ROOMS, THEME_KEYS, GARAGE_THEMES} from './garagethemes.js';
+export {GARAGE_THEMES};
 
 export const MAX_BYTES = 64 << 20;
 const OK_REQUIRED = new Set(['EXT_texture_webp', 'KHR_mesh_quantization', 'KHR_texture_transform',
@@ -313,12 +315,15 @@ const BD_KIND = 'sg.backdrop.kind';
 // what a car view shows while the player hasn't picked a background: the game's room, unless the page set the hall as
 // the default (setBackdropDefault, the Workshop studio look). A pick in the Background menu is stored and always wins
 let bdKindDefault = 'room';
-export function backdropPicked() { try { const k = localStorage.getItem(BD_KIND); return k === 'hall' || k === 'room'; } catch { return false; } }
-export function backdropStyle() { try { if (!backdropPicked()) return bdKindDefault; return localStorage.getItem(BD_KIND) === 'hall' ? 'hall' : 'room'; } catch { return bdKindDefault; } }
+// GARAGE THEMES (1.4.0): besides the game's room and the hall, the rooms of ui/garagethemes.js ('plain' is not a room:
+// it is the Simple background choice)
+const ROOM_KEYS = new Set(THEME_KEYS.filter(k => k !== 'plain'));
+export function backdropPicked() { try { return ROOM_KEYS.has(localStorage.getItem(BD_KIND)); } catch { return false; } }
+export function backdropStyle() { try { if (!backdropPicked()) return bdKindDefault; return localStorage.getItem(BD_KIND); } catch { return bdKindDefault; } }
 // app.js: the default background for car views ('room' or 'hall'); answers true when what the views show changes, so
 // the page can reload their rooms (Showroom.bdReload)
-export function setBackdropDefault(v) { const was = backdropStyle(); bdKindDefault = v === 'hall' ? 'hall' : 'room'; return backdropStyle() !== was; }
-export function setBackdropStyle(v) { try { localStorage.setItem(BD_KIND, v === 'hall' ? 'hall' : 'room'); } catch { /* private mode: this page only */ } }
+export function setBackdropDefault(v) { const was = backdropStyle(); bdKindDefault = ROOM_KEYS.has(v) ? v : 'room'; return backdropStyle() !== was; }
+export function setBackdropStyle(v) { try { localStorage.setItem(BD_KIND, ROOM_KEYS.has(v) ? v : 'room'); } catch { /* private mode: this page only */ } }
 // per room: the clear colour around it, image-based light, the studio lights' colour and strength, the room's lamps
 // (point lights from the file's own, hd only) and how much the room's materials are toned down, so the subject (lit by
 // the key and a rim light) stays the brightest thing in view
@@ -1567,6 +1572,10 @@ export function fitForeign(car) {
 // paint reflects while it shows (Showroom.bdLoad). Its groups are named like the room file's chunks (bd_floor,
 // bd_ceil, bd_wall), so the cut-away towards the camera works the same.
 const HALL_SRC = {url: 'built:hall', lights: []};
+// every room built in code (the hall and the garage themes): its source marker, look, builder, the light it is seen in
+// while its reflection is made, and the vehicle size past which it grows
+const BUILT = {hall: {src: HALL_SRC, look: HALL_LOOK, make: garageRoom, amb: 2.4, fit: [13, 4.6]}};
+for (const [k, t] of Object.entries(THEME_ROOMS)) BUILT[k] = {src: {url: 'built:' + k, lights: []}, look: t.look, make: t.make, amb: t.look.amb, fit: t.fit};
 // EXPCODES' FORK: CARBON. The weave drawn in the shader where a vertex's finish says carbon (mmFin.z: 1 twill, 2 plain, 3 forged,
 // +0.5 for the large weaves): tows 7 mm wide (14 mm large; large plain 2.5 times plain, the ratio of the game's own
 // tiling numbers) laid over the surface by its facing, near black, the tows
@@ -1816,16 +1825,29 @@ export class Showroom extends Viewer {
   // THE STUDIO HALL (1.57.0): with "Studio hall" picked, the room is the hall built in code (garageRoom above, from
   // expcodes' fork), not the game's mod shop file; the hall then becomes what the paint reflects, seen from a car's
   // height in the hall's own light, as in his fork
-  get bdSrc() { return this.bd?.kind === 'garage' && backdropStyle() === 'hall' ? HALL_SRC : super.bdSrc; }
-  get bdL() { return this.bdSrc === HALL_SRC ? HALL_LOOK : super.bdL; }
+  // GARAGE THEMES (1.4.0): the room is the one picked (backdropStyle) unless this view was given its own (setTheme: a
+  // build shown with the background its builder picked); 'plain' gives no room. The player's Simple background still
+  // wins over a build's room (bdSync), as it is how a slow PC stays fast
+  get bdTheme() { return this.bd?.kind === 'garage' ? this.theme || backdropStyle() : null; }
+  get bdBuilt() { const b = BUILT[this.bdTheme]; return b || null; }
+  get bdSrc() { if (this.bdTheme === 'plain') return null; return this.bdBuilt?.src || super.bdSrc; }
+  get bdL() { return this.bdBuilt?.look || super.bdL; }
+  // this view's own room (a key of GARAGE_THEMES), or null to follow the player's pick again
+  setTheme(k) {
+    const v = THEME_KEYS.includes(k) ? k : null;
+    if (v === (this.theme || null)) return;
+    this.theme = v;
+    this.bdReload();
+  }
   async bdLoad(job) {
-    if (this.bdSrc !== HALL_SRC) return super.bdLoad(job);
+    const B = this.bdBuilt;
+    if (!B) return super.bdLoad(job);
     try {
       if (job !== this.bd.job || !this.renderer) return;
-      const hd = this.quality === 'hd', room = garageRoom(hd ? this.anisotropy : Math.min(this.anisotropy, 4), hd && !this.phone ? 2048 : 1024);
+      const hd = this.quality === 'hd', room = B.make(hd ? this.anisotropy : Math.min(this.anisotropy, 4), hd && !this.phone ? 2048 : 1024);
       const sc = new THREE.Scene(), pm = new THREE.PMREMGenerator(this.renderer);
-      room.position.y = -1.1; sc.add(room, new THREE.AmbientLight(0xffffff, 2.4));
-      this.bd.env = pm.fromScene(sc, 0.02, 0.1, 120).texture;
+      room.position.y = -1.1; sc.add(room, new THREE.AmbientLight(0xffffff, B.amb));
+      this.bd.env = pm.fromScene(sc, 0.02, 0.1, 240).texture;
       pm.dispose(); sc.remove(room); room.position.y = 0;
       if (job !== this.bd.job || !this.renderer) { disposeTree(room); return; }
       this.bdAdopt(room);
@@ -1841,10 +1863,10 @@ export class Showroom extends Viewer {
   // a vehicle too long for the hall (an airliner, a train): the hall grows with it
   bdPlace() {
     super.bdPlace();
-    const r = this.bd.root, car = this.vehicle?.root;
-    if (!r || !car || this.bdSrc !== HALL_SRC) return;
+    const r = this.bd.root, car = this.vehicle?.root, B = this.bdBuilt;
+    if (!r || !car || !B) return;
     const size = new THREE.Box3().setFromObject(car, true).getSize(new THREE.Vector3());
-    r.scale.setScalar(Math.max(1, Math.max(size.x, size.z) / 13, size.y / 4.6));
+    r.scale.setScalar(Math.max(1, Math.max(size.x, size.z) / B.fit[0], size.y / B.fit[1]));
     r.updateMatrixWorld(true);
   }
   bdDispose() { this.bd?.env?.dispose(); if (this.bd) this.bd.env = null; super.bdDispose(); }

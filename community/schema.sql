@@ -63,3 +63,9 @@ CREATE INDEX IF NOT EXISTS links_pc ON links (pc);
 -- builds a phone sent to its PC; taken once the app put them in My Builds
 CREATE TABLE IF NOT EXISTS inbox (id INTEGER PRIMARY KEY AUTOINCREMENT, pc TEXT NOT NULL, code TEXT NOT NULL, at INTEGER NOT NULL, taken INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS inbox_pc ON inbox (pc, taken);
+
+-- version 5 (1.4.0): the 3D view background a build was posted with (Custom shop, Chop shop, Sunset lot…), one row a build
+CREATE TABLE IF NOT EXISTS build_bg (
+  build TEXT PRIMARY KEY,                  -- builds.id
+  bg    TEXT NOT NULL                      -- the app's background key: room, shop, chop, neon, studio, parking, sunset, hall, plain
+);

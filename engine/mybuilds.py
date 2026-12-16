@@ -19,6 +19,14 @@ import garage as g
 
 MAX_BUILDS = 300
 _LOCK = threading.Lock()
+# GARAGE THEMES (1.4.0, Predatuh): the 3D view background a build was saved with (ui/garagethemes.js GARAGE_THEMES), shown
+# behind it in the Showroom's 3D preview and sent along when it is shared; nothing to do with the save
+BACKGROUNDS = ('room', 'shop', 'chop', 'neon', 'studio', 'parking', 'sunset', 'hall', 'plain')
+
+
+def background(x):
+    """A background key, or None for anything else."""
+    return x if isinstance(x, str) and x in BACKGROUNDS else None
 
 
 def _file(data_dir):
@@ -63,23 +71,23 @@ def listing(data_dir):
     return {'builds': out}
 
 
-def save_from(data_dir, save_bytes, key, label=None, tags=None):
+def save_from(data_dir, save_bytes, key, label=None, tags=None, bg=None):
     """The parked car with record id `key` of the save as a new build (vehicleshare.export, a car in a safehouse's
     parking too)."""
     e = vehicleshare.export(save_bytes, key, parking=True)
-    return _add(data_dir, e['car'], label or ('%s (%s)' % (e['label'], e['plate'].strip())), tags, source='save')
+    return _add(data_dir, e['car'], label or ('%s (%s)' % (e['label'], e['plate'].strip())), tags, source='save', bg=bg)
 
 
-def import_code(data_dir, text, label=None, tags=None):
-    """A share code (SGV1-…) or a .sgvehicle.json file's text as new builds."""
+def import_code(data_dir, text, label=None, tags=None, bg=None):
+    """A share code (SGV1-…) or a .sgvehicle.json file's text as new builds (bg: a community build's background)."""
     cars = vehicleshare.read({'code': text} if str(text).strip().startswith('SGV') else {'file': text})
     out = None
     for c in cars:
-        out = _add(data_dir, c, label or c.get('label'), tags, source='code')
+        out = _add(data_dir, c, label or c.get('label'), tags, source='code', bg=bg)
     return out
 
 
-def from_parts(data_dir, model, words, label=None, tags=None, plate=None):
+def from_parts(data_dir, model, words, label=None, tags=None, plate=None, bg=None):
     """BUILD MODE (Predatuh): a car built with no save open (the model's stock build with the player's changes) as a new
     build: the model, its stock preset and the part words; no rows (engine and upgrades go on once it's in a save)."""
     import garagestock as gs
@@ -96,7 +104,7 @@ def from_parts(data_dir, model, words, label=None, tags=None, plate=None):
     pl = ' '.join(str(plate or '').upper().split())[:8] or 'PLE BLD'
     car = {'model': '%08x' % mh, 'preset': '%08x' % (st.get('preset') or 0), 'name': ['00000000', '00000000'],
            'plate': pl.ljust(8)[:8], 'words': [str(w).lower() for w in words], 'rows': []}
-    return _add(data_dir, car, label, tags, source='build')
+    return _add(data_dir, car, label, tags, source='build', bg=bg)
 
 
 def from_web(data_dir, b):
@@ -122,7 +130,7 @@ def from_web(data_dir, b):
     return _add(data_dir, car, b.get('label'), b.get('tags'), source='phone', web=code or None), True
 
 
-def _add(data_dir, car, label, tags, source, web=None):
+def _add(data_dir, car, label, tags, source, web=None, bg=None):
     car = {k: car[k] for k in ('model', 'preset', 'name', 'plate', 'words', 'rows') if k in car}
     car = vehicleshare.check_car(car)
     vehicleshare.catalogue_check(car)
@@ -134,14 +142,17 @@ def _add(data_dir, car, label, tags, source, web=None):
              'tags': _tags(tags), 'source': source, 'created': int(time.time()), 'car': car}
         if web:
             b['web'] = web                                  # its build code on Leoniduh Online (from_web)
+        if background(bg):
+            b['bg'] = bg
         builds.insert(0, b)
         _write(data_dir, builds)
     return listing(data_dir)
 
 
-def update(data_dir, bid, label=None, tags=None, delete=False, words=None):
+def update(data_dir, bid, label=None, tags=None, delete=False, words=None, bg=None):
     """Rename, retag or delete a build; words (Predatuh, Dec 13): the build edited further in Tuning / the Mod shop, its
-    part words replaced (model, preset, phone name and plate stay), with every check a new build gets."""
+    part words replaced (model, preset, phone name and plate stay), with every check a new build gets; bg: its 3D view
+    background (1.4.0; None leaves it as it is)."""
     if words is not None:
         if not isinstance(words, list) or not words:
             raise fl.FeatureError('build_no_parts')
@@ -157,6 +168,8 @@ def update(data_dir, bid, label=None, tags=None, delete=False, words=None):
                 hit['label'] = _label(label, hit['label'])
             if tags is not None:
                 hit['tags'] = _tags(tags)
+            if background(bg):
+                hit['bg'] = bg
             if words is not None:
                 car = vehicleshare.check_car(dict(hit['car'], words=[str(w).lower() for w in words]))
                 vehicleshare.catalogue_check(car)

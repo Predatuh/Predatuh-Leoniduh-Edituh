@@ -11,7 +11,7 @@
 // Nothing here reads or writes a save.
 
 import * as G3 from '../garage3d.js';
-import {Viewer, Showroom, lowEnd} from '../viewer3d.js';
+import {Viewer, Showroom, lowEnd, setBackdrops} from '../viewer3d.js';
 import {rigWheels} from './fitrig.js';
 
 let CAT = null, LOADING = null;
@@ -58,6 +58,7 @@ export async function catalogue(api) {
     const r = await fetch(new URL('manifest.json', base).href, {credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-cache', signal: AbortSignal.timeout(60000)});
     if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), {code: 'fetch'});
     const j = await r.json();
+    setBackdrops(roomsOf(j, base));
     const garage = G3.readGarage(j, base);
     const names = {};
     for (const [h, n] of Object.entries(j.mod_slots || {})) if (HEX.test(h) && typeof n === 'string') names[h] = n;
@@ -80,6 +81,23 @@ export async function catalogue(api) {
   })().catch(e => { LOADING = null; throw e; }));
 }
 export const ready = () => CAT;
+
+// GARAGE THEMES (1.4.0): the game's own rooms the assets carry (manifest backdrops: 'garage' the mod shop, 'wardrobe'),
+// read the way the classic editor reads them (ui/app.js m3dManifest): a file under the assets' address and a few of its
+// lamps. The car views' "Game mod shop" background is the garage one; without it that choice shows no room
+function roomsOf(j, base) {
+  const out = {};
+  for (const k of ['wardrobe', 'garage']) {
+    const x = j?.backdrops?.[k];
+    if (!x || typeof x.file !== 'string') continue;
+    const url = new URL(x.file, base).href, n = Number(x.size ?? x.bytes);
+    if (!url.startsWith(base)) continue;
+    const lights = (Array.isArray(x.lights) ? x.lights : []).slice(0, 4).filter(l => Array.isArray(l?.p) && l.p.length === 3 && l.p.every(Number.isFinite))
+      .map(l => ({p: l.p.map(v => Math.max(-50, Math.min(50, v))), colour: typeof l.colour === 'string' && /^#[0-9a-fA-F]{6}$/.test(l.colour) ? l.colour : '#ffd2a0'}));
+    out[k] = {url, size: Number.isFinite(n) && n > 0 ? n : 0, meshopt: true, lights};
+  }
+  return out;
+}
 
 // LEONIDUH ONLINE (Dec 15): savegarage.dev sends its 3D models only to an app on the player's own computer (any website
 // gets 403: Tanner saw "The 3D parts list couldn't be loaded" on the phone). The website's Mod shop takes its lists
@@ -187,10 +205,13 @@ export class Mod3D {
   constructor(host) {
     this.host = host;
     this.view = new Showroom(host, {quality: lowEnd() ? 'web' : 'hd'});
+    this.view.bdOwnButton = false;     // the page's Background menu picks the room (1.4.0), not the view's own button
     this.tier = 'web';                 // the web tier: a car of swapped parts is many small files either way
     this.ctl = null;
     this.key = '';
   }
+  // GARAGE THEMES (1.4.0): this view's own background (a build's, GARAGE_THEMES key) or null for the player's pick
+  setTheme(k) { this.view.setTheme(k); }
   // show a car (assembleCar's answer for it); onProgress(got, total)
   // fit (the Tuning page's numbers, app.js m3Fit): {f: {ride, camber, spacing, rimSteps, grow}, r: {…}}
   async show(car, swaps, {onProgress, keepView = false, fit = null} = {}) {
@@ -314,7 +335,7 @@ async function drawPart(model, part) {
   if (!keys.length || slot === 'livery') {
     if (!v.decals[part] && !keys.length) return '';
     // a livery (stickers, sometimes with a few small pieces): the whole car wearing it
-    if (!PSHOW) { PSHOW = new Showroom(picHost(), {quality: 'web'}); PSHOW.renderer.setPixelRatio(1); PSHOW.resize(); }
+    if (!PSHOW) { PSHOW = new Showroom(picHost(), {quality: 'web'}); PSHOW.setTheme('plain'); PSHOW.renderer.setPixelRatio(1); PSHOW.resize(); }
     const n = Object.keys(v.configs).find(k => v.configs[k].slots[v.mods[part].slot]) ?? Object.keys(v.configs)[0];
     const a = G3.assemble(v, n, 'web', {mods: {[v.mods[part].slot]: part}});
     if (!a?.files.length) return '';
@@ -392,7 +413,7 @@ async function carPump() {
           h.setAttribute('aria-hidden', 'true');
           h.style.cssText = 'position:fixed;left:-2000px;top:0;width:480px;height:270px;pointer-events:none;opacity:0';
           document.body.append(h);
-          CSHOW = new Showroom(h, {quality: 'web'}); CSHOW.renderer.setPixelRatio(1); CSHOW.resize();
+          CSHOW = new Showroom(h, {quality: 'web'}); CSHOW.setTheme('plain'); CSHOW.renderer.setPixelRatio(1); CSHOW.resize();
         }
         const root = await CSHOW.loadAssembly({files: a.files.map(f => ({src: f.src, siren: f.siren, role: f.role})), hidden: a.hidden, paint: a.paint});
         const kids = root?.children || [], own = [], moving = [];

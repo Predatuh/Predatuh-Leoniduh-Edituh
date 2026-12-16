@@ -202,6 +202,8 @@ class Viewer(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d)
             (p / 'viewer3d.mjs').write_text(src, 'utf-8')
+            # 1.4.0: the garage themes module viewer3d.js imports, on the same three.js stub
+            (p / 'garagethemes.js').write_text((UI / 'garagethemes.js').read_text('utf-8').replace("from 'three';", "from './three.mjs';"), 'utf-8')
             (p / 'three.mjs').write_text(THREE_STUB + ''.join(f'export const {n} = any();\n' for n in NAMES), 'utf-8')
             (p / 'addons.mjs').write_text(THREE_STUB.split('export const renderers')[0] + ''.join(f'export const {n} = any();\n' for n in ADDONS), 'utf-8')
             (p / 'quality.cjs').write_text(Q3.read_text('utf-8'), 'utf-8')
