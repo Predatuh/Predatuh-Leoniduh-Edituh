@@ -21,6 +21,12 @@ Central time; to change that, add a plain variable `TZ` (for example `America/Ne
 `worker.js`, deploy, and run `schema.sql` once more (it only adds the new tables: `mods`, `users`, `seen`, `counts`,
 `log`).
 
+**Version 4 (Dec 15): Leoniduh Online, the phone website.** Builds made on the website (web/, published to GitHub
+Pages by .github/workflows/web.yml) get a build code (PLE-XXXX-XXXX) here, and a phone linked to a PC (a 6-letter code
+the PC shows, typed on the phone once) drops each build in that PC's inbox for the app. The website calls this server
+from the browser, so it answers CORS. From version 3: paste the new `worker.js`, deploy, and run `schema.sql` once more
+(it only adds the new tables: `web_builds`, `link_codes`, `links`, `inbox`). `/health` then shows `"version":4`.
+
 You do this once. Afterwards, put the Worker's address in `ple.json` (`"community": "https://…workers.dev"`) and
 release. Every copy of the app then uses it. To test before releasing, paste the address in Settings → Community →
 For the server's owner.

@@ -1,0 +1,41 @@
+# LEONIDUH ONLINE (Dec 15): the phone website. Builds it from this branch with tools/build_web.py (the app's own page,
+# web/ple-web.js in front, the catalogue taken from the engine) and publishes it to the gh-pages branch, which GitHub
+# Pages serves at https://predatuh.github.io/Predatuh-Leoniduh-Edituh/ (Settings → Pages → Deploy from a branch →
+# gh-pages, / (root)). The site follows the test branch: each alpha's car pages go live on the website with it.
+name: Website
+
+on:
+  push:
+    branches: [test]
+    paths: ['ui/**', 'web/**', 'engine/**', 'vendor/**', 'tools/build_web.py', 'ple.json', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: website
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install the engine's packages
+        run: python -m pip install -r requirements.txt
+      - name: Build the website
+        run: python tools/build_web.py --out web_out
+      - name: Publish to gh-pages
+        run: |
+          cd web_out
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Leoniduh Online from ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

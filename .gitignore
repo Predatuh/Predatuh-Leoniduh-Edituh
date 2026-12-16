@@ -26,3 +26,4 @@ build_out/
 mm-hq*.zip
 # the dev copy marker (scripts/run_dev_copy.bat writes it into the project folder on the owner's PC)
 /dev-copy.json
+web_out/

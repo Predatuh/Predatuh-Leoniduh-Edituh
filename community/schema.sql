@@ -50,3 +50,16 @@ CREATE TABLE IF NOT EXISTS counts  (day TEXT NOT NULL, kind TEXT NOT NULL, n INT
 -- the activity log (kept 180 days): at in milliseconds
 CREATE TABLE IF NOT EXISTS log     (at INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, by TEXT NOT NULL, detail TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS log_at ON log (at DESC);
+
+-- version 4 (Dec 15): LEONIDUH ONLINE, the phone website (see worker.js)
+-- a build made on the website: its code (8 letters, shown PLE-XXXX-XXXX), the hash of the phone's id, the build as JSON
+CREATE TABLE IF NOT EXISTS web_builds (code TEXT PRIMARY KEY, owner TEXT NOT NULL, model TEXT NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS web_builds_owner ON web_builds (owner);
+-- a 6-letter code a PC made for linking a phone (10 minutes)
+CREATE TABLE IF NOT EXISTS link_codes (code TEXT PRIMARY KEY, pc TEXT NOT NULL, expires INTEGER NOT NULL);
+-- a phone (hash of its id) linked to a PC (hash of its install id); a phone has one PC, a PC can have several phones
+CREATE TABLE IF NOT EXISTS links (web TEXT PRIMARY KEY, pc TEXT NOT NULL, name TEXT NOT NULL, created INTEGER NOT NULL, last INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS links_pc ON links (pc);
+-- builds a phone sent to its PC; taken once the app put them in My Builds
+CREATE TABLE IF NOT EXISTS inbox (id INTEGER PRIMARY KEY AUTOINCREMENT, pc TEXT NOT NULL, code TEXT NOT NULL, at INTEGER NOT NULL, taken INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS inbox_pc ON inbox (pc, taken);

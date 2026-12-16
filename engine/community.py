@@ -416,6 +416,74 @@ def share(data_dir, ple, car, model_label, body, maker=None):
         'descr': descr, 'code': vehicleshare.encode(car), 'photos': [p.split(',', 1)[-1] for p in sent]}, timeout=90)
 
 
+# ------------------------------------------------------------------ PHONE (Dec 15): Leoniduh Online, the phone website
+# Tanner: "people that want to create cars when they're not home": the website (web/ in the repo) builds cars with the
+# same Tuning and Mod shop as this app and keeps them under build codes (PLE-XXXX-XXXX) on the community server. This
+# PC can be linked to a phone once (a 6-letter code the phone types); then every build the phone saves waits in this
+# PC's inbox on the server, and the page pulls it into My Builds (mybuilds.from_web). A build code works without a link.
+PLE_CODE = re.compile(r'^\s*(?:PLE[-\s]*)?([A-HJ-NP-Z2-9]{4})[-\s]*([A-HJ-NP-Z2-9]{4})\s*$', re.I)
+
+
+def ple_code(text):
+    """'PLE-7K3X-9QF2' for anything that reads as a website build code, else None."""
+    m = PLE_CODE.match(str(text or ''))
+    return 'PLE-%s-%s' % (m.group(1).upper(), m.group(2).upper()) if m else None
+
+
+def phone_status(data_dir, ple):
+    try:
+        r = _call(data_dir, ple, 'GET', '/link/status')
+    except Refused as e:                       # a server from before version 4 has no /link/ (community/SETUP.md: update it)
+        raise Refused('server_old' if e.code == 'not_found' else e.code, e.detail)
+    return {'side': 'pc', 'phones': [p for p in (r.get('phones') or []) if isinstance(p, dict)][:10]}
+
+
+def phone_new(data_dir, ple):
+    """A 6-letter code for the phone to type (10 minutes)."""
+    r = _call(data_dir, ple, 'POST', '/link/new', {})
+    return {'code': str(r.get('code') or ''), 'expires': int(r.get('expires') or 0)}
+
+
+def phone_unlink(data_dir, ple, pid):
+    if not re.fullmatch(r'[0-9a-f]{12}', str(pid or '')):
+        raise Refused('bad_request')
+    _call(data_dir, ple, 'POST', '/link/unlink', {'id': pid})
+    return phone_status(data_dir, ple)
+
+
+def phone_pull(data_dir, ple):
+    """The builds the linked phones sent, into My Builds; each one is taken off the inbox (one that fails the checks
+    too, so it doesn't come back every time: it's counted in skipped)."""
+    import mybuilds
+    r = _call(data_dir, ple, 'GET', '/inbox')
+    added, updated, skipped, ids, out = [], [], 0, [], None
+    for it in (r.get('items') or [])[:20]:
+        if not isinstance(it, dict) or not isinstance(it.get('id'), int):
+            continue
+        ids.append(it['id'])
+        try:
+            out, new = mybuilds.from_web(data_dir, it.get('build'))
+            (added if new else updated).append(str((it.get('build') or {}).get('label') or 'A build')[:60])
+        except fl.FeatureError:
+            skipped += 1
+    if ids:
+        _call(data_dir, ple, 'POST', '/inbox/ack', {'ids': ids})
+    return {'added': added, 'updated': updated, 'skipped': skipped, 'builds': (out or mybuilds.listing(data_dir))['builds']}
+
+
+def open_code(data_dir, ple, text):
+    """A website build code (PLE-XXXX-XXXX) into My Builds (Import a build code)."""
+    import mybuilds
+    code = ple_code(text)
+    if not code:
+        raise Refused('bad_code')
+    try:
+        b = _call(data_dir, ple, 'GET', '/web/builds/' + quote(code)).get('build')
+    except Refused as e:
+        raise Refused('ple_code_unknown' if e.code == 'not_found' else e.code, e.detail)
+    return mybuilds.from_web(data_dir, b)[0]
+
+
 # ------------------------------------------------------------------ build pictures (this PC)
 ART_EXTS = {'.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'}
 ART_MAX = 12 * 1024 * 1024

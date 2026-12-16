@@ -1,0 +1,81 @@
+/* PHONE LAYOUT (Predatuh, Dec 14: the Android app). Only on narrow screens (a phone held upright, or a small window);
+   a computer's window looks exactly as before. The left menu becomes a slide-out drawer opened by the ☰ button in a
+   slim bar at the top (ple/mobile.js); the status chips scroll sideways in one line; side-by-side panels stack. */
+.mbar { display: none; }
+
+@media (max-width: 900px) {
+  body { grid-template-columns: minmax(0, 1fr); }
+  html.sg-android body { overscroll-behavior: none; }
+
+  /* the slim bar with the menu button */
+  .mbar { display: flex; align-items: center; gap: 10px; padding: 8px 10px 6px; border-bottom: 1px solid var(--line);
+    background: rgb(7 5 15 / .85); position: relative; z-index: 5; }
+  .mbar .burger { flex: none; width: 44px; height: 40px; display: grid; place-items: center; border-radius: 12px; cursor: pointer;
+    border: 2px solid var(--pink-core, #ff4fd8); background: transparent; color: var(--pink-core, #ff4fd8);
+    box-shadow: 0 0 6px var(--pink, #ff2ea6), inset 0 0 6px rgb(255 46 166 / .35); }
+  .mbar .burger svg { width: 22px; height: 22px; }
+  .mbar .mtitle { display: grid; justify-items: start; gap: 2px; min-width: 0; text-decoration: none; overflow: hidden; line-height: 1; }
+  .mbar .mtitle .s { font: 400 24px/1 var(--f-script); white-space: nowrap; transform: rotate(-4deg); transform-origin: left; }
+  .mbar .mtitle .b { font: 400 9.5px/1 var(--f-tube); letter-spacing: .06em; word-spacing: .4em; white-space: nowrap; padding-left: 14px; }
+  .mbar .beta-sign { position: static; transform: rotate(-5deg); font-size: 10px; margin-left: auto; flex: none; }
+
+  /* the drawer */
+  .side { position: fixed; z-index: 60; inset: 0 auto 0 0; width: min(300px, 86vw); height: 100%; transform: translateX(-104%);
+    transition: transform .22s ease; box-shadow: 0 0 40px rgb(0 0 0 / .7); padding-top: max(18px, env(safe-area-inset-top));
+    background: linear-gradient(180deg, rgb(13 9 25 / .98), rgb(7 5 15 / .99)); }
+  html.nav-open .side { transform: none; }
+  .nav-scrim { position: fixed; inset: 0; z-index: 55; background: rgb(3 2 8 / .6); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  html.nav-open .nav-scrim { opacity: 1; pointer-events: auto; }
+  .side .logo-script { font-size: 40px; }
+  .nav-link { padding: 11px 12px; }
+
+  /* the top bar: the save on one line, the chips in one sideways-scrolling line */
+  .main { height: 100vh; height: 100dvh; }
+  .top { padding: 8px 10px; gap: 8px; flex-wrap: wrap; }
+  .top .save { width: 100%; }
+  .top .save-label { font-size: 11px; }
+  .top select { max-width: none; flex: 1; min-width: 0; }
+  .chips { margin-left: 0; width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { padding: 5px 10px; font-size: 12px; flex: none; }
+  .banner { margin: 10px 10px 0; }
+
+  /* the page */
+  #view { padding: 16px 12px 90px; }
+  .page { gap: 16px; }
+  .sign { font-size: 30px; }
+  .sign-script { font-size: 52px; }
+  .lead { font-size: 15px; }
+  .card { padding: 16px 14px; }
+  .card h2 { font-size: 20px; }
+  .grid, .grid.two, .cars, .tools, .acgrid, .cheat-grid, .parts, .slotgrid { grid-template-columns: minmax(0, 1fr); }
+  .grid2, .mx-grid, .cp-grid, .tn-grid { grid-template-columns: minmax(0, 1fr); }
+  .mx-parts { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); max-height: none; }
+  .parts { max-height: none; }
+  .slotpics { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .gh-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tn-side { position: static; }
+  .field { grid-template-columns: minmax(0, 1fr); }
+  table { display: block; max-width: 100%; overflow-x: auto; }
+  pre, code { white-space: pre-wrap; word-break: break-word; }
+  pre.log { max-height: 55vh; font-size: 11.5px; }
+  img, video, canvas, svg { max-width: 100%; }
+
+  /* bigger touch targets */
+  .btn { min-height: 40px; }
+  .btn.small { min-height: 34px; }
+  input[type="text"], input[type="password"], input[type="number"], input[type="search"], select, textarea { font-size: 16px; }
+  .tn-rw { --th: 26px; }
+  input[type="range"] { height: 36px; }
+
+  /* boxes that pop up */
+  .modal { padding: 10px; place-items: center; }
+  .modal .box { width: 100%; max-height: calc(100% - 10px); padding: 18px 14px; border-radius: 16px; }
+  .modal .box .row { gap: 8px; }
+  .toast { left: 10px !important; right: 10px !important; max-width: none !important; }
+}
+
+/* a phone held sideways: keep the drawer, but less padding */
+@media (max-height: 500px) and (max-width: 1000px) {
+  #view { padding-bottom: 40px; }
+}

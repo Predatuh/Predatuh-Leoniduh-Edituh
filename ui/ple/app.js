@@ -183,7 +183,8 @@
   const slots = () => ST?.slots || [];
   // BUILD MODE (Dec 12): with no save open the Cars pages work on cars picked to build, kept as My Builds (no save written)
   const CAR_ROUTES = ['garage', 'mods', 'tune', 'addcar', 'showroom'];
-  const WB_SLOT = {file: '__workbench__', subtitle: 'Build mode (no save open)', workbench: true};
+  const WEB = !!window.PLE_WEB;                    // LEONIDUH ONLINE, the phone website (web/ple-web.js; PHONE ↔ PC below)
+  const WB_SLOT = {file: '__workbench__', subtitle: WEB ? 'Building on your phone' : 'Build mode (no save open)', workbench: true};
   const slot = () => slots().find(s => s.file === S.file) || slots()[0] || (!slots().length && CAR_ROUTES.includes(S.route) ? WB_SLOT : null);
   const hasSave = () => slots().length > 0;
   const jobRunning = () => ST?.job?.status === 'running';
@@ -304,7 +305,7 @@
         ${n ? `<a class="chip hot" href="#/save"><span class="lamp"></span>${n} unsaved edit${n === 1 ? '' : 's'}</a>` : ''}
         ${ST.readyToUpload ? '<a class="chip warn" href="#/save"><span class="lamp"></span>Ready to download</a>' : ''}
         ${jobRunning() ? `<span class="chip warn"><span class="spin"></span>${esc(STAGE[ST.job.stage] || 'Working')}</span>` : ''}
-        ${plat() === 'xbox' ? `<a class="chip ${xc().connected ? 'ok' : xc().identity ? 'warn' : ''}" href="#/home" title="Your Xbox account (Home)"><span class="lamp"></span>${xc().identity?.gamertag ? 'Xbox: ' + esc(xc().identity.gamertag) : 'Xbox: not signed in'}</a>`
+        ${WEB ? '' : plat() === 'xbox' ? `<a class="chip ${xc().connected ? 'ok' : xc().identity ? 'warn' : ''}" href="#/home" title="Your Xbox account (Home)"><span class="lamp"></span>${xc().identity?.gamertag ? 'Xbox: ' + esc(xc().identity.gamertag) : 'Xbox: not signed in'}</a>`
         : `<span class="chip ${c ? 'ok' : ''}"><span class="lamp"></span>${c ? esc(c.name || 'PS5') + ' · ' + esc(c.host) : 'No PS5'}</span>
         <span class="chip ${g.signedIn ? (g.refused ? 'bad' : 'ok') : ''}"><span class="lamp"></span>${g.signedIn ? (g.username ? 'Signed in: ' + esc(g.username) : 'Signed in') : 'Not signed in'}</span>
         <button class="chip gs-chip ${gl.tone}" data-act="gs-details" title="GarlicSaves right now: click for details"><span class="lamp"></span>GarlicSaves: ${esc(gl.word)}</button>`}
@@ -2582,13 +2583,85 @@
     const base = v.partWords || [];
     return [...new Set([...base.filter(w => !rmv.has(w) || add.includes(w)), ...add.filter(w => !base.includes(w))])];
   }
+  // ================================================================ PHONE ↔ PC (Dec 15)
+  // LEONIDUH ONLINE (Tanner: "an online website version ... for people that want to create cars when they're not home,
+  // very mobile friendly ... unique vehicle codes ... to open back on their desktop app"; then "link to PC once, add it
+  // all", and "very similar to the PC version so it still has all the options"). The website (web/ in the repo, on
+  // GitHub Pages) is this same page with ple-web/ple-web.js answering /api/ in the browser (window.PLE_WEB), so Garage,
+  // Add a car, the Mod shop and Tuning are the real ones. Each build saved there gets a build code (PLE-XXXX-XXXX) on the
+  // community server (community/worker.js version 4); Import a build code here takes it. A phone linked to this PC (a
+  // 6-letter code it types once) also drops every build in this PC's inbox, which the page pulls into My Builds.
+  const WEB_URL = 'https://predatuh.github.io/Predatuh-Leoniduh-Edituh/';
+  const WHERE = WEB ? 'on this phone' : 'on this PC';
+  async function loadPhone(force) {
+    if ((S.phone && !force) || S.phoneWait) return;
+    S.phoneWait = true;
+    try { const r = await api('/api/phone'); S.phone = r.refused ? {off: r.refused} : r; } catch (e) { S.phone = {off: e.code || 'community_offline'}; }
+    S.phoneWait = false; render(true);
+    if (!WEB && S.phone?.phones?.length) phonePull(true);
+  }
+  async function phonePull(quiet) {
+    if (WEB || S.phonePulling || !S.phone?.phones?.length) return;
+    S.phonePulling = true;
+    try {
+      const r = await api('/api/phone/pull', {body: {}});
+      if (r.refused) { if (!quiet) toast(comErr(r.refused), 'red'); }
+      else {
+        if (r.builds) S.mb = r.builds;
+        const n = r.added.length + r.updated.length;
+        if (n) { toast(n === 1 ? `“${r.added[0] || r.updated[0]}” came in from your phone: it’s in My Builds.` : `${n} builds came in from your phone: they’re in My Builds.`, 'green', 9000); render(true); }
+        else if (!quiet) toast('Nothing new from your phone yet.', 'cyan');
+        if (r.skipped) toast(`${r.skipped} build${r.skipped === 1 ? '' : 's'} from your phone couldn’t be used in this version of the app.`, 'orange', 9000);
+      }
+    } catch (e) { if (!quiet) toast(errText(e), 'red'); }
+    S.phonePulling = false;
+  }
+  setInterval(() => { if (!document.hidden) phonePull(true); }, 30000);
+  const fmtCode = c => { const t = String(c || '').toUpperCase(); return t.length === 6 ? t.slice(0, 3) + ' ' + t.slice(3) : t; };
+  function phoneCard() {
+    if (!S.cs?.url) return '';
+    if (!S.phone) { loadPhone(); return ''; }
+    const P = S.phone;
+    if (P.off) return WEB ? `<div class="card tube purple phone-card"><h3 style="margin:0">Link to your PC</h3><p class="muted small">${P.off === 'server_old' ? 'Linking to a PC is almost here: the server is getting its update.' : `Can’t reach the server right now (${esc(comErr(P.off))}).`} Your builds are still saved on this phone.</p><button class="btn small" data-act="ph-retry">Try again</button></div>`
+      : P.off === 'server_old' && S.cs?.admin ? `<div class="note yellow small phone-card"><b>Phone links and build codes (owner only):</b> the community server is still version 3. Paste the new community/worker.js into Cloudflare, Deploy, and run community/schema.sql once in the database Console (community/SETUP.md).</div>` : '';
+    if (WEB) {
+      if (P.linked) return `<div class="card tube green phone-card"><div class="row"><h3 style="margin:0">Linked to your PC</h3><button class="btn small" data-act="ph-unlink" style="margin-left:auto">Unlink</button></div>
+        <p class="muted small" style="margin:8px 0 0">Every build you save here goes straight to My Builds in the desktop app on your PC. Each one also has a build code (My Builds → Share code) that works on any PC.</p></div>`;
+      return `<div class="card tube purple phone-card"><h3 style="margin:0">Link to your PC (once)</h3>
+        <p class="muted small" style="margin:8px 0">On your PC, open Predatuh’s Leoniduh Edituh → <b>Showroom</b> → <b>Link a phone</b>. Type the 6-letter code it shows. After that, every build you save here lands in My Builds on your PC by itself.</p>
+        <div class="row"><input id="ph-code" data-keep maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC 123" aria-label="Code from your PC" style="flex:1;min-width:120px;text-transform:uppercase;letter-spacing:.12em;font-size:20px"><button class="btn primary lit" data-act="ph-claim">Link</button></div>
+        <p class="muted small" style="margin:8px 0 0">No PC handy? Every build still gets a code (My Builds → Share code). Type it in the desktop app later under Showroom → Import a build code.</p></div>`;
+    }
+    const phones = P.phones || [], code = P.code && P.code.expires * 1000 > Date.now() ? P.code : null;
+    return `<div class="card tube purple phone-card"><div class="row"><h3 style="margin:0">Build on your phone</h3><button class="btn small" data-act="open" data-url="${WEB_URL}" style="margin-left:auto">Open the website</button></div>
+      <p class="muted small" style="margin:8px 0">Leoniduh Online has this app’s Garage, Mod shop and Tuning on your phone. Link your phone once and every build you save there shows up here in My Builds. Or type a build code (PLE-…) with <b>Import a build code</b>.</p>
+      ${phones.length ? `<ul class="list" style="margin:0 0 8px">${phones.map(x => `<li><div class="grow"><div class="t">${esc(x.name || 'Phone')}</div><div class="s">linked ${esc(new Date((x.created || 0) * 1000).toLocaleDateString())}</div></div><button class="btn small" data-act="ph-unlink" data-id="${esc(x.id)}">Unlink</button></li>`).join('')}</ul>` : ''}
+      ${code ? `<div class="ph-show"><div class="muted small">On your phone: open the website, tap <b>Link to your PC</b> and type</div><div class="ph-big">${esc(fmtCode(code.code))}</div><div class="muted small">Works until ${esc(new Date(code.expires * 1000).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}))}. It links once; you won’t need it again.</div></div>` : ''}
+      <div class="row" style="margin-top:8px"><button class="btn small ${phones.length ? '' : 'primary lit'}" data-act="ph-new">${phones.length ? 'Link another phone' : 'Link a phone'}</button><button class="btn small" data-act="mb-import">Import a build code</button>${phones.length ? '<button class="btn small" data-act="ph-pull">Check for new builds</button>' : ''}</div></div>`;
+  }
+  async function phoneAct(a, b) {
+    try {
+      if (a === 'ph-retry') { S.phone = null; return loadPhone(true); }
+      if (a === 'ph-new') { const r = await api('/api/phone/new', {body: {}}); if (r.refused) return toast(comErr(r.refused), 'red'); S.phone = {...S.phone, code: r}; render(true);
+        const t = setInterval(async () => { if (!S.phone?.code || S.phone.code.expires * 1000 < Date.now()) return clearInterval(t);   // the phone typed it: show it linked
+          const st = await api('/api/phone').catch(() => null); if (st && !st.refused && (st.phones || []).length > (S.phone.phones || []).length) { clearInterval(t); S.phone = st; render(true); toast('Phone linked. Builds you save on it come in here by themselves.', 'green', 8000); setTimeout(() => phonePull(true), 2500); } }, 4000); return; }
+      if (a === 'ph-pull') return phonePull(false);
+      if (a === 'ph-unlink') {
+        if (await ask(WEB ? 'Unlink from your PC?' : 'Unlink this phone?', WEB ? '<p>Builds you save here stop going to your PC. Builds already there stay. You can link again any time.</p>' : '<p>Builds saved on that phone stop coming here. Builds already in My Builds stay. You can link it again any time.</p>', [['yes', 'Unlink'], ['', 'Cancel']]) !== 'yes') return;
+        const r = await api('/api/phone/unlink', {body: {id: b.dataset.id || ''}}); if (r.refused) return toast(comErr(r.refused), 'red'); S.phone = r; render(true); return toast('Unlinked.', 'cyan'); }
+      if (a === 'ph-claim') { const v = ($('#ph-code')?.value || '').trim(); if (!v) return toast('Type the 6-letter code your PC shows.', 'orange');
+        const r = await api('/api/phone/claim', {body: {code: v}}); if (r.refused) return toast(comErr(r.refused), 'red', 8000);
+        S.phone = r; render(true); toast(r.sent ? `Linked. ${r.sent} build${r.sent === 1 ? '' : 's'} you already saved went to your PC too.` : 'Linked to your PC. Builds you save now go to My Builds there.', 'green', 9000); }
+    } catch (e) { toast(errText(e), 'red', 8000); }
+  }
+  const savedMsg = out => out?.sent ? 'Saved, and sent to your PC: it’s in My Builds there.' : WEB ? `Saved ${WHERE}${out?.code ? `. Its build code is ${out.code}` : ''}. Link your PC (Garage page) to send builds there by themselves.` : 'Saved to My Builds. Find it under Add a car → Builds → My Builds.';
   async function wbSave(key) {
     const s = slot(), v = carOf(s.file, key); if (!v) return;
-    const got = await askText('Name this build', '<p class="muted small">It goes in My Builds on this PC. Post it to the Community page or add it to a save later.</p>', v.appName || v.label, [['save', 'Save to My Builds'], ['', 'Cancel']]);
+    const got = await askText('Name this build', WEB ? '<p class="muted small">It goes in My Builds on this phone, with a build code. Linked to your PC? It goes there too.</p>' : '<p class="muted small">It goes in My Builds on this PC. Post it to the Community page or add it to a save later.</p>', v.appName || v.label, [['save', 'Save to My Builds'], ['', 'Cancel']]);
     if (!got) return; const label = got.text;
     try {
       const out = await api('/api/builds/new', {body: {model: v.model, words: wbWords(s.file, v), label: String(label).trim() || v.label, plate: v.plate || '', modelLabel: v.label}});
-      S.mb = out.builds || S.mb; toast('Saved to My Builds. Find it under Add a car → Builds → My Builds.', 'green', 6000);
+      S.mb = out.builds || S.mb; toast(savedMsg(out), 'green', 9000);
     } catch (e) { toast(errText(e), 'red', 8000); }
   }
   function viewWorkbench() {
@@ -2605,13 +2678,14 @@
           ${v.mbId ? `<button class="btn small primary lit" data-act="wb-update" data-key="${esc(v.key)}">Update build</button><button class="btn small" data-act="wb-save" data-key="${esc(v.key)}">Save as new</button>` : `<button class="btn small primary lit" data-act="wb-save" data-key="${esc(v.key)}">Save to My Builds</button>`}
           <button class="btn small" data-act="ac-undo" data-id="${esc(v.pick)}" style="margin-left:auto">Remove</button></div></div>`; };
     const mine = (S.mb || []).slice(0, 12);
-    return `<div class="page">${pageHead('Build mode', 'cyan', 'No save open: build cars anyway and keep them as My Builds on this PC. Post them to the Community page or add them to a save later.')}
-      <div class="note cyan small"><b>How it works:</b> pick a car in <a href="#/addcar">Add a car</a>, set it up in <b>Tuning</b> and the <b>Mod shop</b>, then press <b>Save to My Builds</b>. Engine upgrades, turbo and transmission go on once the car is in a save. Nothing here touches a save.</div>
+    return `<div class="page">${pageHead(WEB ? 'Build a car' : 'Build mode', 'cyan', WEB ? 'Build cars on your phone with the same Mod shop and Tuning as the desktop app, then put them in your save from your PC.' : 'No save open: build cars anyway and keep them as My Builds on this PC. Post them to the Community page or add them to a save later.')}
+      <div class="note cyan small"><b>How it works:</b> pick a car in <a href="#/addcar">Add a car</a>, set it up in <b>Tuning</b> and the <b>Mod shop</b>, then press <b>Save to My Builds</b>. ${WEB ? 'Each build gets a code, and a linked PC gets it by itself. On your PC it goes into a save and on to your PS5.' : 'Engine upgrades, turbo and transmission go on once the car is in a save. Nothing here touches a save.'}</div>
+      ${phoneCard()}
       <div class="row" style="margin:14px 0"><a class="btn primary lit" href="#/addcar">+ Pick a car to build</a></div>
       ${cars.length ? `<div class="grid two">${cars.map(card).join('')}</div>` : '<p class="empty">No cars picked yet. Press <b>Pick a car to build</b>.</p>'}
       <h2 class="neon purple soft" style="margin:26px 0 8px">My Builds (${nf.format((S.mb || []).length)})</h2>
       ${mine.length ? `<ul class="list">${mine.map(b => `<li><div class="grow"><div class="t">${esc(b.label)}</div><div class="s">${esc(b.modelLabel || '')}${b.source === 'build' ? ' · made in build mode' : ''}</div></div><button class="btn small" data-act="mb-edit" data-id="${esc(b.id)}">Edit</button></li>`).join('')}</ul>
-        <p class="muted small">All of them, with Share and Post, are under Add a car → Builds → My Builds.</p>` : '<p class="empty">None yet.</p>'}</div>`;
+        <p class="muted small">All of them, with ${WEB ? 'their build codes' : 'Share and Post'}, are under ${WEB ? 'Showroom' : 'Add a car → Builds'} → My Builds.</p>` : '<p class="empty">None yet.</p>'}</div>`;
   }
   function viewTune() {
     const s = slot(), G = S.garage[s.file];
@@ -3514,7 +3588,11 @@
   const comRaw = cid => [...(S.com?.builds || []), S.com?.botw, S.comFav?.[cid]].filter(x => x && x.id === cid);
   const favKey = p => p.kind === 'pm' ? 'pm:' + p.id : p.kind === 'mine' ? 'mb:' + p.bid : 'com:' + p.cid;
   const artKey = p => p.kind === 'pm' ? 'pm-' + p.id : p.kind === 'mine' ? p.bid : null;
-  const COM_ERR = {community_off: 'the community server isn’t set up in this copy of the app', community_offline: 'couldn’t reach the community server (check your internet)',
+  const COM_ERR = {community_off: 'the community server isn’t set up in this copy of the app',
+    server_old: 'the community server needs its version 4 update for phone links and build codes', ple_code_unknown: 'no build has that code (codes look like PLE-7K3X-9QF2)',
+    bad_link_code: 'that code isn’t right: check the 6 letters your PC shows', link_code_expired: 'that code ran out: press Link a phone on your PC again for a new one',
+    web_only: 'that needs the desktop app on your PC', web_community: 'Community builds open in the desktop app for now', web_code_only: 'here you can open PLE- build codes; SGV codes open in the desktop app',
+    no_web_id: 'this browser couldn’t make its id: allow site data and try again', bad_build: 'the server couldn’t take that build', community_offline: 'couldn’t reach the community server (check your internet)',
     already_shared: 'you already shared this build', slow_down: 'too many in a short time: try again in an hour', need_maker: 'set your builder name first',
     bad_photo: 'the picture couldn’t be used', own_build: 'you can’t rate your own build', not_yours: 'only the player who shared it can delete it',
     not_found: 'that build is gone', bad_code: 'that build’s code doesn’t work in this version', not_admin: 'the admin key isn’t right', bad_admin_key: 'an admin key is 16 to 128 letters, numbers, - or _',
@@ -3897,6 +3975,7 @@
         <div class="row"><button class="btn primary lit" data-act="post-build">${navSvg('post', 16)} Post a build</button><button class="btn" data-act="mb-import">Import a build code</button><a class="btn small" href="#/addcar">Add any car →</a></div></header>
       ${parkWarn(G, left, (G.spots || []).filter(sp => sp.ambient && sp.free).length)}
       <p class="lead" style="margin-top:-6px">Finished builds to drop in your garage: your own builds and builds other players posted. Rate them 1 to 10, favorite them, or put one in place of a car you have.</p>
+      ${phoneCard()}
       <div class="row"><input type="search" id="acq" data-keep placeholder="Search builds: Bison, lowered, chrome, a builder’s name…" value="${esc(A.q)}" style="flex:1;min-width:240px"></div>
       ${subRow}
       ${picks.length ? `<div class="card tube green"><div class="row"><h3 style="margin:0">Your picks (${picks.length})</h3><button class="btn small" data-act="ac-autoname" style="margin-left:auto">Give each a different phone name</button></div>${picks.join('')}</div>` : ''}
@@ -3907,7 +3986,7 @@
       <div class="acchips">${chips}</div>${subRow}
       ${picks.length ? `<div class="card tube green"><div class="row"><h3 style="margin:0">Your picks (${picks.length})</h3><button class="btn small" data-act="ac-autoname" style="margin-left:auto">Give each a different phone name</button></div>
         <p class="muted small" style="margin:6px 0 10px">A phone name is two words from the game’s own lists (the phone app has no free text). Naming each test car differently makes them easy to find in the phone. Plates: up to 3 letters or numbers, a space, up to 3 more.</p>${picks.join('')}</div>` : ''}
-      ${A.cat === 'ready' ? `<div class="note pink small">Ready-made builds: add one to a free spot, or pick a car of yours for it to replace (that car comes out of the save). <b>My Builds</b> are cars you saved yourself (Save as My Build on a car), kept on this PC for any save. <span class="badge yellow">experimental</span>
+      ${A.cat === 'ready' ? `<div class="note pink small">Ready-made builds: add one to a free spot, or pick a car of yours for it to replace (that car comes out of the save). <b>My Builds</b> are cars you saved yourself (Save as My Build on a car), kept ${WHERE} for any save. <span class="badge yellow">experimental</span>
         <div class="row" style="margin-top:8px"><button class="btn small" data-act="mb-import">Import a build code</button></div></div>` : ''}
       ${A.cat === 'police' ? '<p class="muted small">Police and emergency looks are Save Garage’s, grouped by its departments. The variants marked experimental are the game’s own configurations, not tested on a PS5 yet.</p>' : ''}
       ${A.cat === 'standouts' ? '<p class="muted small">Each goes into a free indoor spot of a standard garage you own.</p>' : ''}
@@ -4791,6 +4870,10 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.3.5', 'Dec 15, 2026', [
+      '<b>Leoniduh Online</b>: build cars on your phone, with the same Garage, Add a car, Mod shop and Tuning as this app. Open it from <b>Showroom → Open the website</b>.',
+      '<b>Link a phone</b> (Showroom, or the Garage page with no save open): type a 6-letter code on your phone once, and every build you save there shows up here in My Builds by itself.',
+      'Every build made on the website gets a build code (PLE-XXXX-XXXX) that works on any PC: <b>Import a build code</b> takes those too.']],
     ['1.3.4', 'Dec 15, 2026', [
       'Updated to <b>Save Garage 1.63.1</b> under the hood.',
       'PS5 pairing now uses the network your PS5 is on, which helps PCs with a VPN or virtual network adapters.',
@@ -5268,7 +5351,7 @@
         toast(s.workbench ? `Editing ${x.label}. Press Update build when you're done.` : `Editing ${x.label}. Press Update build when you're done. It's also in your picks for this save: remove it there if you don't want it added.`, 'green', 7000); break; }
       case 'wb-update': { const v = carOf(s.file, b.dataset.key); if (!v?.mbId) break;
         try { const out = await api('/api/builds/update', {body: {id: v.mbId, words: wbWords(s.file, v)}}); S.mb = out.builds || S.mb;
-          toast(`Updated ${(S.mb || []).find(y => y.id === v.mbId)?.label || 'your build'} in My Builds.`, 'green'); render(true); } catch (e) { toast(errText(e), 'red', 8000); } break; }
+          toast(`Updated ${(S.mb || []).find(y => y.id === v.mbId)?.label || 'your build'} in My Builds${out.sent ? ', and sent to your PC' : ''}.`, 'green'); render(true); } catch (e) { toast(errText(e), 'red', 8000); } break; }
       case 'mb-rename': { const x = (S.mb || []).find(y => y.id === b.dataset.id); if (!x) break;
         const r = await askText('Rename build', '', x.label, [['save', 'Rename'], ['', 'Cancel']]); if (!r) break;
         const out = await api('/api/builds/update', {body: {id: x.id, label: r.text}}).catch(() => null); if (out?.builds) { S.mb = out.builds; render(true); } break; }
@@ -5278,7 +5361,7 @@
       case 'mb-code': { const x = (S.mb || []).find(y => y.id === b.dataset.id); if (!x?.code) break;
         try { await navigator.clipboard.writeText(x.code); toast('Share code copied. Paste it to a friend: they import it under Add a car → Builds.', 'green'); }
         catch { await askText('Share code', '<p class="muted">Copy this code and paste it to a friend.</p>', x.code, [['', 'Done']], true); } break; }
-      case 'mb-import': { const r = await askText('Import a build code', '<p class="muted">Paste a build code (it starts with SGV1-) or the text of a .sgvehicle.json file. It goes into My Builds.</p>', '', [['go', 'Import'], ['', 'Cancel']], true); if (!r || !r.text.trim()) break;
+      case 'mb-import': { const r = await askText('Import a build code', '<p class="muted">Paste a build code (it starts with PLE-, SGV1- or SGV2-) or the text of a .sgvehicle.json file. It goes into My Builds. PLE- codes come from Leoniduh Online, the phone website.</p>', '', [['go', 'Import'], ['', 'Cancel']], true); if (!r || !r.text.trim()) break;
         const out = await api('/api/builds/import', {body: {code: r.text.trim()}}).catch(e => ({refused: errText(e)}));
         if (out.refused) { toast(`That code couldn’t be read: ${ERR[out.refused] || out.refused}`, 'red', 9000); break; }
         S.mb = out.builds || []; S.ac.cat = 'ready'; S.ac.sub = 'mine'; render(true); toast('Imported into My Builds.', 'green'); break; }
@@ -5325,6 +5408,7 @@
       case 'mx-car': S.mx.key = b.dataset.key; S.mx.slot = null; S.mx.prev = null; render(true); break;
       case 'tn-tab': S.tnTab = b.dataset.t; render(true); break;
       case 'wb-save': wbSave(b.dataset.key); break;
+      case 'ph-new': case 'ph-unlink': case 'ph-claim': case 'ph-pull': case 'ph-retry': phoneAct(a, b); break;
       case 'viz-paint': vizPaintSet(b.dataset.kind, b.dataset.c); break;
       case 'wb-mods': (S.mx ||= {key: null, slot: null, q: '', prev: null, n: 60, only3d: true}).key = b.dataset.key; S.mx.slot = null; location.hash = '#/mods'; break;
       case 'tn-cust': S.acOpen = b.dataset.pick; location.hash = b.dataset.pick[0] === 's' ? '#/showroom' : '#/addcar'; break;

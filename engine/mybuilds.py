@@ -99,7 +99,30 @@ def from_parts(data_dir, model, words, label=None, tags=None, plate=None):
     return _add(data_dir, car, label, tags, source='build')
 
 
-def _add(data_dir, car, label, tags, source):
+def from_web(data_dir, b):
+    """PHONE (Predatuh, Dec 15): a build made on Leoniduh Online, the phone website (community/worker.js keeps it under
+    its build code PLE-XXXX-XXXX), as a build here: the same car shape from_parts makes, with every check a new build
+    gets. The same code again (the player updated it on the phone) replaces that build instead of adding another."""
+    if not isinstance(b, dict) or not isinstance(b.get('car'), dict):
+        raise fl.FeatureError('share_bad_code')
+    code = str(b.get('code') or '')[:16]
+    car = {k: b['car'][k] for k in ('model', 'preset', 'name', 'plate', 'words', 'rows') if k in b['car']}
+    car['rows'] = []                                      # the website writes none; never take any from the server
+    car = vehicleshare.check_car(car)
+    vehicleshare.catalogue_check(car)
+    with _LOCK:
+        builds = _read(data_dir)
+        hit = next((x for x in builds if code and x.get('web') == code), None)
+        if hit is not None:
+            hit.update(car=car, label=_label(b.get('label'), hit['label']), tags=_tags(b.get('tags')), edited=int(time.time()))
+            builds.remove(hit)
+            builds.insert(0, hit)
+            _write(data_dir, builds)
+            return listing(data_dir), False
+    return _add(data_dir, car, b.get('label'), b.get('tags'), source='phone', web=code or None), True
+
+
+def _add(data_dir, car, label, tags, source, web=None):
     car = {k: car[k] for k in ('model', 'preset', 'name', 'plate', 'words', 'rows') if k in car}
     car = vehicleshare.check_car(car)
     vehicleshare.catalogue_check(car)
@@ -109,6 +132,8 @@ def _add(data_dir, car, label, tags, source):
             raise fl.FeatureError('builds_full')
         b = {'id': 'b' + secrets.token_hex(5), 'label': _label(label, g.model_label(int(car['model'], 16))),
              'tags': _tags(tags), 'source': source, 'created': int(time.time()), 'car': car}
+        if web:
+            b['web'] = web                                  # its build code on Leoniduh Online (from_web)
         builds.insert(0, b)
         _write(data_dir, builds)
     return listing(data_dir)

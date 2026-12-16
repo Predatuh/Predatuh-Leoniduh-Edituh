@@ -46,13 +46,33 @@
 //   POST /admin/mods                  (admin) {name}  a new mod: answers its key, once
 //   POST /admin/mods/remove           (admin) {id}  the key stops working
 // GET /admin/reported and POST /admin/hide also take a mod key.
+//
+// Version 4 (Dec 15): LEONIDUH ONLINE, the phone website (web/ in the repo, on GitHub Pages). The website calls this
+// server straight from the browser (CORS open: no cookies, keys only in headers). A phone is known by its own random
+// id (header X-PLE-Web, 32 hex), hashed with SALT like an install id. A build made on the website gets a build code
+// (PLE-XXXX-XXXX) anyone can open in the desktop app; a phone linked to a PC also drops each build in that PC's inbox.
+//   POST /web/builds                  (phone) {label, tags, modelLabel, car}  -> {code, sent}  (sent: in the linked PC's inbox)
+//   POST /web/builds/:code            (phone, the maker) the same, to update a build; it goes to the PC's inbox again
+//   GET  /web/builds/:code            {build: {code, label, tags, modelLabel, car, created, updated}}
+//   POST /link/new                    (PC) -> {code, expires}  a 6-letter code the phone types, good for 10 minutes
+//   GET  /link/status                 (PC) -> {phones: [{id, name, created, last}]}
+//   POST /link/unlink                 (PC {id}, or the phone itself {})
+//   POST /link/claim                  (phone) {code, name}  -> {ok}  links this phone to the PC that made the code
+//   GET  /link/me                     (phone) -> {linked, created}
+//   GET  /inbox                       (PC) -> {items: [{id, at, build}]}  builds its phones sent, not yet taken
+//   POST /inbox/ack                   (PC) {ids}  taken into My Builds
 
-const VERSION = 3;
+const VERSION = 4;
 const MAX_PHOTO = 900 * 1024, MAX_PHOTOS = 4;
-const LIMITS = {upload: [8, 20], rate: [200, 400], report: [30, 60], added: [200, 400], compat: [300, 600], del: [30, 60], hello: [30, 600], event: [60, 600]};
+const LIMITS = {upload: [8, 20], rate: [200, 400], report: [30, 60], added: [200, 400], compat: [300, 600], del: [30, 60], hello: [30, 600], event: [60, 600],
+  webbuild: [60, 200], link: [20, 60], claim: [15, 40]};
 
+// version 4: the phone website calls from the browser. Open CORS is safe here: nothing uses cookies, and the admin and mod
+// keys only ever travel in headers the app's engine sets.
+const CORS = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, X-PLE-Web, X-PLE-Install', 'Access-Control-Max-Age': '86400'};
 const json = (obj, status = 200, extra = {}) => new Response(JSON.stringify(obj), {status,
-  headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...extra}});
+  headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...CORS, ...extra}});
 const fail = (status, error, detail) => json(detail ? {error, detail} : {error}, status);
 const now = () => Math.floor(Date.now() / 1000);
 const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -177,6 +197,121 @@ async function discordCount(env) {
   return r.ok ? {renamed: name} : {error: r.status === 429 ? 'rate_limited' : 'cant_rename', status: r.status};
 }
 
+// ---- version 4: LEONIDUH ONLINE (the phone website): build codes, linking a phone to a PC, the PC's inbox
+const WEBID = /^[0-9a-f]{32}$/, ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';     // no I, O, 0 or 1
+const BCODE = /^[A-HJ-NP-Z2-9]{8}$/, LCODE = /^[A-HJ-NP-Z2-9]{6}$/;
+const rcode = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => ALPHA[x % 32]).join('');
+// what people type: "ple-7k3x 9qf2", "7K3X9QF2", "K7Q 4MZ"; O and I read as 0 and 1 don't exist, so they're mistakes
+const typed = (s, n) => { let t = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (t.length === n + 3 && t.startsWith('PLE')) t = t.slice(3); return t.length === n ? t : ''; };
+const showCode = c => `PLE-${c.slice(0, 4)}-${c.slice(4)}`;
+function webCar(c) {                           // the same shape the app's My Builds keep (engine/mybuilds.py from_parts)
+  if (!c || typeof c !== 'object') return null;
+  const plate = String(c.plate ?? '');
+  if (!HEX8.test(c.model) || !HEX8.test(c.preset) || !Array.isArray(c.name) || c.name.length !== 2 || !c.name.every(x => HEX8.test(x))) return null;
+  if (plate.length !== 8 || !/^[A-Z0-9 ]{8}$/.test(plate)) return null;
+  if (!Array.isArray(c.words) || !c.words.length || c.words.length > 800 || !c.words.every(x => HEX8.test(x))) return null;
+  return {model: c.model, preset: c.preset, name: [...c.name], plate, words: [...c.words], rows: []};
+}
+function webBuild(body) {
+  const car = webCar(body.car);
+  if (!car) return null;
+  const tags = Array.isArray(body.tags) ? body.tags.slice(0, 8).map(t => clean(t, 24)).filter(Boolean) : [];
+  return {label: clean(body.label, 60) || 'My build', tags, modelLabel: clean(body.modelLabel, 40), car};
+}
+const pcOfPhone = (env, web) => env.DB.prepare('SELECT pc FROM links WHERE web = ?').bind(web).first();
+async function phone(env, m, path, body, who, web, ipHash) {
+  let mm;
+  // a build from the website: a new one, or the maker's own one again
+  if (m === 'POST' && (path === '/web/builds' || (mm = path.match(/^\/web\/builds\/([^/]+)$/)))) {
+    if (!web) return fail(400, 'no_web_id');
+    const b = webBuild(body);
+    if (!b) return fail(400, 'bad_build');
+    const data = JSON.stringify(b);
+    if (data.length > 64 * 1024) return fail(413, 'too_big');
+    if (!await limit(env, 'webbuild', web, ipHash)) return fail(429, 'slow_down');
+    const t = now();
+    let code;
+    if (mm) {
+      code = typed(decodeURIComponent(mm[1]), 8);
+      const row = code && await env.DB.prepare('SELECT owner FROM web_builds WHERE code = ?').bind(code).first();
+      if (!row) return fail(404, 'not_found');
+      if (row.owner !== web) return fail(403, 'not_yours');
+      await env.DB.prepare('UPDATE web_builds SET model = ?, data = ?, updated = ? WHERE code = ?').bind(b.car.model, data, t, code).run();
+    } else {
+      for (let i = 0; i < 5 && !code; i++) {
+        const c = rcode(8), r = await env.DB.prepare('INSERT OR IGNORE INTO web_builds (code, owner, model, data, created, updated) VALUES (?, ?, ?, ?, ?, ?)').bind(c, web, b.car.model, data, t, t).run();
+        if (r.meta?.changes) code = c;
+      }
+      if (!code) return fail(500, 'no_code');
+      await env.DB.batch([count(env, dayOf(env), 'created'), logRow(env, 'build_created', 'website', `a ${b.modelLabel || b.car.model} build`)]);
+    }
+    const link = await pcOfPhone(env, web);
+    if (link) await env.DB.batch([env.DB.prepare('UPDATE inbox SET taken = 1 WHERE pc = ? AND code = ? AND taken = 0').bind(link.pc, code),
+      env.DB.prepare('INSERT INTO inbox (pc, code, at) VALUES (?, ?, ?)').bind(link.pc, code, t),
+      env.DB.prepare('UPDATE links SET last = ? WHERE web = ?').bind(t, web)]);
+    return json({code: showCode(code), sent: !!link});
+  }
+  if (m === 'GET' && (mm = path.match(/^\/web\/builds\/([^/]+)$/))) {
+    const code = typed(decodeURIComponent(mm[1]), 8);
+    const row = code && await env.DB.prepare('SELECT code, data, created, updated FROM web_builds WHERE code = ?').bind(code).first();
+    if (!row) return fail(404, 'not_found');
+    return json({build: {code: showCode(row.code), ...JSON.parse(row.data), created: row.created, updated: row.updated}});
+  }
+  // linking: the PC makes a code, the phone types it
+  if (m === 'POST' && path === '/link/new') {
+    if (!who) return fail(400, 'no_install');
+    if (!await limit(env, 'link', who, ipHash)) return fail(429, 'slow_down');
+    const code = rcode(6), expires = now() + 600;
+    await env.DB.batch([env.DB.prepare('DELETE FROM link_codes WHERE pc = ? OR expires < ?').bind(who, now()),
+      env.DB.prepare('INSERT INTO link_codes (code, pc, expires) VALUES (?, ?, ?)').bind(code, who, expires)]);
+    return json({code, expires});
+  }
+  if (m === 'POST' && path === '/link/claim') {
+    if (!web) return fail(400, 'no_web_id');
+    if (!await limit(env, 'claim', web, ipHash)) return fail(429, 'slow_down');
+    const code = typed(body.code, 6);
+    const row = code && await env.DB.prepare('SELECT pc, expires FROM link_codes WHERE code = ?').bind(code).first();
+    if (!row) return fail(404, 'bad_link_code');
+    if (row.expires < now()) return fail(410, 'link_code_expired');
+    const t = now();
+    await env.DB.batch([env.DB.prepare('INSERT OR REPLACE INTO links (web, pc, name, created, last) VALUES (?, ?, ?, ?, ?)').bind(web, row.pc, clean(body.name, 40) || 'Phone', t, t),
+      env.DB.prepare('DELETE FROM link_codes WHERE code = ?').bind(code)]);
+    return json({ok: true});
+  }
+  if (m === 'GET' && path === '/link/me') {
+    if (!web) return fail(400, 'no_web_id');
+    const r = await env.DB.prepare('SELECT created FROM links WHERE web = ?').bind(web).first();
+    return json({linked: !!r, created: r?.created || null});
+  }
+  if (m === 'GET' && path === '/link/status') {
+    if (!who) return fail(400, 'no_install');
+    const r = await env.DB.prepare('SELECT web, name, created, last FROM links WHERE pc = ? ORDER BY created').bind(who).all();
+    return json({phones: (r.results || []).map(x => ({id: x.web.slice(0, 12), name: x.name, created: x.created, last: x.last}))});
+  }
+  if (m === 'POST' && path === '/link/unlink') {
+    if (web && !who) { await env.DB.prepare('DELETE FROM links WHERE web = ?').bind(web).run(); return json({ok: true}); }
+    if (!who) return fail(400, 'no_install');
+    const id = String(body.id || '');
+    if (!/^[0-9a-f]{12}$/.test(id)) return fail(400, 'bad_request');
+    await env.DB.prepare('DELETE FROM links WHERE pc = ? AND substr(web, 1, 12) = ?').bind(who, id).run();
+    return json({ok: true});
+  }
+  // the PC's inbox: builds its phones sent
+  if (m === 'GET' && path === '/inbox') {
+    if (!who) return fail(400, 'no_install');
+    const r = await env.DB.prepare('SELECT i.id, i.at, w.code, w.data, w.created, w.updated FROM inbox i JOIN web_builds w ON w.code = i.code WHERE i.pc = ? AND i.taken = 0 ORDER BY i.id LIMIT 20').bind(who).all();
+    return json({items: (r.results || []).map(x => ({id: x.id, at: x.at, build: {code: showCode(x.code), ...JSON.parse(x.data), created: x.created, updated: x.updated}}))});
+  }
+  if (m === 'POST' && path === '/inbox/ack') {
+    if (!who) return fail(400, 'no_install');
+    const ids = (Array.isArray(body.ids) ? body.ids : []).filter(x => Number.isInteger(x) && x > 0).slice(0, 50);
+    if (ids.length) await env.DB.batch(ids.map(id => env.DB.prepare('UPDATE inbox SET taken = 1 WHERE id = ? AND pc = ?').bind(id, who)));
+    if (Math.random() < 0.05) await env.DB.prepare('DELETE FROM inbox WHERE taken = 1 AND at < ?').bind(now() - 30 * 86400).run();
+    return json({ok: true});
+  }
+  return fail(404, 'not_found');
+}
+
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(discordCount(env).catch(() => null));
@@ -185,10 +320,13 @@ export default {
   async fetch(req, env) {
     try {
       const url = new URL(req.url), path = url.pathname.replace(/\/+$/, '') || '/', m = req.method;
+      if (m === 'OPTIONS') return new Response(null, {status: 204, headers: CORS});
       if (m === 'GET' && path === '/health') return json({ok: true, version: VERSION});
       if (!env.DB) return fail(500, 'no_database');
       const install = req.headers.get('X-PLE-Install') || '';
       const who = INSTALL.test(install) ? await sha(`${env.SALT || 'ple'}:${install}`) : null;
+      const webId = req.headers.get('X-PLE-Web') || '';
+      const web = WEBID.test(webId) ? await sha(`${env.SALT || 'ple'}:web:${webId}`) : null;
       const ipHash = await sha(`${env.SALT || 'ple'}:ip:${req.headers.get('CF-Connecting-IP') || ''}`);
       const admin = sameKey(req.headers.get('X-PLE-Admin') || '', env.ADMIN_KEY || '');
       const modKey = req.headers.get('X-PLE-Mod') || '';
@@ -201,9 +339,11 @@ export default {
         if (len > 5.5 * 1024 * 1024) return fail(413, 'too_big');
         try { body = await req.json(); } catch { return fail(400, 'bad_json'); }
         if (!body || typeof body !== 'object' || Array.isArray(body)) return fail(400, 'bad_json');
-        if (!who && !staff) return fail(400, 'no_install');
+        if (!who && !staff && !web) return fail(400, 'no_install');
       }
       let mm;
+      if (/^\/(web|link|inbox)(\/|$)/.test(path)) return await phone(env, m, path, body, who, web, ipHash);
+      if (m === 'POST' && !who && !staff) return fail(400, 'no_install');   // the phone website's id only opens the routes above
 
       // ---- version 3: who a key belongs to, hello, events
       if (m === 'GET' && path === '/mod/me') return staff ? json({name: admin ? 'admin' : mod.name, admin}) : fail(403, 'not_mod');

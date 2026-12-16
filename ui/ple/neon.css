@@ -996,3 +996,8 @@ div.car[role="button"] { color: inherit; font: inherit; }
 html[data-theme="flat-light"] .theme-pick, html[data-theme="flat-sand"] .theme-pick { background: rgb(0 0 0 / .03); border-color: rgb(0 0 0 / .14); }
 html[data-theme="flat-light"] .theme-pick:hover, html[data-theme="flat-sand"] .theme-pick:hover { border-color: rgb(0 0 0 / .35); }
 html[data-theme="flat-light"] .theme-pick.on, html[data-theme="flat-sand"] .theme-pick.on { border-color: var(--pink); }
+
+/* PHONE ↔ PC (Dec 15): the Build on your phone / Link to your PC card (app.js phoneCard) */
+.phone-card { margin: 14px 0; }
+.phone-card .ph-show { margin: 10px 0 4px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: var(--r-sm); background: var(--night-3); text-align: center; }
+.phone-card .ph-big { font: 800 clamp(30px, 6vw, 40px)/1.15 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .18em; color: var(--yellow); text-shadow: 0 0 10px rgb(255 207 51 / .35); margin: 6px 0; }

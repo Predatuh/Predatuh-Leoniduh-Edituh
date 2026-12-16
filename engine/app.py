@@ -10656,6 +10656,8 @@ class H(BaseHTTPRequestHandler):
                     return self._send(200, raw=got[0], ctype=got[1], headers={'X-Content-Type-Options': 'nosniff'})
                 if path == '/api/favs':
                     return self._send(200, C.favs(DATA))
+                if path == '/api/phone':                     # PHONE (Dec 15): the phones linked to this PC (Leoniduh Online)
+                    return self._send(200, C.phone_status(DATA, PLE))
                 return self._send(404, {'error': 'not_found'})
             if path == '/api/build-art':                 # a picture for a build (raw image bytes; ?key=)
                 if self.headers.get_content_type() != 'application/octet-stream' or not 0 < n <= C.ART_MAX:
@@ -10675,6 +10677,12 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, C.fav_set(DATA, body.get('kind'), body.get('key'), body.get('on') is True))
             if path == '/api/community/settings':
                 return self._send(200, C.set_settings(DATA, PLE, body))
+            if path == '/api/phone/new':                 # PHONE (Dec 15): link a phone, its builds into My Builds, build codes
+                return self._send(200, C.phone_new(DATA, PLE))
+            if path == '/api/phone/unlink':
+                return self._send(200, C.phone_unlink(DATA, PLE, body.get('id')))
+            if path == '/api/phone/pull':
+                return self._send(200, C.phone_pull(DATA, PLE))
             if path == '/api/community/compat':
                 return self._send(200, C.vote(DATA, PLE, body))
             if path == '/api/community/count-build':     # 1.2.1: a car edited in the page (its first edit this run)
@@ -11327,7 +11335,7 @@ class H(BaseHTTPRequestHandler):
                 return self._send(404, {'error': e.code})
         if path == '/api/garage/part-notes':           # PART FINDER: the player's names for part words and the running hunt
             return self._send(200, part_notes())
-        if path.startswith('/api/community/') or path.startswith('/api/build-art') or path == '/api/favs':   # COMMUNITY BUILDS, build pictures, favorites (community.py)
+        if path.startswith('/api/community/') or path.startswith('/api/build-art') or path in ('/api/favs', '/api/phone'):   # COMMUNITY BUILDS, build pictures, favorites, phone link (community.py)
             return self._community('GET', url, 0)
         if path == '/api/builds':                      # MY BUILDS: the player's own saved builds (mybuilds.py)
             import mybuilds
@@ -11452,7 +11460,7 @@ class H(BaseHTTPRequestHandler):
                 return self._xbox('POST', urlsplit(self.path), n)
             if urlsplit(self.path).path.startswith('/api/local-enc/'):
                 return self._enc('POST', urlsplit(self.path), n)
-            if urlsplit(self.path).path.startswith(('/api/community/', '/api/build-art')) or urlsplit(self.path).path == '/api/favs':
+            if urlsplit(self.path).path.startswith(('/api/community/', '/api/build-art', '/api/phone/')) or urlsplit(self.path).path == '/api/favs':
                 return self._community('POST', urlsplit(self.path), n)
             if urlsplit(self.path).path == '/api/garage/part-notes':
                 if not 0 < n <= 2_000_000:
@@ -11777,6 +11785,12 @@ class H(BaseHTTPRequestHandler):
                 import featurelib as _fl
                 try:
                     if path == '/api/builds/import':
+                        import community as _C
+                        if _C.ple_code(body.get('code')):     # PHONE (Dec 15): a build code from Leoniduh Online
+                            try:
+                                return self._send(200, _C.open_code(DATA, PLE, body.get('code')))
+                            except _C.Refused as e:
+                                raise Fail(e.code, e.detail or '')
                         return self._send(200, mybuilds.import_code(DATA, str(body.get('code') or ''), body.get('label'), body.get('tags')))
                     return self._send(200, mybuilds.update(DATA, body.get('id'), body.get('label'), body.get('tags'), body.get('delete') is True,
                                                            body.get('words') if isinstance(body.get('words'), list) else None))
