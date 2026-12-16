@@ -53,6 +53,18 @@ def _single_instance():
     return None
 
 
+def _poke_running():
+    """A copy already running in the browser (see _browser_fallback) opens its page again when asked; a copy with its
+    window doesn't answer. True when it did."""
+    try:
+        with socket.create_connection(('127.0.0.1', INSTANCE_PORT), timeout=2) as c:
+            c.settimeout(2)
+            c.sendall(b'open\n')
+            return c.recv(8).startswith(b'ok')
+    except OSError:
+        return False
+
+
 def _free_port():
     s = socket.socket()
     s.bind(('127.0.0.1', 0))
@@ -216,6 +228,54 @@ class Api:
         return True
 
 
+FIX_STEPS = ('To get the app’s own window back: your antivirus may have removed one of the app’s files. Open Windows '
+             'Security > Virus & threat protection > Protection history and restore anything from Predatuh Leoniduh '
+             'Edituh (or allow it in your antivirus), then download the latest Setup.exe and run it again. Your saves '
+             'and settings stay.')
+
+
+def _browser_fallback(name, app_mod, upd, url, guard, err):
+    """The window couldn't start (Dec 16: a user's antivirus had removed Microsoft.Web.WebView2.Core.dll, and the app
+    only showed a traceback). The engine is already running, so open the editor in the default browser instead and
+    keep running until the page's Quit the app (/api/quit). A second start opens the page again (_poke_running)."""
+    import traceback
+    import webbrowser
+    detail = ''.join(traceback.format_exception_only(type(err), err)).strip()
+    try:
+        with open(os.path.join(str(app_mod.DATA), 'window-error.log'), 'a', encoding='utf-8') as f:
+            f.write('%s  %s\n%s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), _info().get('version', ''),
+                                      ''.join(traceback.format_exception(type(err), err, err.__traceback__))))
+    except Exception:
+        pass
+    app_mod.BROWSER_FALLBACK = detail[:300] or 'The window didn’t start.'
+
+    def answer():                                           # later starts of the app: open the page again
+        while True:
+            try:
+                c, _ = guard.accept()
+            except OSError:
+                return
+            try:
+                c.settimeout(2)
+                if c.recv(16).startswith(b'open'):
+                    webbrowser.open(url)
+                    c.sendall(b'ok')
+            except OSError:
+                pass
+            finally:
+                c.close()
+    threading.Thread(target=answer, daemon=True, name='instance').start()
+    webbrowser.open(url)
+    if FROZEN and not DEV:                                  # a newer version installs over the missing files
+        threading.Thread(target=lambda: (time.sleep(3), upd.run_auto(can_install=lambda: app_mod.JOB['status'] != 'running',
+                                                                     quit_app=lambda: _quit(app_mod))), daemon=True).start()
+    _message(name, 'The app’s own window couldn’t open on this PC, so the editor opened in your web browser instead. '
+                   'Everything works there.\n\nKeep the app running while you use it. When you’re done, press Quit the '
+                   'app at the top of the page. If you close the browser tab, start the app again to open it.\n\n'
+                   + FIX_STEPS + '\n\nWhat went wrong: ' + (detail[:400] or 'unknown'))
+    threading.Event().wait()                                # the engine and the page go on; /api/quit ends the app
+
+
 def _restart(app_mod):
     boot.relaunch()
     _quit(app_mod)
@@ -238,7 +298,8 @@ def main():
         name += ' — DEV COPY'
     guard = _single_instance()
     if guard is None:
-        _message(name, '%s is already open.' % name)
+        if not _poke_running():                             # a copy in the browser opened its page again
+            _message(name, '%s is already open.' % name)
         return
     port, token = _free_port(), secrets.token_urlsafe(32)
     os.environ.update({'SAVEGARAGE_DESKTOP': '1', 'SAVEGARAGE_NO_BROWSER': '1', 'SAVEGARAGE_PORT': str(port),
@@ -246,10 +307,14 @@ def main():
     try:
         import app                                              # reads the settings above at import
         import pleupdate
-        import webview
     except BaseException:
         guard.close()                                           # so the built-in code can start instead
         raise
+    try:
+        import webview  # noqa: F401   (only to know the window can load)
+        window_err = None
+    except Exception as e:                                      # the window's package is broken: the browser instead
+        window_err = e
 
     threading.Thread(target=app.main, daemon=True, name='engine').start()
     if not _wait_up(port, token):
@@ -260,9 +325,25 @@ def main():
     upd = pleupdate.Updater(app.DATA, info.get('version', '0.0.0'), info.get('repo', ''), info.get('exe', ''))
     api = Api(upd, app)
     url = 'http://127.0.0.1:%d/?sg_token=%s' % (port, token)
+    api._port, api._token = port, token
+    if window_err is not None:
+        _browser_fallback(name, app, upd, url, guard, window_err)
+    shown = threading.Event()
+    try:
+        _window(name, url, api, upd, shown)
+    except Exception as e:
+        if shown.is_set():                                  # the window was up: end as closing it would
+            raise
+        _browser_fallback(name, app, upd, url, guard, e)
+    _quit(app)
+
+
+def _window(name, url, api, upd, shown):
+    import app
+    import webview
     win = webview.create_window(name, url, js_api=api, width=1440, height=920, min_size=(1100, 700),
                                 background_color='#07050f', text_select=True)
-    api._window, api._port, api._token = win, port, token
+    api._window = win
 
     def on_closing():
         # while a save is going to the PS5, keep the window open and let the page ask (no dialog from this handler:
@@ -274,6 +355,7 @@ def main():
 
     win.events.closing += on_closing
     win.events.closed += lambda: _quit(app)
+    win.events.shown += lambda: shown.set()
 
     def started():
         time.sleep(3)                                       # let the page come up first, then check for an update
@@ -283,4 +365,3 @@ def main():
     webview.settings['OPEN_EXTERNAL_LINKS_IN_BROWSER'] = True
     webview.settings['ALLOW_DOWNLOADS'] = True
     webview.start(started, private_mode=False, storage_path=str(app.DATA / 'webview'))
-    _quit(app)

@@ -138,6 +138,9 @@ COOKIE = 'sg_session_%d' % PORT                 # one per port: a browser sends 
 # the desktop app that started this engine, "<platform>/<version>" (state.shell), else ''
 SHELL = os.environ.get('SAVEGARAGE_SHELL', '')
 SHELL = SHELL if re.fullmatch(r'[a-z][a-z-]{0,15}/[0-9][0-9.]{0,15}', SHELL) else ''
+# Predatuh (Dec 16): set by the desktop app (engine/pleshell.py) when its window couldn't open and the page was opened
+# in the default browser instead: what went wrong (state.browserFallback; the page then shows its own Quit)
+BROWSER_FALLBACK = ''
 # what a browser without the session cookie gets for a page: an old tab of a desktop app's session, or a copied address
 CLOSED_PAGE = ('<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>Predatuh’s Leoniduh Edituh</title>'
                '<body style="font:16px system-ui,sans-serif;background:#100f27;color:#f8f0e8;margin:3em">'
@@ -9481,6 +9484,7 @@ def public_state(polling=False):
         s['rememberPairing'] = remember_pairing()
         s['canQuit'] = DESKTOP
         s['shell'] = SHELL or None
+        s['browserFallback'] = BROWSER_FALLBACK or None
         s['version'] = VERSION
         s['appVersion'] = APP_VERSION
         s['dataUsedBefore'] = DATA_USED_BEFORE

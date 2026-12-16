@@ -284,6 +284,9 @@
     if ($('#nav').innerHTML !== nav) $('#nav').innerHTML = nav;
     // DEV COPY (Dec 13): the project folder run next to the copy installed from GitHub; its own sign under BETA
     if (ST?.devCopy && !$('#dev-sign')) { $('.logo')?.insertAdjacentHTML('beforeend', '<span class="dev-sign" id="dev-sign" title="Your project folder, run from source with its own data folder">DEV COPY</span>'); document.title = '[DEV] ' + document.title.replace(/^\[DEV\] /, ''); }
+    // BROWSER FALLBACK (Dec 16): the desktop app's window couldn't open (engine/pleshell.py), so this page runs in the
+    // default browser. A strip on every page says so, with its own Quit (the window's close isn't there)
+    if (ST?.browserFallback && !DESK() && !$('#fallback-strip')) $('#banner')?.insertAdjacentHTML('beforebegin', `<div class="alpha-strip fallback-strip" id="fallback-strip" role="note"><b>RUNNING IN YOUR BROWSER</b> · The app’s own window couldn’t open on this PC, so it opened here. Everything works. Keep the app running while you use it. <button class="btn small" data-act="fb-why">How to get the window back</button> <button class="btn small danger" data-act="fb-quit">Quit the app</button></div>`);
     // ADMIN (Dec 12): the owner's Admin page (admin key saved on this PC) or a mod's Mod tools (mod key)
     const staff = S.cs?.admin ? 'Admin' : S.cs?.mod ? 'Mod tools' : '';
     let al = $('#admin-link');
@@ -4874,6 +4877,8 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.3.8', 'Dec 16, 2026', [
+      'If the app’s own window can’t open on your PC (usually antivirus removing one of its files), the editor now <b>opens in your web browser</b> instead of showing an error. A strip at the top says so, with the steps to get the window back and a <b>Quit the app</b> button.']],
     ['1.3.7', 'Dec 16, 2026', [
       '<b>The Mac app is here</b> (beta), for Apple Silicon and Intel Macs. The first time you open it, macOS asks you to allow it: the download has a READ ME with the steps.']],
     ['1.3.6', 'Dec 15, 2026', [
@@ -5564,7 +5569,9 @@
       case 'cp-clear': cpSet([]); render(true); break;
       case 'cp-half': { const src = sourceById(S.cp.from), cur = cpSelected(), ord = src.parts.filter(w => cur.includes(w)), h = Math.ceil(ord.length / 2);
         cpSet(b.dataset.h === '0' ? ord.slice(0, h) : ord.slice(h)); render(true); break; }
-      case 'force-quit': if (DESK()) DESK().quit(); break;
+      case 'force-quit': if (DESK()) DESK().quit(); else if (ST?.browserFallback) fbQuit(true); break;
+      case 'fb-quit': fbQuit(false); break;
+      case 'fb-why': modal(`<div class="box tube cyan"><h2 class="neon cyan soft">The app’s window didn’t open</h2><p>Something the window needs is missing on this PC, so the editor opened in your web browser instead. Everything works here the same way.</p><p><b>Usually it’s antivirus.</b> It can remove one of the app’s files by mistake. To get the window back:</p><ol class="tut-list"><li>Open <b>Windows Security</b> › <b>Virus &amp; threat protection</b> › <b>Protection history</b>. If anything from Predatuh Leoniduh Edituh is there, restore it (or allow the app in your own antivirus).</li><li>Download the latest Setup.exe and run it again. Your saves, builds and settings stay.</li><li>Start the app from the Start menu.</li></ol><p class="muted small">What went wrong: ${esc(ST?.browserFallback || '')}</p><div class="row end"><button class="btn small" data-act="open" data-url="https://github.com/Predatuh/Predatuh-Leoniduh-Edituh/releases/latest/download/PredatuhLeoniduhEdituh-Setup.exe">Download Setup.exe</button><button class="btn small" data-act="modal-close">OK</button></div></div>`); break;
       case 'patch': { const bad = wheelProblems(b.dataset.file); if (bad.length) { toast(`Not saved: these cars would be left without a wheel part. Pick a rim or tire for them first. ${bad.join(' · ')}`, 'red'); break; }
         const bp = badPicks(b.dataset.file).filter(x => !x.forced);
         if (bp.length) { if (location.hash !== '#/save') location.hash = '#/save'; render(true); toast(`Not saved: ${bp.length === 1 ? 'a pick isn’t' : `${bp.length} picks aren’t`} on the car’s parts list (${bp.map(x => `${x.car}, ${x.label}`).join(' · ')}). Take it out or write it anyway on Save & download.`, 'red', 12000); break; } }
@@ -5706,6 +5713,14 @@
       $('.logo')?.insertAdjacentHTML('beforeend', '<span class="alpha-sign flicker-b" id="alpha-sign" title="Alpha: a test build, not released to everyone yet">ALPHA</span>');
       $('#banner')?.insertAdjacentHTML('beforebegin', `<div class="alpha-strip" id="alpha-strip" role="note"><b>ALPHA TEST BUILD</b> · v${esc(u.current || '')} isn’t released to everyone yet. Things may break: keep a backup of your save.</div>`);
     } else if (!on) { $('#alpha-sign')?.remove(); $('#alpha-strip')?.remove(); }
+  }
+  // ---- BROWSER FALLBACK (Dec 16): quit the app from the page (the engine's /api/quit), then say the tab can close
+  async function fbQuit(force) {
+    if (!force && jobRunning() && await ask('Quit while a task is running?', '<p class="muted">The task stops when the app closes.</p>', [['yes', 'Quit anyway']]) !== 'yes') return;
+    try { await api('/api/quit', {method: 'POST'}); }
+    catch (e) { toast(e.code === 'busy' ? 'A save is being sent to your PS5. Wait until it says your save is back.' : errText(e), 'red', 9000); return; }
+    clearInterval(pollTimer);
+    document.body.innerHTML = '<div class="fallback-done"><h2 class="neon cyan soft">The app is closed</h2><p>You can close this tab. To use the editor again, start the app.</p></div>';
   }
   // ---- the desktop app's updater: a banner while it updates
   async function updBanner() {

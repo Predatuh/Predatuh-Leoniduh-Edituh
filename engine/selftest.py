@@ -84,6 +84,24 @@ def run():
         say(any(os.path.isfile(os.path.join(d, name + '.py')) for d in sys.path if d),
             'engine worker %s' % name)
 
+    # the window's own files (Dec 16): a user whose antivirus had removed Microsoft.Web.WebView2.Core.dll got only a
+    # traceback. Found the way pywebview finds them when it opens the window (webview.util.interop_dll_path)
+    if os.name == 'nt' and app.FROZEN:
+        try:
+            from webview.util import interop_dll_path
+            for dll in ('Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll'):
+                try:
+                    say(os.path.isfile(interop_dll_path(dll)), 'window file %s' % dll)
+                except Exception as e:
+                    say(False, 'window file %s: %s' % (dll, e))
+            try:
+                native = interop_dll_path('win-x64')
+                say(os.path.isfile(os.path.join(native, 'WebView2Loader.dll')), 'window file WebView2Loader.dll (win-x64)')
+            except Exception as e:
+                say(False, 'window file WebView2Loader.dll (win-x64): %s' % e)
+        except Exception as e:
+            say(False, 'window package (pywebview): %s' % e)
+
     # the engine itself: its state and its page
     threading.Thread(target=app.main, daemon=True, name='engine').start()
     op = urllib.request.build_opener(urllib.request.ProxyHandler({}))

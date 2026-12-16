@@ -117,6 +117,8 @@ html:is([data-theme="flat-light"], [data-theme="flat-sand"]) :is(.tn-row, .mo-se
 html:is([data-theme="flat-light"], [data-theme="flat-sand"]) .tn-row.edited { background: linear-gradient(90deg, color-mix(in srgb, var(--pink) 10%, transparent), transparent 60%); }
 html:is([data-theme="flat-light"], [data-theme="flat-sand"]) .tn-kittot b { color: var(--green); }
 html:is([data-theme="flat-light"], [data-theme="flat-sand"]) .alpha-strip, html:is([data-theme="flat-light"], [data-theme="flat-sand"]) .alpha-strip b { color: var(--red); }
+html:is([data-theme="flat-light"], [data-theme="flat-sand"]) .fallback-strip { background: color-mix(in srgb, var(--cyan) 10%, transparent); border-color: var(--cyan); box-shadow: none; }
+html:is([data-theme="flat-light"], [data-theme="flat-sand"]) :is(.fallback-strip, .fallback-strip b) { color: var(--text); text-shadow: none; }
 
 /* ---------------------------------------------------------------- the picker (Settings → Look) */
 .theme .sw i.bgsw { border: 1px solid rgb(127 127 127 / .55); box-shadow: none; }
