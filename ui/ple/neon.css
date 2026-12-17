@@ -1016,3 +1016,9 @@ html[data-theme="flat-light"] .theme-pick.on, html[data-theme="flat-sand"] .them
 /* 1.4.1: a headline line in What's new (Predatuh) */
 .news-big { display: block; font-size: 1.55em; line-height: 1.2; letter-spacing: .02em; color: var(--yellow-core, #ffd23f); text-shadow: 0 0 12px rgb(255 207 51 / .5); }
 .news-list li:has(> .news-big) { list-style: none; margin-left: -1.1em; margin-bottom: 8px; }
+
+/* 1.4.2: Character swap's look cards, three to a row */
+.grid.three { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.cs-look { margin: 0; display: flex; flex-direction: column; }
+.cs-look .btn { align-self: flex-start; margin-top: auto; }
+.cs-look.on { border-color: var(--yellow); box-shadow: 0 0 8px rgb(255 207 51 / .45); }

@@ -49,7 +49,7 @@ def run():
     say(True, 'engine %s, app %s, %s' % (app.VERSION, app.APP_VERSION, 'packed .exe' if app.FROZEN else 'from source'))
 
     # the page's own files, and the files index.html loads
-    for rel in ('index.html', 'classic.html', 'ple/app.js', 'ple/neon.css', 'ple/errors.js', 'ple/vehhandling.json',
+    for rel in ('index.html', 'classic.html', 'ple/app.js', 'ple/neon.css', 'ple/errors.js', 'ple/more4.js', 'ple/vehhandling.json',
                 'app.js', 'styles.css'):
         say((app.UI / rel).is_file(), 'page file ui/%s' % rel)
     # the Tutorial page's pictures (Dec 14)

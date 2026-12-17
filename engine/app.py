@@ -10644,6 +10644,8 @@ class H(BaseHTTPRequestHandler):
                     return self._send(200, {'build': C.get_build(DATA, PLE, arg('id'))})
                 if path == '/api/community/compat':
                     return self._send(200, C.compat(DATA, PLE))
+                if path == '/api/community/kept-looks':      # Character swap's kept own looks (1.4.2, community.kept_looks)
+                    return self._send(200, C.kept_looks(DATA))
                 if path == '/api/community/admin-log.csv':    # the Admin page's log as a CSV file (admin key)
                     data = C.log_csv(DATA, PLE, [k for k in arg('kind').split(',') if k])
                     return self._send(200, raw=data, ctype='text/csv; charset=utf-8',
@@ -10681,6 +10683,8 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, C.fav_set(DATA, body.get('kind'), body.get('key'), body.get('on') is True))
             if path == '/api/community/settings':
                 return self._send(200, C.set_settings(DATA, PLE, body))
+            if path == '/api/community/kept-looks':
+                return self._send(200, C.kept_look_set(DATA, body.get('key'), body.get('value')))
             if path == '/api/phone/new':                 # PHONE (Dec 15): link a phone, its builds into My Builds, build codes
                 return self._send(200, C.phone_new(DATA, PLE))
             if path == '/api/phone/unlink':

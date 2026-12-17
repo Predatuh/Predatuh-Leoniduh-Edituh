@@ -624,6 +624,41 @@ def fav_set(data_dir, kind, key, on):
     return d
 
 
+# ------------------------------------------------------------------ kept looks (this PC, 1.4.2)
+# CHARACTER SWAP (ui/ple/more4.js): before the first look from another character is staged, the character's own look
+# (charlooks.read's 'own': its look records, size, worn record, barber row) is kept here, so "Put <name>'s own look
+# back" writes it back kit for kit (/api/charlooks/check first). The classic page keeps it in browser storage; the
+# desktop window's storage is new on each start (a new port), so the neon page keeps it in the data folder.
+# Key: "<download or file id>|<save file>|<lucia|jason>".
+KEPT_LOOKS = 'ple-kept-looks.json'
+
+
+def kept_looks(data_dir):
+    try:
+        d = json.loads((Path(data_dir) / KEPT_LOOKS).read_text('utf-8'))
+    except (OSError, ValueError):
+        d = {}
+    return d if isinstance(d, dict) else {}
+
+
+def kept_look_set(data_dir, key, value):
+    if not isinstance(key, str) or not re.fullmatch(r'[A-Za-z0-9_.:|/ -]{3,160}', key):
+        raise Refused('bad_request')
+    if value is not None and (not isinstance(value, dict) or not isinstance(value.get('records'), dict)
+                              or len(json.dumps(value)) > 400_000):
+        raise Refused('bad_request')
+    with _LOCK:
+        d = kept_looks(data_dir)
+        if value is None:
+            d.pop(key, None)
+        else:
+            d[key] = value
+        while len(d) > 200:                         # the oldest copies go first
+            d.pop(next(iter(d)))
+        _write_any(Path(data_dir) / KEPT_LOOKS, d)
+    return {'ok': True}
+
+
 def _write_any(f, d):
     f.parent.mkdir(parents=True, exist_ok=True)
     tmp = f.with_suffix('.tmp')

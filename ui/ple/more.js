@@ -320,6 +320,7 @@
       out[k] = JSON.parse(JSON.stringify(v));
     }
     const gx = window.PLE_MORE?._?.garageBody?.(x); if (gx) out._garage = gx;
+    for (const fn of EXTRA_BODY) Object.assign(out, fn(x) || {});     // pages that build their own edit (more4.js)
     return out;
   }
   const leaves = v => v == null ? 0 : Array.isArray(v) ? (v.length ? 1 : 0) : typeof v === 'object' ? Object.values(v).reduce((n, y) => n + leaves(y), 0) : 1;
@@ -327,7 +328,7 @@
     let n = 0;
     for (const k of BODY_KEYS) { if (k === 'stuntGroups') continue; const v = x[k]; if (v == null) continue;
       n += k === 'stats' || k === 'raw' ? Object.keys(v).length : leaves(v); }
-    return n + (window.PLE_MORE?._?.extraCount?.(x) || 0);
+    return n + (window.PLE_MORE?._?.extraCount?.(x) || 0) + EXTRA_COUNT.reduce((a, fn) => a + (fn(x) || 0), 0);
   }
   const pad2 = n => String(n).padStart(2, '0');
   function lines(x) {
@@ -367,7 +368,7 @@
     for (const fn of EXTRA_LINES) out.push(...fn(x));
     return out;
   }
-  const EXTRA_LINES = [];
+  const EXTRA_LINES = [], EXTRA_BODY = [], EXTRA_COUNT = [];
 
   const CLICKS = [click], CHANGES = [change], INPUTS = [input];
   window.PLE_MORE = {views: VIEWS, body, count, lines,
@@ -375,5 +376,5 @@
     change(t, e) { for (const fn of CHANGES) if (fn(t, e)) return true; return false; },
     input(t, e) { for (const fn of INPUTS) if (fn(t, e)) return true; return false; },
     // for the second half of this file (more2.js) to add pages
-    _: {P, esc, nf, nf2, api, toast, errText, WHO, TONE, badge, risk, head, rerender, data, failed, q, loading, problem, X, save, setX, pick, prune, getPath, setPath, errCode, fold, DATA, VIEWS, EXTRA_LINES, CLICKS, CHANGES, INPUTS, BODY_KEYS, W}};
+    _: {P, esc, nf, nf2, api, toast, errText, WHO, TONE, badge, risk, head, rerender, data, failed, q, loading, problem, X, save, setX, pick, prune, getPath, setPath, errCode, fold, DATA, VIEWS, EXTRA_LINES, CLICKS, CHANGES, INPUTS, BODY_KEYS, W, EXTRA_BODY, EXTRA_COUNT}};
 })();

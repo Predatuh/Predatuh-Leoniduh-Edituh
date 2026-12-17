@@ -220,10 +220,10 @@
   // ---- routing
   // GARAGE FIRST (Dec 11): the car pages come first, with their own icons; the rest of the save under "Your save"
   const ROUTES = [
-    ['home', 'Home', 'pink', false], ['tutorial', 'Tutorial', 'yellow', false],
+    ['home', 'Home', 'pink', false], ['mysaves', 'My saves', 'purple', false], ['tutorial', 'Tutorial', 'yellow', false],
     ['garage', 'Garage', 'cyan', true], ['mods', 'Mod shop', 'purple', true], ['tune', 'Tuning', 'cyan', true], ['addcar', 'Add a car', 'green', true], ['showroom', 'Showroom', 'yellow', true],
     ['parts', 'Copy parts', 'pink', true], ['garagex', 'Garage extras', 'cyan', true],
-    ['overview', 'Overview', 'purple', true], ['money', 'Money', 'green', true], ['ammo', 'Ammo', 'orange', true], ['wardrobe', 'Wardrobe', 'pink', true], ['looks', 'Wardrobe extras', 'pink', true], ['gear', 'Weapons & gear', 'orange', true], ['player', 'Lucia & Jason', 'cyan', true], ['world', 'World & map', 'green', true],
+    ['overview', 'Overview', 'purple', true], ['money', 'Money', 'green', true], ['ammo', 'Ammo', 'orange', true], ['wardrobe', 'Wardrobe', 'pink', true], ['looks', 'Wardrobe extras', 'pink', true], ['charswap', 'Character swap', 'pink', true], ['gear', 'Weapons & gear', 'orange', true], ['player', 'Lucia & Jason', 'cyan', true], ['world', 'World & map', 'green', true],
     ['teleport', 'Teleport', 'purple', true], ['completion', '100% completion', 'yellow', true], ['stats', 'Stats', 'cyan', true], ['trophies', 'Trophies', 'yellow', true], ['savedata', 'Save data', 'red', true],
     ['tools', 'More tools', 'yellow', true], ['save', 'Save & download', 'pink', true]];
   // DISCORD (Dec 15): the editor's Discord server, under Home in the left menu and on the pop-ups when the app opens
@@ -241,7 +241,10 @@
     parts: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
     garagex: '<path d="M3 16v-3l2.2-5.2A2 2 0 0 1 7 6.5h10a2 2 0 0 1 1.8 1.3L21 13v3"/><path d="M3 16h18"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/>',
     post: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 20h16"/>',
-    save: '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/>'};
+    save: '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/>',
+    // 1.4.2: My saves (stacked saves) and Character swap (two people, arrows between)
+    mysaves: '<rect x="4" y="4" width="13" height="13" rx="2"/><path d="M8 20h11a1 1 0 0 0 1-1V8"/>',
+    charswap: '<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M3 20c0-3 2-5 4-5s4 2 4 5M13 20c0-3 2-5 4-5s4 2 4 5"/><path d="M10 4h4M12.5 2.5 14 4l-1.5 1.5"/>'};
   const navSvg = (id, z) => `<svg aria-hidden="true" width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${NAV_ICON[id] || ''}</svg>`;
   function route() { const r = (location.hash.replace(/^#\/?/, '') || 'home').split('/')[0]; return r; }
   window.addEventListener('hashchange', () => { S.route = route(); render(true); });
@@ -445,7 +448,7 @@
     // more than one, and the title goes with the choice (an account with two copies otherwise downloaded nothing)
     const accounts = j.stage === 'choose_account' && Array.isArray(j.accounts) ? accountPick(j.accounts) : '';
     // which edit the engine refused and why (job.error.part / field), so a refusal names the page to fix (Predatuh)
-    const PART_PAGE = {garage: 'Garage / Copy parts / Garage extras', completion: '100% completion', world: 'Lucia & Jason / World / Teleport', items: 'Wardrobe extras', outfitEditor: 'Wardrobe', equip: 'Wardrobe', naked: 'Wardrobe', guns: 'Weapons & gear', stats: 'Stats', raw: 'Save data'};
+    const PART_PAGE = {charLooks: 'Character swap', mmChar: 'Character swap (Advanced)', garage: 'Garage / Copy parts / Garage extras', completion: '100% completion', world: 'Lucia & Jason / World / Teleport', items: 'Wardrobe extras', outfitEditor: 'Wardrobe', equip: 'Wardrobe', naked: 'Wardrobe', guns: 'Weapons & gear', stats: 'Stats', raw: 'Save data'};
     const where = j.error?.part ? `<div class="muted small" style="margin-top:6px">Refused in: <b>${esc(j.error.part)}</b>${PART_PAGE[String(j.error.part).split('.')[0]] ? ` (${esc(PART_PAGE[String(j.error.part).split('.')[0]])})` : ''}${j.error.field ? ` · ${esc(j.error.field)}` : ''}</div>` : '';
     const err = j.status === 'error' ? gsBlame(j.error, '', GS_WHAT[j.kind]) || `<div class="note red"><b>That didn’t work.</b> ${esc(errText(j.error))}${j.error?.code ? ` <span class="muted small">(${esc(j.error.code)})</span>` : ''}${where}</div>${modErrHtml(j.error)}` : '';
     const wait = j.wait ? `<span class="muted small">Trying again in ${nf.format(j.wait)} s</span>` : '';
@@ -536,7 +539,7 @@
         <span class="neon pink" style="font: 400 22px var(--f-neon)">Open a decrypted save file</span>
         <span class="muted small">SARC0001…SARC0010 or memory.dat (the Autosave). Click, or drop it here.</span></label>
       <h3 style="margin-top:18px">Edited on this PC</h3>${libList}
-      <h3 style="margin-top:18px">Earlier PS5 downloads</h3>${dlList}
+      <div class="row" style="margin-top:18px;justify-content:space-between;align-items:baseline"><h3 style="margin:0">Earlier PS5 downloads</h3><a class="btn small" href="#/mysaves">All my saves · delete</a></div>${dlList}
     </div>`;
     // 1.3.9: Consoles, then PC launchers, every one by name (Tanner, Dec 16)
     const seg = p => `<button class="tn-seg${plat() === p ? ' on' : ''}" data-act="plat" data-p="${p}"${isPc(p) ? ' title="Experimental"' : ''}>${PLAT_NAME[p]}</button>`;
@@ -4414,7 +4417,7 @@
   function viewTools() {
     const tools = [['player', 'Lucia & Jason', 'Health, armour, skills, profile, levels, capacity bars', 'cyan'], ['world', 'World & map', 'Time of day, reveal the map', 'green'],
       ['teleport', 'Teleport', 'Map, named spots, exact position', 'purple'], ['gear', 'Weapons & gear', 'Guns, finishes, parts, consumables, missing ammo', 'orange'],
-      ['looks', 'Wardrobe extras', 'Any item, outfit builder, share codes, hair, tattoos', 'pink'], ['garagex', 'Garage extras', 'Properties, standouts, police, editions, remove cars', 'cyan'],
+      ['looks', 'Wardrobe extras', 'Any item, outfit builder, share codes, hair, tattoos', 'pink'], ['charswap', 'Character swap', 'Play as Mandy, Vicki, Sexyy Red and more; player model swap', 'pink'], ['mysaves', 'My saves', 'Every download and edited save on this PC: open or delete', 'purple'], ['garagex', 'Garage extras', 'Properties, standouts, police, editions, remove cars', 'cyan'],
       ['completion', '100% completion', 'Checklist, collectibles, stunts, cheats, missed events', 'yellow'], ['stats', 'Stats', 'Featured stats and every stat in the save', 'cyan'],
       ['trophies', 'Trophies', 'Set the progress behind trophies, profile awards', 'yellow'], ['savedata', 'Save data', 'Every raw value, section by section', 'red']];
     return `<div class="page">${pageHead('More tools', 'yellow', 'Every tool of the classic editor now has a page here. Each one keeps its edits until you save on Save & download.')}
@@ -4688,7 +4691,7 @@
           <div class="row"><button class="btn small" data-act="exp-get" data-path="/api/local-file?selectionId=${encodeURIComponent(ST.selectionId || '')}" data-name="${esc(rawName)}">Export ${esc(rawName)}</button></div></details>
         ${lf.modified ? `<div class="row" style="margin-top:10px"><button class="btn small danger" data-act="restore" ${busy ? 'disabled' : ''}>Undo all saved edits</button></div>` : ''}
         <div id="exp-saved">${savedLine()}</div></details></div>${!fromPc && !WEB ? `<details class="card" style="margin-top:14px"><summary><b>Play it on a PC launcher instead</b> <span class="muted small">VODKA, VIctory, Whiplash or another PC port (experimental)</span></summary>${pcBackCard(busy)}</details>` : ''}`
-      : `${retCard(busy)}${sendBackCard(busy)}<div class="card tube pink dim"><details><summary><b>Or download the edited saves</b> <span class="muted small">for GarlicTransfer or to keep</span></summary>
+      : `${retCard(busy)}${sendBackCard(busy)}${removeCard(busy)}<div class="card tube pink dim"><details><summary><b>Or download the edited saves</b> <span class="muted small">for GarlicTransfer or to keep</span></summary>
 
         <p class="sub">${slots().some(s => s.exportReady) ? 'Your edits are saved and encrypted. Download them, then put them on the PS5 with GarlicTransfer.' : 'Save your edits first. Each save is encrypted again as it’s saved; then it can be downloaded.'}</p>
         <ol class="muted small" style="margin:8px 0 0 18px"><li>Save your edits (above).</li><li>Download the edited saves: encrypted, or decrypted folders if GarlicTransfer asks for those (any save’s <b>Download options</b> also shows its title ID and account ID to copy).</li>
@@ -4873,6 +4876,21 @@
       <ol class="ret-steps">${steps.map(([ok, t, d], i) => `<li class="${ok ? 'ok' : i === next ? 'next' : ''}"><span class="ret-dot">${ok ? '✓' : i + 1}</span><div><b>${t}</b><div class="small ${ok ? 'muted' : ''}">${d}</div></div></li>`).join('')}</ol>
       ${next < 0 ? (open ? `<div class="row" style="margin-top:10px"><a class="btn go lit" href="#/save">Choose the save it replaces →</a></div>`
         : `<div class="row" style="margin-top:10px"><button class="btn go lit" data-act="ret-next" ${busy ? 'disabled' : ''}>Open the download and go on →</button></div>`) : ''}</div>`;
+  }
+  // ---- DELETE A SAVE FROM YOUR PS5 (1.4.2, Tanner: "a delete saves button"): a manual save taken out of what this
+  // download sends back (engine removedsaves.py, Save Garage 1.60.1: /api/remove-save, /api/put-back-save). The PS5 takes
+  // the send-back only once its GTA VI save is deleted, so a save left out is gone from the PS5 after the send. The
+  // download keeps it: Put it back undoes it. Never the Autosave, and never the last story save.
+  function removeCard(busy) {
+    const manual = slots().filter(s => s.file !== AUTOSAVE && !s.workbench), out = ST.removedSaves || [];
+    if (!manual.length && !out.length) return '';
+    const name = r => r.slot?.subtitle || r.skip?.subtitle || (r.file || '').replace('sdimg_SAVEDATA', '');
+    return `<div class="card tube red dim"><details${out.length ? ' open' : ''}><summary><b>Delete a save from your PS5</b> <span class="muted small">leave it out when the saves go back</span></summary>
+      <p class="sub">The saves go back to the PS5 as one set. A save left out isn’t sent, so it’s gone from your PS5 after the send. This download on your PC keeps it: put it back any time before you send. The Autosave and your last story save always go.</p>
+      <ul class="list">${manual.map(s => `<li><div class="grow"><div class="t">${esc(slotName(s))}</div><div class="s">${esc(s.file.replace('sdimg_SAVEDATA', ''))}${s.savedAt ? ' · ' + esc(when(s.savedAt)) : ''}</div></div>
+        <button class="btn small danger" data-act="rm-save" data-file="${esc(s.file)}" data-name="${esc(slotName(s))}" ${busy || manual.length < 2 ? 'disabled' : ''}>Leave it out</button></li>`).join('')}
+        ${out.map(r => `<li><div class="grow"><div class="t">${esc(name(r))} <span class="badge red">left out</span></div><div class="s">Not sent back: deleted from your PS5 after the send</div></div>
+        <button class="btn small" data-act="rm-back" data-file="${esc(r.file)}" ${busy ? 'disabled' : ''}>Put it back</button></li>`).join('')}</ul></details></div>`;
   }
   function retCard(busy) {
     if (!S.ret || ST.localEdit || !ST.hasSession) return '';
@@ -5264,6 +5282,10 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.2', 'Dec 16, 2026', [
+      '<b>Character swap</b> (experimental): play as Mandy, Vicki, Sexyy Red or Valentina (looks from saves players report working on PS5 and Xbox), or pick from hundreds more of the game’s people for Lucia and Jason. Choose which parts change, and put the own look back any time. The player model swap is under Advanced.',
+      '<b>My saves</b>: every download and every save edited on this PC in one place. Open one again, show where it’s kept, or delete it from this PC.',
+      '<b>Delete a save from your PS5</b>: on Save & download, leave a save out when the saves go back, and it’s gone from your PS5 after the send. Your download keeps it until then.']],
     ['1.4.1', 'Dec 16, 2026', [
       '<b class="news-big">FOR THE FUCKING WEIRDO OUT THERE AIRCRAFTS HAVE BEEN ADDED</b>',
       '<b>Aircraft &amp; military</b> in Add a car: jets (P-996 LAZER, Shamal, Nimbus, 020, 015A), planes, helicopters, tanks and other military vehicles, 25 in all. Experimental.',
@@ -5644,6 +5666,9 @@
       case 'open': try { if (DESK()) { await DESK().open_url(b.dataset.url); break; } } catch { /* fall through */ } window.open(b.dataset.url, '_blank', 'noopener'); break;
       case 'copy': try { await navigator.clipboard.writeText(b.dataset.text); toast('Copied.', 'green', 2000); }
         catch { const t = document.createElement('textarea'); t.value = b.dataset.text; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); toast('Copied.', 'green', 2000); } break;
+      case 'rm-save': if (await ask(`Leave ${esc(b.dataset.name)} out?`, '<p class="muted">When you send the saves back, this one isn’t sent, so it’s deleted from your PS5. Your download keeps it until then: Put it back undoes this.</p>', [['yes', 'Leave it out']]) !== 'yes') break;
+        await act(() => api('/api/remove-save', {body: {file: b.dataset.file, selectionId: ST.selectionId}}), 'Left out of the send-back.'); break;
+      case 'rm-back': await act(() => api('/api/put-back-save', {body: {file: b.dataset.file, selectionId: ST.selectionId}}), 'Put back.'); break;
       case 'reopen': if (ST.localEdit) await api('/api/local-close', {body: {selectionId: ST.selectionId}}).catch(() => {}); await act(() => api('/api/local-reopen', {body: {id: b.dataset.id}}), 'Save opened.'); location.hash = '#/overview'; break;
       case 'history': await act(() => api('/api/open-history', {body: {session: b.dataset.id}}), 'Download opened.'); location.hash = '#/overview'; break;
       case 'backup-slots': try { S.backupSlots[b.dataset.id] = await api('/api/offline-backups?backup=' + encodeURIComponent(b.dataset.id)); } catch (er) { toast(errText(er), 'red'); } render(); break;
@@ -6179,7 +6204,7 @@
   }
 
   // ---- for ple/more.js
-  window.PLE = {api, esc, nf, money, toast, errText, ERR, render, slot, slots, draft, saveDraft, pageHead, ask, modal, act, poll, hasSave,
+  window.PLE = {api, esc, nf, money, toast, errText, ERR, render, slot, slots, draft, saveDraft, pageHead, ask, modal, act, poll, hasSave, isDirty,
     S, get ST() { return ST; }, AUTOSAVE, slotName, jobRunning, WHO_NAME, loadGarage};
 
   // ---- start
