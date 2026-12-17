@@ -2427,6 +2427,8 @@ def start_job(kind, fn, slots=None, target=None):
             error.update({k: info[k] for k in ('free', 'need') if k in info})
         if code == 'save_autosave_too_big' and info:  # how big the Autosave would get, and its limit (patch_prepare)
             error.update({k: info[k] for k in ('size', 'limit', 'before') if isinstance(info.get(k), int)})
+        if code == 'pair_failed' and info and 'reached' in info:  # PLE 1.4.3: whether the PS5 connected before it failed
+            error['reached'] = bool(info['reached'])
         if code == 'data_path_missing' and info:  # the folder that wasn't there and how long its path was (path_fail)
             error.update({k: info[k] for k in PATH_INFO if k in info})
         if code == 'port_in_use' and info:     # portleft-160: the port, and Save Garage's own left-over send tool
@@ -3380,6 +3382,7 @@ def job_pair():
     p = spawn(['poc.dt_pair', '-'], env=oracle_env(), stdin_text=json.dumps(opts) + '\n')
     stage('pair_waiting_console')
     ok = False
+    reached = False     # PLE 1.4.3: the PS5 connected (so a failure after it is GarlicSaves' transfer keys, said so on the page)
     for line in p.stdout:
         line = line.strip(); log(line)
         try:
@@ -3387,8 +3390,10 @@ def job_pair():
         except ValueError:
             continue
         if ev.get('type') == 'status' and 'connected' in ev.get('message', ''):
+            reached = True
             stage('pair_reading')
-        if ev.get('type') == 'keywait':         # the PS5 gave up on slow keys: the page asks for Save Garage Pairing again
+        if ev.get('type') == 'keywait':
+            reached = True         # the PS5 gave up on slow keys: the page asks for Save Garage Pairing again
             with LOCK:
                 JOB['queueWait'] = {'since': (JOB.get('queueWait') or {}).get('since') or t0}
             stage('pair_key_retry')
@@ -3396,11 +3401,11 @@ def job_pair():
             ok = True
         if ev.get('type') == 'error':
             refused_key_request(t0)             # GarlicSaves turned the sign-in down: say so, not just "pairing failed"
-            raise Fail('pair_failed', ev.get('message'))
+            raise Fail('pair_failed', ev.get('message'), info={'reached': reached})
     p.wait()
     if not ok:
         refused_key_request(t0)
-        raise Fail('pair_failed')
+        raise Fail('pair_failed', info={'reached': reached})
     refresh_paired(); stage('paired')
 
 

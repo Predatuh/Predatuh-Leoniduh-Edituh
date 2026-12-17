@@ -211,7 +211,9 @@
         else toast('Your saves are downloaded and ready to edit.', 'green'); }
       if (j.status === 'done' && j.kind === 'upload') { S.sendDeleted = false; toast('Your save is back on the PS5.', 'green', 9000); }
       if (j.status === 'done' && j.kind === 'recover' && S.ret) { S.ret = null; S.retTo = null; S.garage = {}; toast('Your file is in that save now. Send it back to the PS5 below.', 'green', 9000); }
-      if (j.status === 'error') toast(GS_SIDE.includes(j.error?.code) ? 'GarlicSaves isn’t working right now. It isn’t you or the app: more on the page.' : errText(j.error), 'red', 9000);
+      if (j.status === 'done' && j.kind === 'pair') pairFailsSet(0);
+      if (pairFailed(j)) { const n = pairFails() + 1; pairFailsSet(n); pairFailModal(j.error, n); }
+      else if (j.status === 'error') toast(GS_SIDE.includes(j.error?.code) ? 'GarlicSaves isn’t working right now. It isn’t you or the app: more on the page.' : errText(j.error), 'red', 9000);
     }
     render();
   }
@@ -412,6 +414,30 @@
       <details><summary class="muted small">What GarlicSaves said</summary><p class="muted small" style="margin:6px 0 0">${esc(errText(e))}${code ? ` (${esc(code)})` : ''}</p></details>
       <div class="row" style="margin-top:8px">${retry}<button class="btn small" data-act="gs-details">GarlicSaves status</button></div></div>`;
   }
+  // PAIRING FAILS (1.4.3, Tanner: "a pop up when pairing a ps5 keeps failing that says it's a garlic transfer error and they
+  // are overwhelmed or down. Try again later. Also a little prompt that's always on the pairing screen"). A pairing that
+  // fails after the PS5 connected is GarlicSaves not handing over the transfer keys. The engine says whether the PS5
+  // connected (job.error.reached); failures in a row are counted on this PC (reset by a pairing that works).
+  const PAIR_FAIL_KEY = 'ple-pair-fails';
+  const pairFails = () => { try { return Number(localStorage.getItem(PAIR_FAIL_KEY)) || 0; } catch { return 0; } };
+  const pairFailsSet = n => { try { if (n) localStorage.setItem(PAIR_FAIL_KEY, String(n)); else localStorage.removeItem(PAIR_FAIL_KEY); } catch { /* storage off */ } };
+  const pairFailed = j => j?.kind === 'pair' && j.status === 'error' && (j.error?.code === 'pair_failed' || GS_SIDE.includes(j.error?.code));
+  const PAIR_WHY = 'GarlicSaves, the service that gives your PS5 the transfer keys it needs to pair, is overwhelmed or down right now. It isn’t you, your PS5 or this app, and there’s nothing you can fix on your side. Try again later.';
+  const pairNote = () => `<div class="note yellow pair-note" style="margin-top:8px"><b>If pairing fails, it’s a GarlicSaves transfer error.</b> GarlicSaves is overwhelmed or down: it isn’t you, your PS5 or this app. Try again later.</div>`;
+  const pairNoLink = e => e?.reached === false ? `<p class="muted small" style="margin:8px 0 0">This time your PS5 never reached this PC. If it doesn’t list <b>Save Garage Pairing</b> in Data Transfer, see <a href="#/tutorial" data-act="modal-close">Tutorial → Problems</a>.</p>` : '';
+  function pairFailCard(e) {
+    gsHot(); gsWant(false);
+    return `<div class="note red gs-blame"><div class="gs-title"><b>Pairing failed: GarlicSaves transfer error</b></div><p>${esc(PAIR_WHY)}</p>${gsLive()}${pairNoLink(e)}
+      <details><summary class="muted small">What it said</summary><p class="muted small" style="margin:6px 0 0">${esc(errText(e))}${e?.detail ? ' · ' + esc(e.detail) : ''}${e?.code ? ` (${esc(e.code)})` : ''}</p></details>
+      <div class="row" style="margin-top:8px"><button class="btn small" data-act="gs-details">GarlicSaves status</button></div></div>`;
+  }
+  function pairFailModal(e, n) {
+    gsHot(); gsWant(true);
+    const times = n > 1 ? `<p><b>Pairing has failed ${nf.format(n)} times in a row on this PC.</b> Trying over and over won’t get it through while GarlicSaves is like this: give it some time, then try again.</p>` : '';
+    modal(`<div class="box tube red pair-fail-box" style="width:min(540px,94vw)"><h2 class="neon red soft" style="margin-top:0">Pairing failed: GarlicSaves transfer error</h2>
+      <p>${esc(PAIR_WHY)}</p>${times}${gsLive()}${pairNoLink(e)}
+      <div class="row" style="margin-top:14px"><button class="btn small primary lit" data-act="modal-close">OK, I’ll try later</button><button class="btn small" data-act="gs-details">GarlicSaves status</button></div></div>`);
+  }
   // the light's details
   function gsModal() {
     const d = gsNow(), L = gsLight(), when = gsReopen(d);
@@ -450,7 +476,7 @@
     // which edit the engine refused and why (job.error.part / field), so a refusal names the page to fix (Predatuh)
     const PART_PAGE = {charLooks: 'Character swap', mmChar: 'Character swap (Advanced)', garage: 'Garage / Copy parts / Garage extras', completion: '100% completion', world: 'Lucia & Jason / World / Teleport', items: 'Wardrobe extras', outfitEditor: 'Wardrobe', equip: 'Wardrobe', naked: 'Wardrobe', guns: 'Weapons & gear', stats: 'Stats', raw: 'Save data'};
     const where = j.error?.part ? `<div class="muted small" style="margin-top:6px">Refused in: <b>${esc(j.error.part)}</b>${PART_PAGE[String(j.error.part).split('.')[0]] ? ` (${esc(PART_PAGE[String(j.error.part).split('.')[0]])})` : ''}${j.error.field ? ` · ${esc(j.error.field)}` : ''}</div>` : '';
-    const err = j.status === 'error' ? gsBlame(j.error, '', GS_WHAT[j.kind]) || `<div class="note red"><b>That didn’t work.</b> ${esc(errText(j.error))}${j.error?.code ? ` <span class="muted small">(${esc(j.error.code)})</span>` : ''}${where}</div>${modErrHtml(j.error)}` : '';
+    const err = pairFailed(j) ? pairFailCard(j.error) : j.status === 'error' ? gsBlame(j.error, '', GS_WHAT[j.kind]) || `<div class="note red"><b>That didn’t work.</b> ${esc(errText(j.error))}${j.error?.code ? ` <span class="muted small">(${esc(j.error.code)})</span>` : ''}${where}</div>${modErrHtml(j.error)}` : '';
     const wait = j.wait ? `<span class="muted small">Trying again in ${nf.format(j.wait)} s</span>` : '';
     return `<div class="job card tube ${j.status === 'error' ? 'red' : j.status === 'done' ? 'green' : 'pink'}">
       <div class="row"><h3 style="margin:0">${j.status === 'running' ? '<span class="spin"></span> ' : ''}${esc(STAGE[j.stage] || XBOX_STAGE[j.stage] || (j.status === 'done' ? 'Done' : XBOX_WORK[j.kind] || 'Working'))}</h3>${wait}
@@ -515,7 +541,7 @@
           <div class="row" style="margin-top:6px">${g.signedIn ? `<span>Signed in${g.username ? ' as <b>' + esc(g.username) + '</b>' : ''}</span>${g.refused ? '<span class="badge red">Refused, sign in again</span>' : ''}<button class="btn small" data-act="signout" ${busy ? 'disabled' : ''}>Sign out</button>` : ''}
             ${!g.signedIn || g.refused ? `<button class="btn small primary lit" data-act="signin" ${sign.status === 'waiting' || sign.status === 'starting' ? 'disabled' : ''}>Sign in to GarlicSaves</button>` : ''}</div>${signin}</div>
         <div><div class="stat-label">3 · Pair (once per PS5 and firmware)</div>
-          <div class="row" style="margin-top:6px">${ST.paired ? '<span>Paired</span><button class="btn small" data-act="unpair">Forget pairing</button>' : `<button class="btn small ${c && g.signedIn ? 'primary lit' : ''}" data-act="pair" ${!c || !g.signedIn || busy ? 'disabled' : ''}>Start pairing</button>`}</div></div>
+          <div class="row" style="margin-top:6px">${ST.paired ? '<span>Paired</span><button class="btn small" data-act="unpair">Forget pairing</button>' : `<button class="btn small ${c && g.signedIn ? 'primary lit' : ''}" data-act="pair" ${!c || !g.signedIn || busy ? 'disabled' : ''}>Start pairing</button>`}</div>${ST.paired ? '' : pairNote()}</div>
         <div><div class="stat-label">4 · Download</div>
           <div class="row" style="margin-top:6px"><button class="btn ${ST.paired ? 'go lit' : ''}" data-act="download" ${!ST.paired || !g.signedIn || busy ? 'disabled' : ''}>Download my saves</button></div></div>
       </div>
@@ -5282,6 +5308,8 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.3', 'Dec 17, 2026', [
+      '<b>Pairing that fails</b> now says why: it’s a <b>GarlicSaves transfer error</b>. GarlicSaves, the service that gives your PS5 its transfer keys, is overwhelmed or down, so it isn’t you, your PS5 or the app. Try again later. A note on the pairing step says so too.']],
     ['1.4.2', 'Dec 16, 2026', [
       '<b>Character swap</b> (experimental): play as Mandy, Vicki, Sexyy Red or Valentina (looks from saves players report working on PS5 and Xbox), or pick from hundreds more of the game’s people for Lucia and Jason. Choose which parts change, and put the own look back any time. The player model swap is under Advanced.',
       '<b>Body sliders</b> (experimental, tested on a PS5 by community testers): the game’s own body controls on Character swap. Chest size, lift and height, butt, hips, thighs, and muscle and weight for every part of the body, for Lucia and Jason, shown on the real character in 3D (or the look’s own model when one is picked: Mandy, Vicki, Cal and the rest), shaped by the game’s own body controls as you slide.',
@@ -5462,6 +5490,7 @@
       ['parts', 'Copy parts', 'Put the parts that make one car special (a lift, a blacked-out windshield) onto another car. Experimental.'],
       ['money', 'Money', 'Set your bank account, cash and savings, up to the game’s limits.']];
     const HELP = [['<b>Find my PS5</b> finds nothing', 'Check the PS5 is on and both are on your home network, not a guest Wi-Fi. Type the PS5’s IP and press <b>Use this IP</b>. If Windows Firewall asks, allow the app on private networks. On a Mac: System Settings → Privacy &amp; Security → <b>Local Network</b> → turn on Predatuh’s Leoniduh Edituh, and allow incoming connections if the Mac’s firewall asks.'],
+      ['Pairing keeps failing', 'That’s a GarlicSaves transfer error: GarlicSaves, the service that gives your PS5 its transfer keys, is overwhelmed or down. It isn’t you, your PS5 or this app, and nothing on your side fixes it. Try again later; the GarlicSaves light at the top turns green when it’s working.'],
       ['The PS5 doesn’t list <b>Save Garage Pairing</b>, or shows CE-112025-1', 'Press <b>Start pairing</b> first, then open Data Transfer within 5 minutes. Set your Windows network to Private and turn on Network discovery and File and printer sharing (Settings → Network &amp; internet → Advanced network settings → Advanced sharing settings). On a Mac: allow the app under System Settings → Privacy &amp; Security → Local Network, and if the firewall is on, allow incoming connections for it (System Settings → Network → Firewall → Options). Turn off any VPN. Still stuck: pair over your phone’s hotspot once.'],
       ['Nothing happens after the power button', 'Make sure GTA VI is closed and the PS5 is on its home screen. Press the button once more for one second. Still nothing: press <b>Cancel</b>, restart the PS5 (Control Center → Power → Restart PS5) and download again.'],
       ['GarlicSaves is busy or has a queue', 'Let the app wait its turn. Don’t delete the save on your PS5 while it waits.'],
@@ -5491,7 +5520,8 @@
           <li>Pick <b>Save Garage Pairing</b> from the list. This app uses Save Garage’s engine, so your PS5 lists your PC under that name.</li>
           <li>The PS5 then says it can’t transfer data. That’s expected: the pairing already happened. Press back on the PS5.</li></ol>
         ${tutPic('2-pair.webp', 'Pairing: press Start pairing, then on the PS5 pick Save Garage Pairing in Data Transfer', true)}
-        <p>The app shows <b>Paired</b>. If the app asks you to pick <b>Save Garage Pairing</b> again, do it; the app keeps listening.</p>${tutGo('#/home', 'Go to Home')}`)}
+        <p>The app shows <b>Paired</b>. If the app asks you to pick <b>Save Garage Pairing</b> again, do it; the app keeps listening.</p>
+        <div class="note yellow"><b>If pairing fails, it’s a GarlicSaves transfer error.</b> GarlicSaves, the service that gives your PS5 its transfer keys, is overwhelmed or down. It isn’t you, your PS5 or this app, and there’s nothing to fix on your side. Try again later.</div>${tutGo('#/home', 'Go to Home')}`)}
       ${tutStep('tut-4', 4, 'green', 'Download your saves', `<p>The app copies your GTA VI saves from the PS5 to your PC, and GarlicSaves decrypts them. This lights up <b>Saves downloaded</b>.</p>
         <p><b>Get ready first</b></p><ul class="tut-list"><li>In GTA VI, save to a manual slot (pause menu → Game → Save). A manual save keeps your edits best.</li><li>Close GTA VI, so the PS5 is on its home screen (not in rest mode).</li></ul>
         <p><b>Download</b></p><ol class="tut-list"><li>Under <b>4 · Download</b>, press <b>Download my saves</b>.</li>
