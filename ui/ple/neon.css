@@ -1037,3 +1037,18 @@ html[data-theme="flat-light"] .theme-pick.on, html[data-theme="flat-sand"] .them
 .bs-row input[type=range] { width: 100%; }
 .bs-v { font-variant-numeric: tabular-nums; text-align: right; font-size: 13px; }
 .bs-x { padding: 2px 8px; }
+
+/* Delete a car (Garage cards) and the Garages are full pop-up (Dec 17) */
+.car.car-del { opacity: .62; outline: 2px dashed var(--red); outline-offset: -2px; }
+.car .car-go .car-del-btn { margin-left: auto; padding: 6px 8px; }
+.full-box { width: min(760px, 96vw); max-height: 92vh; display: flex; flex-direction: column; }
+.full-box .full-scroll { overflow: auto; padding-right: 4px; }
+.rp-garage { margin: 0 0 10px; }
+.rp-gname { font-weight: 700; font-size: 13px; color: var(--text-2); margin: 6px 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+.rp-car { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 6px; padding: 8px; border: 1px solid rgb(255 255 255 / .12);
+  border-radius: 10px; background: rgb(0 0 0 / .22); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.rp-car:hover { border-color: var(--green); }
+.rp-car .pic { width: 92px; height: 54px; flex: none; border-radius: 6px; background-size: cover; background-position: center; }
+.rp-car .rp-t { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.rp-car .rp-go { flex: none; font-weight: 700; font-size: 13px; color: var(--green); }
+html[data-theme="flat-light"] .rp-car, html[data-theme="flat-sand"] .rp-car { background: rgb(0 0 0 / .03); border-color: rgb(0 0 0 / .14); }
