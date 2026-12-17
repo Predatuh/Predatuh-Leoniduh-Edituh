@@ -2066,7 +2066,7 @@
       let add, name;
       if (RIMC[choice]) { add = RIMC[choice].add; name = RIMC[choice].label; }
       else { const c = (S.garage[file]?.vehicles || []).find(x => x.key === choice), cw = c ? (c.partWords || c.mods?.words || []) : []; add = c ? rimColourOf(cw) : []; name = `Same as your ${c?.label || 'car'}`; }
-      if (add.length) g.swap[v.key].rimcol = {part: null, slot: 'rimcolour', label: 'Rim face colour', name, add: add.filter(w => !words.includes(w)), remove: mine.filter(w => !add.includes(w))};
+      if (add.length) g.swap[v.key].rimcol = {part: null, slot: 'rimcolour', label: 'Rim colour', name, add: add.filter(w => !words.includes(w)), remove: mine.filter(w => !add.includes(w))};
     }
     if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key];
     saveDraft();
@@ -3456,24 +3456,22 @@
             <p class="muted small" style="margin:0 0 8px">Rim size, wheel size (past 27 too), offset, camber, tires, lifts and drops are sliders on the Tuning page, with the game’s own setups.</p>
             <a class="btn small primary lit" href="#/tune">Open Tuning →</a>
             ${(() => { const W = wheelMax(); return `<label class="check small" style="display:flex;gap:8px;align-items:center;margin:10px 0 0"><input type="checkbox" data-act="wmax-on" ${W.on ? 'checked' : ''}> Always biggest rim: any new rim I pick goes on at the biggest size (with the thin mud tire if that option is ticked, otherwise the thin street tire)</label>`; })()}</div>`;
+    // RIM COLOR, ONE CHOICE (1.4.9; Tanner's PS5 test t81, Dec 17): the second group (LIPC, "Lip" in 1.4.4) changed nothing
+    // in any pair (chrome vs black looked the same), so it is gone from the card. The first group colours the rim; on donk
+    // rims (Donk Deep Dish, Classic Donk) it showed on the LIP, and the face came out gold on the '80 Impaler whatever it was
+    // set to. A car's paint finish shows on chrome rims (every Jugular, Premium Metallic, looked matte/anodized).
     const cardRimCol = () => `${(() => { const G2 = S.garage[s.file], cw = c => c.partWords || c.mods?.words || [], others = (G2?.vehicles || []).filter(c => c.key !== v.key && rimColourOf(cw(c)).length >= 6 && !RIMC_CHROME.every(w => cw(c).includes(w)));
-            const cur = d.swap[v.key]?.rimcol, curLip = d.swap[v.key]?.rimlip, mine = cw(v), now = rimColourOf(mine), lip = rimLipOf(mine);
-            const nowTxt = !now.length ? 'the game’s default' : RIMC_CHROME.every(w => now.includes(w)) ? 'chrome' : RIMC.ladybug.add.every(w => now.includes(w)) ? 'ladybug red' : 'a shop colour';
-            const lipTxt = RIMC_LIP_CHROME.every(w => lip.includes(w)) ? 'chrome' : lip.length ? 'black (the factory one)' : 'the game’s default';
-            const curName = x => x ? x.name : '';
-            return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Rim colour <span class="badge yellow">experimental</span></h4>
-            <div class="grid two" style="gap:10px">
-              <label class="stack" style="gap:4px"><span class="stat-label">Face</span>
-                <select data-act="mx-rimcol" data-key="${esc(v.key)}" style="width:100%"><option value="">${cur ? 'Leave it as it is now' : 'As it is now'}</option>
-                ${Object.entries(RIMC).map(([k, x]) => `<option value="${k}" ${curName(cur) === x.label ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}
-                ${others.map(c => `<option value="${esc(c.key)}" ${curName(cur) === 'Same as your ' + c.label ? 'selected' : ''}>Same as your ${esc(c.label)}${c.plate ? ' (' + esc(c.plate.replace(/\s+/g, ' ')) + ')' : ''}</option>`).join('')}</select>
-                <span class="muted small">Now: ${esc(nowTxt)}</span></label>
-              <label class="stack" style="gap:4px"><span class="stat-label">Lip</span>
-                <select data-act="mx-rimlip" data-key="${esc(v.key)}" style="width:100%"><option value="">${curLip ? 'Leave it as it is now' : 'As it is now'}</option>
-                ${Object.entries(LIPC).map(([k, x]) => `<option value="${k}" ${curName(curLip) === x.label ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select>
-                <span class="muted small">Now: ${esc(lipTxt)}</span></label></div>
-            <p class="muted small" style="margin:8px 0 0">The face and the lip are set apart: chrome face with a black lip, a painted face with a chrome lip, or chrome all over. The game’s own cars come in all of these. The colour stays when you change rims. Not every rim has a lip of its own; on those the lip choice shows nowhere.</p>
-            <p class="muted small" style="margin:6px 0 0"><b>Another colour, like gold?</b> Paint one car’s rims that colour at a shop in the game, save, and download again. That car then shows up under Face as “Same as your …”, so any other car can get the same colour.</p></div>`; })()}`;
+            const cur = d.swap[v.key]?.rimcol, mine = cw(v), now = rimColourOf(mine);
+            const nowTxt = !now.length ? 'the game’s default' : RIMC_CHROME.every(w => now.includes(w)) ? 'chrome' : RIMC.ladybug.add.every(w => now.includes(w)) ? 'ladybug red' : 'a shop color';
+            const curName = x => x ? x.name : '', fin = v.paintFinish?.item && (S.garage[s.file]?.paintFinishes?.items || []).find(x => x.item === v.paintFinish.item)?.name;
+            return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Rim color <span class="badge yellow">experimental</span></h4>
+            <select data-act="mx-rimcol" data-key="${esc(v.key)}" style="width:100%"><option value="">${cur ? 'Leave it as it is now' : 'As it is now'}</option>
+              ${Object.entries(RIMC).map(([k, x]) => `<option value="${k}" ${curName(cur) === x.label ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}
+              ${others.map(c => `<option value="${esc(c.key)}" ${curName(cur) === 'Same as your ' + c.label ? 'selected' : ''}>Same as your ${esc(c.label)}${c.plate ? ' (' + esc(c.plate.replace(/\s+/g, ' ')) + ')' : ''}</option>`).join('')}</select>
+            <p class="muted small" style="margin:6px 0 0">Now: ${esc(nowTxt)}</p>
+            <p class="muted small" style="margin:8px 0 0"><b>On donk rims</b> (like Donk Deep Dish and Classic Donk) this color shows on the <b>lip</b>, not the face. In a PS5 test the face came out gold on the ’80 Impaler whatever was picked here; what sets the face is still being tested.</p>
+            <p class="muted small" style="margin:6px 0 0"><b>Matte-looking chrome?</b> The car’s paint finish shows on chrome rims too${fin ? ` (this car: ${esc(fin)})` : ''}. Every Jugular with Premium Metallic paint had matte, anodized-looking chrome; a Gloss or Chrome finish (set under Paint &amp; finishes) is being tested for shiny chrome.</p>
+            <p class="muted small" style="margin:6px 0 0"><b>Another color, like gold?</b> Paint one car’s rims that color at a shop in the game, save, and download again. That car then shows up here as “Same as your …”, so any other car can get the same color.</p></div>`; })()}`;
     const cardEngine = () => `${(() => { const fam = engineFam(s.file, v), now = engineNow(s.file, v), L = ENGINE_FAM[fam];
             if (NO_ENGINE.includes(v.model) && !now) return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Engine upgrade</h4><p class="muted small" style="margin:0">Scooters don’t get any faster from engine upgrades (tested on a PS5 on the Fan-E, the mobility scooter and the Nimbe), so there’s no option here.</p></div>`;
             return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Engine upgrade <span class="badge yellow">experimental</span></h4>
@@ -5421,6 +5419,8 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.9', 'Dec 17, 2026', [
+      '<b>Rim color</b> is one choice again (Mod shop → Wheels). In a PS5 test the 1.4.4 “Lip” choice changed nothing, so it’s gone. On donk rims the rim color shows on the <b>lip</b>; the card says so, and that a car’s paint finish shows on chrome rims too (Premium Metallic made chrome look matte).']],
     ['1.4.8', 'Dec 17, 2026', [
       'Updated to <b>Save Garage 1.64.0</b> under the hood.',
       '<b>No more nitro crash:</b> nitrous or KERS on the <b>firetruck</b> or the <b>wheelchair</b> crashes the game when you call it in, so those two can’t get it anymore (Tuning, builds and shared codes).',
@@ -6295,7 +6295,6 @@
     else if (t.dataset.act === 'mx-engine') { const G = S.garage[s.file], v = carOf(s.file, t.dataset.key); if (v) { engineSet(s.file, v, t.value || ''); M3SIG = ''; render(true); } }
     else if (t.dataset.act === 'mx-light') { const G = S.garage[s.file], v = carOf(s.file, t.dataset.key); if (v && LIGHTS[t.dataset.kind]) { lightSet(s.file, v, t.dataset.kind, t.value || ''); M3SIG = ''; render(true); } }
     else if (t.dataset.act === 'cfg-sel') { (S.cfgSel ||= {})[t.dataset.key] = t.value; render(true); }
-    else if (t.dataset.act === 'mx-rimlip') { const v = carOf(s.file, t.dataset.key); if (v) { rimLipSet(s.file, v, t.value || null); M3SIG = ''; render(true); } }
     else if (t.dataset.act === 'mx-rimcol') { const G = S.garage[s.file], v = carOf(s.file, t.dataset.key); if (v) { rimColourSet(s.file, v, t.value || null); M3SIG = ''; render(true); } }
     else if (t.dataset.act === 'mx-susp') { const G = S.garage[s.file], v = carOf(s.file, t.dataset.key); if (v) { suspSet(s.file, v, t.value || null); M3SIG = ''; render(true); } }
     else if (t.dataset.act === 'mx-dually') { (S.mx ||= {}).dually = t.checked; render(true); }
