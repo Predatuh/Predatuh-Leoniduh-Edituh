@@ -5265,9 +5265,11 @@
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
     ['1.4.1', 'Dec 16, 2026', [
+      '<b class="news-big">FOR THE FUCKING WEIRDO OUT THERE AIRCRAFTS HAVE BEEN ADDED</b>',
       '<b>Aircraft &amp; military</b> in Add a car: jets (P-996 LAZER, Shamal, Nimbus, 020, 015A), planes, helicopters, tanks and other military vehicles, 25 in all. Experimental.',
       'Each one goes in a garage spot under a <b>road car’s name</b> (the Banshee unless you pick another in Your picks). In the game, call it with <b>ScooterBrothers</b> on the phone, outside in an open area. Don’t open the garage door where it’s parked.',
-      'The Rhino Tank, Ridgway and ’92 Patriot go in as themselves, as on the Special vehicles tab.']],
+      'The Rhino Tank, Ridgway and ’92 Patriot go in as themselves, as on the Special vehicles tab.',
+      '<b>Xbox players:</b> calling a P-996 LAZER this way has <b>crashed the game on an Xbox</b> while it was being delivered (a loading screen, then black). Keep a backup of your save, or stick to the PS5 for these. Only the LAZER has been flown on a PS5 so far; the rest aren’t tested yet.']],
     ['1.4.0', 'Dec 16, 2026', [
       '<b>Garage backgrounds</b> for the 3D car view: pick one from <b>Background</b> under the view in the Mod shop and Tuning. New rooms: <b>Custom shop</b>, <b>Chop shop</b>, <b>Neon night garage</b>, <b>White photo studio</b>, <b>Underground parking</b> and <b>Sunset lot</b>, plus the <b>game’s mod shop</b>, the Studio hall and Plain.',
       'Your car’s paint reflects the room it’s in: neon tubes, a sunset sky, the shop’s lights.',

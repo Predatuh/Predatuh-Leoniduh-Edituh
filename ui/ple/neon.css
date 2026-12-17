@@ -1012,3 +1012,7 @@ html[data-theme="flat-light"] .theme-pick.on, html[data-theme="flat-sand"] .them
 .phone-card { margin: 14px 0; }
 .phone-card .ph-show { margin: 10px 0 4px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: var(--r-sm); background: var(--night-3); text-align: center; }
 .phone-card .ph-big { font: 800 clamp(30px, 6vw, 40px)/1.15 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .18em; color: var(--yellow); text-shadow: 0 0 10px rgb(255 207 51 / .35); margin: 6px 0; }
+
+/* 1.4.1: a headline line in What's new (Predatuh) */
+.news-big { display: block; font-size: 1.55em; line-height: 1.2; letter-spacing: .02em; color: var(--yellow-core, #ffd23f); text-shadow: 0 0 12px rgb(255 207 51 / .5); }
+.news-list li:has(> .news-big) { list-style: none; margin-left: -1.1em; margin-bottom: 8px; }

@@ -68,6 +68,8 @@ def load_changes():
 
 
 def to_markdown(s):
+    if 'class="news-big"' in s:                     # a headline line (1.4.1): a Discord heading, no bullet
+        return "# " + html.unescape(re.sub(r"<[^>]+>", "", s)).strip()
     s = re.sub(r"</?b>", "**", s)
     s = re.sub(r"</?i>", "*", s)
     s = re.sub(r"<[^>]+>", "", s)
@@ -108,7 +110,7 @@ def build_message(rel, versions, changes, alpha):
     for ver in sorted(versions, key=vkey, reverse=True):
         items = changes.get(ver, {}).get("items") or ["Bug fixes."]
         head = f"__**{ver}**__\n" if len(versions) > 1 else ""
-        parts.append(head + "\n".join(f"• {i}" for i in items))
+        parts.append(head + "\n".join(i if i.startswith("# ") else f"• {i}" for i in items))
     # one embed holds 4096 characters; spill into more embeds if needed
     chunks, cur = [], ""
     for p in parts:
