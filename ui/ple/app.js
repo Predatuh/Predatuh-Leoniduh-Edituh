@@ -3925,7 +3925,24 @@
   // they have the car; a Ready Modded card draws the build itself from its own parts once the 3D parts are loaded.
   // Every pick can carry a phone name (the phone app's two words) and a plate, so test cars are easy to tell apart.
   const AC_CATS = [['ready', '★ Builds', 'pink'], ['cars', 'Cars & trucks', 'cyan'], ['police', 'Police & emergency', 'purple'],
-    ['standouts', 'Standouts & game looks', 'yellow'], ['special', 'Special vehicles', 'orange']];
+    ['standouts', 'Standouts & game looks', 'yellow'], ['air', 'Aircraft & military', 'red'], ['special', 'Special vehicles', 'orange']];
+  // AIRCRAFT & MILITARY (1.4.1, Tanner: "Add all the jets and planes and tanks to the add a vehicle list"): every model the
+  // engine can call with ScooterBrothers (garage.py AIRCRAFT CALLED WITH SCOOTERBROTHERS: the planes, jets, helicopters
+  // and the Military class, with a record to build). One goes in a garage spot under a road car's item, so the phone's
+  // ScooterBrothers lists it under that car's name and delivers the aircraft (PS5-tested by a community tester with a
+  // P-996 LAZER in a Banshee's slot). The Special vehicles among them (the Rhino Tank, Ridgway, '92 Patriot) go in as
+  // themselves, as on the Special vehicles tab (ScooterBrothers lists those under their own names).
+  const AIR_SUBS = [['plane', 'Jets & planes'], ['heli', 'Helicopters'], ['ground', 'Tanks & military']];
+  const airType = c => c.model === 'b39b0ae6' || c.gameClass === 'VC_PLANE' ? 'plane' : c.gameClass === 'VC_HELICOPTER' ? 'heli' : 'ground';
+  const AIR_TESTED = new Set(['b39b0ae6']);         // P-996 LAZER: called and flown on a PS5
+  const SLOT_FIRST = 'c1e908d2';                     // the Banshee: the road car the PS5 test used
+  // the road cars a call can be listed under: one the save doesn't own and no other pick uses (else ScooterBrothers shows
+  // two cars with one name), the Banshee first
+  function airSlots(G, g, a) {
+    const taken = new Set(g.add.filter(b => b !== a && b.slotModel).map(b => b.slotModel));
+    return (G.catalogue || []).filter(c => c.slotCar && !c.owned && !taken.has(c.model))
+      .sort((x, y) => (y.model === SLOT_FIRST) - (x.model === SLOT_FIRST) || x.label.localeCompare(y.label));
+  }
   const AC_POLICE = [['police', 'Police'], ['sheriff_highway', 'Sheriff & highway patrol'], ['slicktop', 'Slicktops (unmarked)'], ['police_spec', 'Police spec (unmarked)'], ['fire_ems', 'Fire & EMS']];
   const AC_ROAD = ['Sports', 'Supercars', 'Muscle Cars', 'Coupes', 'Sedans', 'SUVs', 'Pickups', 'Off-Road Vehicles', 'Vans', 'Bikes', 'Utility', 'Industrial', 'Trucks', 'Transport Vehicles', 'Unclassified', 'Other land vehicles'];
   // MY BUILDS (Dec 10): cars the player saved as builds of their own (engine/mybuilds.py, builds.json on this PC), shown
@@ -4241,7 +4258,7 @@
     return `<div class="acpick"><div class="grow"><b>${esc(label)}</b> <span class="muted small">${extra}</span></div>
       <label class="small">Phone name ${nameSelect(G, id, p.name?.[0], 0)} ${nameSelect(G, id, p.name?.[1], 1)}</label>
       <label class="small">Plate <input type="text" data-act="ac-plate" data-id="${esc(id)}" maxlength="8" placeholder="${esc(p.car?.plate?.replace(/\s+/g, ' ') || 'SAV GAR')}" value="${esc(p.plate || '')}" style="width:96px;text-transform:uppercase"></label>
-      ${nm ? `<span class="badge cyan">“${esc(nm)}”</span>` : ''}<button class="btn small primary" data-act="tn-open" data-key="new:${esc(p.uid || '')}" ${p.uid && !p.edition ? '' : 'disabled'}>Tune it</button><button class="btn small primary" data-act="mx-open" data-key="new:${esc(p.uid || '')}" ${p.uid && !p.edition && !p.standout ? '' : 'disabled'}>Mod shop</button>${custCount(p) ? `<span class="badge pink" title="Picked before with Customize; they’re on the car in the Mod shop">${custCount(p)} rim pick${custCount(p) === 1 ? '' : 's'}</span>` : ''}<button class="btn small danger" data-act="ac-undo" data-id="${esc(id)}">Undo</button></div>
+      ${nm ? `<span class="badge cyan">“${esc(nm)}”</span>` : ''}<button class="btn small primary" data-act="tn-open" data-key="new:${esc(p.uid || '')}" ${p.uid && !p.edition && !p.slotModel ? '' : 'disabled'}>Tune it</button><button class="btn small primary" data-act="mx-open" data-key="new:${esc(p.uid || '')}" ${p.uid && !p.edition && !p.standout && !p.slotModel ? '' : 'disabled'}>Mod shop</button>${custCount(p) ? `<span class="badge pink" title="Picked before with Customize; they’re on the car in the Mod shop">${custCount(p)} rim pick${custCount(p) === 1 ? '' : 's'}</span>` : ''}<button class="btn small danger" data-act="ac-undo" data-id="${esc(id)}">Undo</button></div>
 `;
   }
   function viewAddCar(o = {}) {
@@ -4260,7 +4277,9 @@
     const police = (G.policeLooks || []).filter(x => match(x.label, x.modelLabel, x.group));
     const standouts = (G.standouts || []).filter(x => match(x.name));
     const special = (G.special || []).map(x => ({...cat.get(x.model), ...x})).filter(x => x.label && match(x.label, x.class));
-    const counts = {ready: ready.length, cars: road.length, police: police.length, standouts: standouts.length, special: special.length};
+    const air = (G.catalogue || []).filter(c => c.callable && !c.edition && match(c.label, c.name, c.class, AIR_SUBS.find(t => t[0] === airType(c))?.[1]))
+      .map(c => ({...c, ...(G.special || []).find(x => x.model === c.model), isSpecial: !!c.special}));
+    const counts = {ready: ready.length, cars: road.length, police: police.length, standouts: standouts.length, air: air.length, special: special.length};
     if (!counts[A.cat] && q) A.cat = Object.keys(counts).find(k => counts[k]) || A.cat;
     const chips = AC_CATS.map(([k, l, t]) => `<button class="acchip ${t}${A.cat === k ? ' on' : ''}" data-act="ac-cat" data-cat="${k}">${esc(l)} <span>${nf.format(counts[k])}</span></button>`).join('');
     let subs = [], items = [];
@@ -4274,6 +4293,9 @@
     } else if (A.cat === 'standouts') {
       subs = [['standout', 'Standouts', standouts.filter(x => !x.look).length], ['look', 'Game looks', standouts.filter(x => x.look).length]].filter(x => x[2]);
       items = standouts.filter(x => !A.sub || (A.sub === 'look') === !!x.look);
+    } else if (A.cat === 'air') {
+      subs = AIR_SUBS.map(([k, l]) => [k, l, air.filter(c => airType(c) === k).length]).filter(x => x[2]);
+      items = air.filter(c => !A.sub || airType(c) === A.sub).sort((a, b) => AIR_SUBS.findIndex(t => t[0] === airType(a)) - AIR_SUBS.findIndex(t => t[0] === airType(b)) || a.label.localeCompare(b.label));
     } else if (A.cat === 'special') items = special;
     else {
       if (S.cs?.url) { if (S.com && (S.com.q || '') !== A.q.trim()) { S.com.q = A.q.trim(); loadCom(true); } else { S.com ||= {sort: 'top', q: A.q.trim()}; loadCom(); } loadComFavs(); }
@@ -4317,6 +4339,14 @@
         return `<div class="accard purple${n ? ' on' : ''}">${acPic(G, 'police', x)}<div class="acbody"><div class="nm">${esc(x.label)}</div><div class="meta">Base model: ${esc(x.modelLabel)}${cfg ? ' · ' + cfg : ''}</div>
           <div class="tags">${x.policeSpec ? '<span class="badge purple">Police spec</span>' : x.unmarked ? '<span class="badge purple">Unmarked</span>' : x.slicktop ? '<span class="badge purple">Slicktop</span>' : x.roofBar?.length ? '<span class="badge purple">Roof light bar</span>' : ''}${x.kind === 'ambulance' ? '<span class="badge">Ambulance</span>' : x.kind === 'fire' ? '<span class="badge">Fire truck</span>' : ''}${x.experimental ? '<span class="badge yellow">experimental</span>' : ''}${x.tested ? '<span class="badge green">Tested on a PS5</span>' : '<span class="badge">Not tested yet</span>'}</div>
           <div class="acacts">${btnAdd(`data-act="ac-add" data-model="${x.model}" data-police="${x.policeSpec ? 'spec' : '1'}" data-variant="${esc(x.variant || '')}"`, n)}</div></div></div>`; }).join('');
+    } else if (A.cat === 'air') {
+      const noSlot = !airSlots(G, g, null).length;
+      cardsTop = `<div class="note yellow small"><b>Experimental: keep a backup of your save.</b> Planes, jets, helicopters and military vehicles can’t be parked like a car. Each one takes a free garage spot under a <b>road car’s name</b>. In the game, open <b>ScooterBrothers</b> on the phone, pick that road car, and the aircraft is delivered. <b>Call it outside, in an open area.</b> <b>Don’t open the garage door</b> where it’s parked: it clips and explodes. A P-996 LAZER called this way flew on a PS5; most of the others haven’t been tested yet. On an <b>Xbox</b>, a called LAZER crashed the game.${noSlot ? ' <b>You own every road car a call can be listed under</b>, so these can’t be added to this save.' : ''}</div>`;
+      cards = items.map(x => { const n = pickedN(a => a.model === x.model && !a.police && !a.standout), t = airType(x);
+        const tested = x.isSpecial ? x.tested : AIR_TESTED.has(x.model);
+        return `<div class="accard${n ? ' on' : ''}">${acPic(G, 'model', x)}<div class="acbody"><div class="nm">${esc(x.label)}</div><div class="meta">${esc(AIR_SUBS.find(s2 => s2[0] === t)[1])}${x.isSpecial ? ' · listed in ScooterBrothers as itself' : ' · listed in ScooterBrothers under a road car’s name'}</div>
+          <div class="tags">${tested ? '<span class="badge green">Tested on a PS5</span>' : '<span class="badge">Not tested yet</span>'}<span class="badge yellow">experimental</span>${has.has(x.model) ? '<span class="badge cyan">you have one</span>' : ''}</div>
+          <div class="acacts"><button class="btn small ${n ? '' : 'primary lit'}" data-act="ac-add" data-model="${x.model}" ${x.isSpecial ? 'data-special="1"' : 'data-air="1"'} ${left && (x.isSpecial || !noSlot) ? '' : 'disabled title="No free garage spot or road car name left"'}>${n ? `+ Add another (${n} picked)` : '+ Add'}</button></div></div></div>`; }).join('');
     } else if (A.cat === 'standouts') {
       cards = items.map(x => { const i = g.add.findIndex(a => a.standout === x.preset && a.model === x.model);
         return `<div class="accard yellow${i >= 0 ? ' on' : ''}">${acPic(G, 'standout', x)}<div class="acbody"><div class="nm">${esc(x.name)}</div><div class="meta">${x.look ? `Game look${x.config != null ? ' · configuration ' + x.config : ''}` : 'Standout vehicle'}${x.registered ? ' · registered' : ''}</div>
@@ -4330,7 +4360,8 @@
     }
     // your picks: every car going in, with its phone name and plate
     const label = a => a.standout ? (G.standouts || []).find(x => x.preset === a.standout)?.name || 'Standout' : a.police || a.policeSpec ? (G.policeLooks || []).find(x => x.model === a.model && (a.policeSpec ? x.policeSpec : (x.variant || null) === (a.variant || null) && !x.policeSpec))?.label || 'Police car' : cat.get(a.model)?.label || a.model;
-    const picks = [...g.add.map((a, i) => acPickRow(G, g, 'a' + i, label(a), a.spot ? `spot ${esc(a.spot)}` : 'first free garage spot')),
+    const callAs = a => !a.slotModel ? '' : ` · <label class="small">listed in ScooterBrothers as <select data-act="ac-slot" data-uid="${esc(a.uid || '')}">${airSlots(G, g, a).map(c => `<option value="${c.model}"${c.model === a.slotModel ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select></label> <span class="badge yellow">call it outside · don’t open its garage door</span>`;
+    const picks = [...g.add.map((a, i) => acPickRow(G, g, 'a' + i, label(a), (a.spot ? `spot ${esc(a.spot)}` : 'first free garage spot') + callAs(a))),
       ...g.shared.map((x, i) => acPickRow(G, g, 's' + i, '★ ' + x.label, x.replace ? `in place of your ${esc((G.vehicles || []).find(v => v.key === x.replace)?.label || 'car')}` : 'first free garage spot'))];
     if (o.showroom) return `<div class="page"><header class="gh-h"><div><div class="gh-k">${s.workbench ? 'Build mode · no save open' : `${nf.format(G.freeSpots ?? 0)} free garage spots · ${nf.format(left)} left after your picks`}</div><h1 class="gh-t yellow">Showroom</h1></div>
         <div class="row"><button class="btn primary lit" data-act="post-build">${navSvg('post', 16)} Post a build</button><button class="btn" data-act="mb-import">Import a build code</button><a class="btn small" href="#/addcar">Add any car →</a></div></header>
@@ -4423,7 +4454,7 @@
     if (d.removeClothing?.all?.length) body.removeClothing = {all: d.removeClothing.all};
     if (d.naked?.length) body.naked = d.naked;
     const garage = {};
-    const ADD_KEYS = ['model', 'police', 'variant', 'policeSpec', 'standout', 'spot', 'plate', 'name'];
+    const ADD_KEYS = ['model', 'police', 'variant', 'policeSpec', 'standout', 'spot', 'plate', 'name', 'slotModel', 'record'];
     const GP = S.garage[file], plan = GP ? planSpots(GP, g) : new Map();   // every pick gets its garage spot here (never outside)
     let pendingMM = false;
     if (g.add.length) garage.add = g.add.map(a => { const o = Object.fromEntries(ADD_KEYS.filter(k => a[k] !== undefined && a[k] !== null && a[k] !== '').map(k => [k, a[k]]));
@@ -4436,7 +4467,7 @@
       if (Object.keys(sm).length && !a.standout && !a.edition) { o.mods = sm; pendingMM = true; }
       return o; });
     if (pendingMM || g.add.some(a => pendingEdits(g, 'new:' + a.uid).add.length)) garage.experimental = true;
-    if (g.add.some(a => a.variant || a.standout || a.policeSpec || a.special || custCount(a))) garage.experimental = true;
+    if (g.add.some(a => a.variant || a.standout || a.policeSpec || a.special || a.slotModel || custCount(a))) garage.experimental = true;
     // READY MODDED: premade builds go in as shared cars (vehicleshare.py), into a free spot or in place of a car
     const custCar = x => { const c = custCarOf(x), pe = pendingEdits(g, 'new:' + x.uid), add = [...pe.add], rmv = new Set(pe.remove);
       for (const [slot, part] of Object.entries(g.mods['new:' + x.uid] || {})) {   // a build's shop options go in as words
@@ -5233,6 +5264,10 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.1', 'Dec 16, 2026', [
+      '<b>Aircraft &amp; military</b> in Add a car: jets (P-996 LAZER, Shamal, Nimbus, 020, 015A), planes, helicopters, tanks and other military vehicles, 25 in all. Experimental.',
+      'Each one goes in a garage spot under a <b>road car’s name</b> (the Banshee unless you pick another in Your picks). In the game, call it with <b>ScooterBrothers</b> on the phone, outside in an open area. Don’t open the garage door where it’s parked.',
+      'The Rhino Tank, Ridgway and ’92 Patriot go in as themselves, as on the Special vehicles tab.']],
     ['1.4.0', 'Dec 16, 2026', [
       '<b>Garage backgrounds</b> for the 3D car view: pick one from <b>Background</b> under the view in the Mod shop and Tuning. New rooms: <b>Custom shop</b>, <b>Chop shop</b>, <b>Neon night garage</b>, <b>White photo studio</b>, <b>Underground parking</b> and <b>Sunset lot</b>, plus the <b>game’s mod shop</b>, the Studio hall and Plain.',
       'Your car’s paint reflects the room it’s in: neon tubes, a sunset sky, the shop’s lights.',
@@ -5630,7 +5665,9 @@
       case 'ac-add': { const g = draft(s.file).garage, x = b.dataset, a = {model: x.model};
         if (x.police === 'spec') a.policeSpec = true; else if (x.police) { a.police = true; if (x.variant) a.variant = x.variant; }
         if (x.special) a.special = true;
+        if (x.air) { const sl = airSlots(S.garage[s.file] || {}, g, a)[0]; if (!sl) { toast('No road car name left for ScooterBrothers to list it under.', 'red'); break; } a.slotModel = sl.model; a.record = 'donor'; }
         a.uid = newUid(); g.add.push(a); saveDraft();
+        if (x.air) { render(true); toast(`Added. In ScooterBrothers it’s listed as the ${(S.garage[s.file]?.catalogue || []).find(c => c.model === a.slotModel)?.label || 'road car'} you pick in Your picks.`, 'green', 7000); break; }
         if (x.edit) { (S.mx ||= {key: null, slot: null, q: '', prev: null, n: 60, only3d: true}).key = 'new:' + a.uid; S.mx.slot = null; S.tnTab = 'wheels'; location.hash = '#/tune';
           toast('Picked. Tune it here: it goes in with everything you set when you save.', 'green', 6000); break; }
         render(true); toast('Added to your picks.', 'green'); break; }
@@ -5997,6 +6034,7 @@
     if (s && cxChange(t, s, false)) return;
     if (t.dataset?.act === 'pin3d') { try { localStorage.setItem('ple-pin3d', t.checked ? '1' : '0'); } catch { /* storage off */ } render(true); return; }
     if (t.dataset?.act === 'm3-bg') { bgPick(t.value); return; }
+    if (t.dataset?.act === 'ac-slot') { const a = draft(slot().file).garage.add.find(x => x.uid === t.dataset.uid); if (a && /^[0-9a-f]{8}$/.test(t.value)) { a.slotModel = t.value; saveDraft(); render(true); } return; }
     if (t.dataset?.act === 'ac3d-bg') { S.ac3d?.setTheme?.(t.value); return; }
     if (t.dataset?.act === 'tn-hmv' && s) { const v = carOf(s.file, t.dataset.key); if (v && HMV_KINDS[t.dataset.tk]) { hmvSet(s.file, v, t.dataset.tk, t.value); render(true); } return; }
     if (t.id === 'slotpick') { S.file = t.value; S.sel = null; later(); return; }

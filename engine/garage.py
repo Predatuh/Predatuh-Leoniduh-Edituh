@@ -8697,6 +8697,7 @@ def read(b):
         d = _donor(mh, False)
         child_rows = _vehicle_child_rows(mh)
         cat.append({'model': fl.hexid(mh), 'name': m['name'], 'label': m['label'], 'class': m['class'], 'tag': m['tag'],
+                    'gameClass': m.get('gameClass') or '',    # Predatuh 1.4.1: Add a car splits aircraft into planes / helicopters
                     'seen': m['seen'], 'trunk': m['trunk'], 'trunkFrom': TRUNK_FROM.get(mh), 'trunkGame': game_trunk(mh), 'edition': m['edition'] or None,
                     'reason': m['reason'],
                     # an add-on's car whose add-on this save shows no sign of: added only with experimental

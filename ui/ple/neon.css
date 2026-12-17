@@ -441,6 +441,7 @@ details.mo-more[open] > summary { margin-bottom: 12px; }
 .acchip.on.cyan { border-color: var(--cyan); box-shadow: 0 0 10px rgb(24 228 255 / .45), inset 0 0 8px rgb(24 228 255 / .2); }
 .acchip.on.purple { border-color: #b77bff; box-shadow: 0 0 10px rgb(170 100 255 / .45), inset 0 0 8px rgb(170 100 255 / .2); }
 .acchip.on.yellow { border-color: var(--yellow-core); box-shadow: 0 0 10px rgb(255 207 51 / .45), inset 0 0 8px rgb(255 207 51 / .2); }
+.acchip.on.red { border-color: #ff5a6e; box-shadow: 0 0 10px rgb(255 70 100 / .45), inset 0 0 8px rgb(255 70 100 / .2); }
 .acchip.on.orange { border-color: #ffb35c; box-shadow: 0 0 10px rgb(255 150 40 / .45), inset 0 0 8px rgb(255 150 40 / .2); }
 .acchip.on span { color: var(--text); }
 .acsubs { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
