@@ -2041,8 +2041,12 @@
   const RIMC_LIP_CHROME = ['008b11db', '0baf33d1', 'f9c270bb', '1296d630', '94b4b4bc', '94dd81f3'];
   const RIMC_LIP_DEFAULT = ['16f1ee64', '2b2c47f5', '6f2fdc35', '73070847', 'e04db9f2', 'f3228b66'];
   const rimLipOf = words => RIMC_LIP_CHROME.every(w => words.includes(w)) ? [...RIMC_LIP_CHROME] : RIMC_LIP_DEFAULT.filter(w => words.includes(w));
-  const RIMC = {chrome: {label: 'Chrome, all over (face + lip)', add: [...RIMC_CHROME, ...RIMC_LIP_CHROME]},
+  // FACE AND LIP APART (1.4.4, a user via Predatuh: "chrome faces n chrome lips ... and be able to choose the lip"). The
+  // game's own builds mix them: chrome face + black lip (14 of the factory builds Save Garage carries), a shop colour + a
+  // chrome lip (3), a chrome lip alone (6). So the face (RIMC) and the lip (LIPC) are picked on their own.
+  const RIMC = {chrome: {label: 'Chrome', add: [...RIMC_CHROME]},
     ladybug: {label: 'Ladybug red', add: [...RIMC_MARK, '13aec162', '7058ac06', '751ff244', '4c43609e', '50ef37b2', 'bea99429']}};
+  const LIPC = {chrome: {label: 'Chrome lip', add: [...RIMC_LIP_CHROME]}, black: {label: 'Black lip (the factory one)', add: [...RIMC_LIP_DEFAULT]}};
   // a car's rim colour group in its words: [words] (chrome, or the marker words and the 6 after the last of them), or []
   function rimColourOf(words) {
     if (RIMC_CHROME.every(w => words.includes(w))) return [...RIMC_CHROME];
@@ -2059,10 +2063,20 @@
       const mine = rimColourOf(words);
       let add, name;
       if (RIMC[choice]) { add = RIMC[choice].add; name = RIMC[choice].label; }
-      else { const c = (S.garage[file]?.vehicles || []).find(x => x.key === choice), cw = c ? (c.partWords || c.mods?.words || []) : []; add = c ? [...rimColourOf(cw), ...rimLipOf(cw)] : []; name = `Same as your ${c?.label || 'car'}`; }
-      const lip = add.some(w => RIMC_LIP_CHROME.includes(w) || RIMC_LIP_DEFAULT.includes(w)) ? rimLipOf(words) : [];
-      if (add.length) g.swap[v.key].rimcol = {part: null, slot: 'rimcolour', label: 'Rim colour', name, add: add.filter(w => !words.includes(w)), remove: [...mine, ...lip].filter(w => !add.includes(w))};
+      else { const c = (S.garage[file]?.vehicles || []).find(x => x.key === choice), cw = c ? (c.partWords || c.mods?.words || []) : []; add = c ? rimColourOf(cw) : []; name = `Same as your ${c?.label || 'car'}`; }
+      if (add.length) g.swap[v.key].rimcol = {part: null, slot: 'rimcolour', label: 'Rim face colour', name, add: add.filter(w => !words.includes(w)), remove: mine.filter(w => !add.includes(w))};
     }
+    if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key];
+    saveDraft();
+  }
+  // the lip on its own (LIPC): the car's own lip group out, the picked one in
+  function rimLipSet(file, v, choice) {
+    const g = draft(file).garage, words = v.partWords || v.mods?.words || [];
+    (g.swap[v.key] ||= {});
+    delete g.swap[v.key].rimlip;
+    const L = LIPC[choice];
+    if (L) { const mine = rimLipOf(words), add = L.add.filter(w => !words.includes(w)), remove = mine.filter(w => !L.add.includes(w));
+      if (add.length || remove.length) g.swap[v.key].rimlip = {part: null, slot: 'rimlip', label: 'Rim lip colour', name: L.label, add, remove}; }
     if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key];
     saveDraft();
   }
@@ -3360,14 +3374,24 @@
             <p class="muted small" style="margin:0 0 8px">Rim size, wheel size (past 27 too), offset, camber, tires, lifts and drops are sliders on the Tuning page, with the game’s own setups.</p>
             <a class="btn small primary lit" href="#/tune">Open Tuning →</a>
             ${(() => { const W = wheelMax(); return `<label class="check small" style="display:flex;gap:8px;align-items:center;margin:10px 0 0"><input type="checkbox" data-act="wmax-on" ${W.on ? 'checked' : ''}> Always biggest rim: any new rim I pick goes on at the biggest size (with the thin mud tire if that option is ticked, otherwise the thin street tire)</label>`; })()}</div>`;
-    const cardRimCol = () => `${(() => { const G2 = S.garage[s.file], others = (G2?.vehicles || []).filter(c => c.key !== v.key && rimColourOf(c.partWords || c.mods?.words || []).length >= 6 && !RIMC_CHROME.every(w => (c.partWords || c.mods?.words || []).includes(w)));
-            const cur = d.swap[v.key]?.rimcol, now = rimColourOf(v.partWords || v.mods?.words || []);
-            const nowTxt = !now.length ? 'none (the game’s default)' : RIMC_CHROME.every(w => now.includes(w)) ? 'chrome' : RIMC.ladybug.add.every(w => now.includes(w)) ? 'ladybug red' : 'a shop colour';
+    const cardRimCol = () => `${(() => { const G2 = S.garage[s.file], cw = c => c.partWords || c.mods?.words || [], others = (G2?.vehicles || []).filter(c => c.key !== v.key && rimColourOf(cw(c)).length >= 6 && !RIMC_CHROME.every(w => cw(c).includes(w)));
+            const cur = d.swap[v.key]?.rimcol, curLip = d.swap[v.key]?.rimlip, mine = cw(v), now = rimColourOf(mine), lip = rimLipOf(mine);
+            const nowTxt = !now.length ? 'the game’s default' : RIMC_CHROME.every(w => now.includes(w)) ? 'chrome' : RIMC.ladybug.add.every(w => now.includes(w)) ? 'ladybug red' : 'a shop colour';
+            const lipTxt = RIMC_LIP_CHROME.every(w => lip.includes(w)) ? 'chrome' : lip.length ? 'black (the factory one)' : 'the game’s default';
+            const curName = x => x ? x.name : '';
             return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Rim colour <span class="badge yellow">experimental</span></h4>
-            <select data-act="mx-rimcol" data-key="${esc(v.key)}" style="width:100%"><option value="">${cur ? 'Leave it as it is now' : 'As it is now'}</option>
-              ${Object.entries(RIMC).map(([k, x]) => `<option value="${k}" ${cur?.name === x.label ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}
-              ${others.map(c => `<option value="${esc(c.key)}" ${cur?.name === 'Same as your ' + c.label ? 'selected' : ''}>Same as your ${esc(c.label)}${c.plate ? ' (' + esc(c.plate.replace(/\s+/g, ' ')) + ')' : ''}</option>`).join('')}</select>
-            <p class="muted small" style="margin:6px 0 0">Now: ${esc(nowTxt)}. The colour stays when you change rims. Chrome is the factory finish many cars are born with; the shops can’t paint it.</p></div>`; })()}`;
+            <div class="grid two" style="gap:10px">
+              <label class="stack" style="gap:4px"><span class="stat-label">Face</span>
+                <select data-act="mx-rimcol" data-key="${esc(v.key)}" style="width:100%"><option value="">${cur ? 'Leave it as it is now' : 'As it is now'}</option>
+                ${Object.entries(RIMC).map(([k, x]) => `<option value="${k}" ${curName(cur) === x.label ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}
+                ${others.map(c => `<option value="${esc(c.key)}" ${curName(cur) === 'Same as your ' + c.label ? 'selected' : ''}>Same as your ${esc(c.label)}${c.plate ? ' (' + esc(c.plate.replace(/\s+/g, ' ')) + ')' : ''}</option>`).join('')}</select>
+                <span class="muted small">Now: ${esc(nowTxt)}</span></label>
+              <label class="stack" style="gap:4px"><span class="stat-label">Lip</span>
+                <select data-act="mx-rimlip" data-key="${esc(v.key)}" style="width:100%"><option value="">${curLip ? 'Leave it as it is now' : 'As it is now'}</option>
+                ${Object.entries(LIPC).map(([k, x]) => `<option value="${k}" ${curName(curLip) === x.label ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select>
+                <span class="muted small">Now: ${esc(lipTxt)}</span></label></div>
+            <p class="muted small" style="margin:8px 0 0">The face and the lip are set apart: chrome face with a black lip, a painted face with a chrome lip, or chrome all over. The game’s own cars come in all of these. The colour stays when you change rims. Not every rim has a lip of its own; on those the lip choice shows nowhere.</p>
+            <p class="muted small" style="margin:6px 0 0"><b>Another colour, like gold?</b> Paint one car’s rims that colour at a shop in the game, save, and download again. That car then shows up under Face as “Same as your …”, so any other car can get the same colour.</p></div>`; })()}`;
     const cardEngine = () => `${(() => { const fam = engineFam(s.file, v), now = engineNow(s.file, v), L = ENGINE_FAM[fam];
             if (NO_ENGINE.includes(v.model) && !now) return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Engine upgrade</h4><p class="muted small" style="margin:0">Scooters don’t get any faster from engine upgrades (tested on a PS5 on the Fan-E, the mobility scooter and the Nimbe), so there’s no option here.</p></div>`;
             return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Engine upgrade <span class="badge yellow">experimental</span></h4>
@@ -5308,6 +5332,8 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.4', 'Dec 17, 2026', [
+      '<b>Rim colour: face and lip apart</b> (Mod shop → Wheels). Chrome face with a black lip, a painted face with a chrome lip, or chrome all over: the game’s own cars come in all of these. For another colour like gold, paint one car’s rims at a shop in the game and copy it to any car with “Same as your …”.']],
     ['1.4.3', 'Dec 17, 2026', [
       '<b>Pairing that fails</b> now says why: it’s a <b>GarlicSaves transfer error</b>. GarlicSaves, the service that gives your PS5 its transfer keys, is overwhelmed or down, so it isn’t you, your PS5 or the app. Try again later. A note on the pairing step says so too.']],
     ['1.4.2', 'Dec 16, 2026', [
@@ -6147,6 +6173,7 @@
     else if (t.dataset.act === 'mx-engine') { const G = S.garage[s.file], v = carOf(s.file, t.dataset.key); if (v) { engineSet(s.file, v, t.value || ''); M3SIG = ''; render(true); } }
     else if (t.dataset.act === 'mx-light') { const G = S.garage[s.file], v = carOf(s.file, t.dataset.key); if (v && LIGHTS[t.dataset.kind]) { lightSet(s.file, v, t.dataset.kind, t.value || ''); M3SIG = ''; render(true); } }
     else if (t.dataset.act === 'cfg-sel') { (S.cfgSel ||= {})[t.dataset.key] = t.value; render(true); }
+    else if (t.dataset.act === 'mx-rimlip') { const v = carOf(s.file, t.dataset.key); if (v) { rimLipSet(s.file, v, t.value || null); M3SIG = ''; render(true); } }
     else if (t.dataset.act === 'mx-rimcol') { const G = S.garage[s.file], v = carOf(s.file, t.dataset.key); if (v) { rimColourSet(s.file, v, t.value || null); M3SIG = ''; render(true); } }
     else if (t.dataset.act === 'mx-susp') { const G = S.garage[s.file], v = carOf(s.file, t.dataset.key); if (v) { suspSet(s.file, v, t.value || null); M3SIG = ''; render(true); } }
     else if (t.dataset.act === 'mx-dually') { (S.mx ||= {}).dually = t.checked; render(true); }
