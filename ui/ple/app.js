@@ -585,7 +585,7 @@
   }
   // ================================================================ PC LAUNCHERS (1.3.9, Dec 16, Tanner: "add support for other pc
   // launchers that save garage works with like vodka", Home naming them all, grouped: Consoles, then PC launchers). The
-  // engine's own readers and writers do the work (Save Garage 1.63.1's platforms.py and vodka.py, GPL v3, credit NotHGM;
+  // engine's own readers and writers do the work (Save Garage 1.64.0's platforms.py and vodka.py, GPL v3, credit NotHGM;
   // the save container code from Noamb15's gta6-ps5-to-victory, MIT): /api/platform/ (a file, folder or zip from
   // VIctory, Whiplash or another PC port: inspect, open, export, download) and /api/vodka/ (VODKA's own save folder on
   // this PC: status, folder, open, write). Every one needs the key file the Xbox flow uses (/api/xbox/keys). Home shows
@@ -1366,7 +1366,7 @@
     const has = (v.protection || []).map(p => BP_LABEL[p]).join(', ');
     return `<div class="card${pick ? ' edited' : ''}"><div class="row"><h3 style="margin:0">Bulletproof</h3>${cxX()}${pick ? `<button class="btn small" data-act="cx-bp" data-key="${esc(v.key)}" data-v="" style="margin-left:auto">Undo</button>` : ''}</div>
       <div class="tn-segs" style="margin-top:10px">${seg('off', 'Off')}${seg('on', 'Bulletproof (3 parts)')}${seg('stack', 'Stacked (5 parts)')}</div>
-      <p class="muted small" style="margin:8px 0 0">Now: ${esc(now === 'stack' ? 'windows plus both tire and armor grades (5 parts)' : has || 'none')}${now === 'part' ? ' (only some of it)' : ''}.${v.protectionWeak ? ' Its body armor is a grade players saw bullets go through: Bulletproof fits the one that stops them.' : ''}</p>
+      <p class="muted small" style="margin:8px 0 0">Now: ${esc(now === 'stack' ? 'windows plus both tire and armor grades (5 parts)' : has || 'none')}${now === 'part' ? ' (only some of it)' : ''}.${v.protectionWeak ? ' Its body armor is a grade players saw bullets go through: Bulletproof fits the one that stops them.' : ''}${v.protectionTyresDropped ? ' Its run-flat tires are gone: the game takes them off when the wheels are changed in its mod shop. Pick Bulletproof again to put them back.' : ''}</p>
       <p class="muted small" style="margin:6px 0 0">The game’s own armor parts. Bullets don’t break the windows (a window let down or shot open can’t go back up), shot tires go flat but the car keeps rolling, and the body stops bullets, though explosions can still wreck it. Stacked fits both grades of tires and armor: players saw a higher strength rating with all five. Tested on an Xbox by players, not on a PS5 yet.</p></div>`;
   }
   // ---- PAINT FINISH (garage.py PAINT FINISH; Save Garage 1.57.0): the mod shop's Paint Type, color shift ones first
@@ -5421,6 +5421,13 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.8', 'Dec 17, 2026', [
+      'Updated to <b>Save Garage 1.64.0</b> under the hood.',
+      '<b>No more nitro crash:</b> nitrous or KERS on the <b>firetruck</b> or the <b>wheelchair</b> crashes the game when you call it in, so those two can’t get it anymore (Tuning, builds and shared codes).',
+      '<b>Deleted cars leave the phone:</b> a car you delete is cleared out of the save completely, so it stops showing on the ScooterBrothers list.',
+      '<b>Bulletproof after a wheel change:</b> the game takes off the run-flat tires when you change wheels in its mod shop. The Mod shop now says so, and picking Bulletproof again puts them back.',
+      'Deleting or replacing a car while it has other changes waiting no longer fails the whole save: those changes are just skipped for that car.',
+      'Classic editor: character chains (Roxy / Bae-Luxe, Kodak), the Redneck look 17, Vicki hair and outfit fixes, a salon warning before hand-picking hair, makeup or tattoos, and an experimental Snap Gun / Key Cloner give.']],
     ['1.4.7', 'Dec 17, 2026', [
       '<b>Kodak’s chain</b> on Character swap: Kodak’s look now has its own box for his chain. It goes into the outfit Jason has on, in place of a necklace he wears there; his other clothes stay. It starts unticked: not tested on a PS5 yet.']],
     ['1.4.6', 'Dec 17, 2026', [

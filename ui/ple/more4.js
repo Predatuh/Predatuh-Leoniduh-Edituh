@@ -2,7 +2,7 @@
 // people asking for it also a delete saves button and or previous downloads button"):
 //  CHARACTER SWAP: Save Garage's NPC swap in the neon interface. Another character's face, hair and body (and for the
 //    looks confirmed by working saves, her clothes) on Lucia or Jason, their own look put back, and under Advanced the
-//    player model swap. The engine does it all (Save Garage 1.63.1's charlooks.py and mmchar.py, GPL v3, credit NotHGM):
+//    player model swap. The engine does it all (Save Garage 1.64.0's charlooks.py and mmchar.py, GPL v3, credit NotHGM):
 //    GET /api/items (charLooks: the looks on offer, each character's own look), /api/charlooks/now (the look as last
 //    written), /api/charlooks/presets (the game's other people), POST /api/charlooks/check (can the kept copy go back),
 //    /api/mymods/char (the player model); the edit is {charLooks: {experimental, lucia|jason: {preset, parts} |

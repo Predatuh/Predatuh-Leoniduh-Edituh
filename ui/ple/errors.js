@@ -506,5 +506,11 @@ window.PLE_ERRORS = {
 "why": "GarlicSaves is working, but its free queue isn’t taking new jobs right now, so this request didn’t go through. That is on its side: your PS5, your network and Predatuh’s Leoniduh Edituh are fine. Your saves are safe on this computer.",
 "win32": "Press Win + R, open ncpa.cpl, open the adapter properties and check Internet Protocol Version 6 (TCP/IPv6).",
 "xbox_download_part": "This file is part of an Xbox download Predatuh’s Leoniduh Edituh made. Its numbered folders, such as 0001 and 0015, are your cloud’s save slots, not backups of different times, and their files don’t open one by one.",
-"zero_entries": "The bank history has a $0 Vice City Real Estate entry for every garage you own, so none was bought."
+"zero_entries": "The bank history has a $0 Vice City Real Estate entry for every garage you own, so none was bought.",
+// from Save Garage 1.64.0 (Dec 17)
+"mod_boost_crash": "Nitrous or KERS crashes the game on this vehicle (it has no engine to tune), so it was left off. You can still set the boost back to Stock.",
+"save_mod_boost_crash": "Nitrous or KERS crashes the game on this vehicle (it has no engine to tune), so Predatuh’s Leoniduh Edituh leaves it off. You can still set the boost back to Stock.",
+"tools_layout": "This save’s inventory, awards or stats don’t look the way Predatuh’s Leoniduh Edituh expects, so the tools were left as they are.",
+"save_tools_layout": "This save’s inventory, awards or stats don’t look the way Predatuh’s Leoniduh Edituh expects, so the tools were left as they are.",
+"save_npc_look_piece": "This piece is part of a character’s look (a face, hair or body piece an NPC wears), not clothes, so it can’t be worn even with NPC-only clothes on. Any other clothes in the outfit still went on."
 };
