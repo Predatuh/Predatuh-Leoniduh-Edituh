@@ -175,11 +175,11 @@
       <div class="row" style="margin-bottom:10px">${n ? `<span class="badge yellow">${n} slider${n === 1 ? '' : 's'} changed</span><button class="btn small" data-act="bs-clear" data-who="${who}">Undo all sliders</button>` : ''}
         ${inSave ? `<button class="btn small danger" data-act="bs-wipe" data-who="${who}" ${off ? 'disabled' : ''}>Take every slider out of the save</button>` : ''}</div>
       <div class="bs-wrap"><div class="card bs-list">${rows}</div>
-        <div class="card bs-3d"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>3D preview</b><span class="badge orange">approximate</span></div>
+        <div class="card bs-3d"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>${WHO[who]} in 3D</b><span class="badge orange">close, not exact</span></div>
           ${BS.show ? `<div class="bs-host" data-bs-host data-who="${who}"></div><p class="muted small bs-msg">${BS.failed ? esc(BS.failed) : ''}</p>
             <div class="row"><button class="btn small" data-act="bs-3d" data-do="left">⟲</button><button class="btn small" data-act="bs-3d" data-do="right">⟳</button><button class="btn small" data-act="bs-3d" data-do="in">+</button><button class="btn small" data-act="bs-3d" data-do="out">−</button><button class="btn small" data-act="bs-3d" data-do="reset">Reset</button><button class="btn small" data-act="bs-3d" data-do="spin">Turntable</button></div>`
-            : `<button class="btn go" data-act="bs-show">Show the 3D figure</button>`}
-          <p class="muted small" style="margin-top:8px">A stylized figure, not the game’s body: weight, muscle, chest, butt, hips and thighs change the matching part, so you can see roughly what the sliders do. Drag to turn it. The real body shows in the game once you save and load.</p></div></div>
+            : `<button class="btn go" data-act="bs-show">Show ${WHO[who]} in 3D</button>`}
+          <p class="muted small" style="margin-top:8px">The character from the game’s files (or the look’s own model when one is picked), shaped by the game’s own body controls as you slide. How the game mixes the controls isn’t known exactly, so it’s close, not exact. Drag to turn it. The real body shows in the game once you save and load.</p></div></div>
       <p class="muted small">Extreme values look extreme in the game, and clothes stretch with the body. To go back, take the sliders out or put the own look back.</p>`;
   }
   // the figure: the amounts the sliders show now (read from the page, so it follows a drag), named regions only
@@ -192,20 +192,49 @@
     }
     return out;
   }
+  // the look the figure shows: the staged look, else the one written, else the download's (own: the character)
+  function bsLook(who) {
+    const s = P.slot(), f = s?.file, R = f ? DATA['items|' + f]?.charLooks : null, pk = f ? clx(f)[who] : null;
+    if (pk?.restore || pk?.preset === 'own') return 'own';
+    if (pk?.preset) return pk.preset;
+    return (s && nowOf(s, who)?.now) || R?.characters?.[who]?.now || 'own';
+  }
+  const bsMsg = t => { const m = document.querySelector('.bs-msg'); if (m && m.textContent !== t) m.textContent = t; };
+  // 1.4.2 (Tanner: "the actual character that's selected instead of a doll"): the real model first (ple/realbody.js,
+  // the game's body controls on the character's own bones); the doll (ui/body3d.js) only when the models can't load
   async function bsMount() {
     const ph = document.querySelector('[data-bs-host]');
-    if (!ph) { if (BS.host && !document.contains(BS.host)) { BS.view?.dispose?.(); Object.assign(BS, {view: null, host: null, who: ''}); } return; }
-    const who = ph.dataset.who === 'jason' ? 'jason' : 'lucia';
+    if (!ph) { if (BS.host && !document.contains(BS.host)) { BS.view?.dispose?.(); Object.assign(BS, {view: null, host: null, who: '', look: '', kind: ''}); } return; }
+    const who = ph.dataset.who === 'jason' ? 'jason' : 'lucia', look = bsLook(who);
     if (!BS.host) { BS.host = document.createElement('div'); BS.host.className = 'bs-canvas'; }
-    if (BS.host.parentNode !== ph) ph.append(BS.host);
-    if (BS.view) { if (BS.who !== who) { BS.view.setFigure(who); BS.who = who; } BS.view.resize?.(); BS.view.setRegions(bsRegions(who)); return; }
+    if (BS.host.parentNode !== ph) { ph.append(BS.host); BS.view?.resize?.(); }
+    if (BS.view && BS.kind === 'real') {
+      if (BS.who !== who || BS.look !== look) {
+        BS.who = who; BS.look = look; bsMsg('Loading the model…');
+        try { const r = await BS.view.show(who, look); bsMsg(look !== 'own' && !r.npc ? `No 3D model of this look yet: showing ${WHO[who]}.` : ''); }
+        catch { bsMsg('The model couldn’t load. Check your internet connection.'); }
+      }
+      BS.view.shape(bsRegions(who)); return;
+    }
+    if (BS.view) { if (BS.who !== who) { BS.view.setFigure(who); BS.who = who; } BS.view.setRegions(bsRegions(who)); return; }
     if (BS.loading || BS.failed) return;
-    BS.loading = true;
+    BS.loading = true; bsMsg('Loading the model…');
     try {
-      const mod = await import(new URL('body3d.js', document.baseURI).href);   // ui/body3d.js (this file is in ui/ple/)
-      BS.view = new mod.BodyPreview(BS.host, {quality: 'web'});
-      BS.view.setFigure(who); BS.who = who; BS.view.setRegions(bsRegions(who));
-    } catch (e) { BS.failed = 'The 3D figure couldn’t start on this PC (WebGL isn’t available). The sliders work without it.'; rerender(); }
+      const mod = await import(new URL('ple/realbody.js', document.baseURI).href);
+      const rb = await mod.create(BS.host, api);
+      Object.assign(BS, {view: rb, kind: 'real', who, look});
+      const r = await rb.show(who, look);
+      await rb.shape(bsRegions(who));
+      bsMsg(look !== 'own' && !r.npc ? `No 3D model of this look yet: showing ${WHO[who]}.` : '');
+    } catch (e) {                                    // no models (offline, 3D off): the doll
+      BS.view?.dispose?.(); BS.view = null; BS.host.innerHTML = '';
+      try {
+        const mod = await import(new URL('body3d.js', document.baseURI).href);   // ui/body3d.js (this file is in ui/ple/)
+        BS.view = new mod.BodyPreview(BS.host, {quality: 'web'}); BS.kind = 'doll';
+        BS.view.setFigure(who); BS.who = who; BS.view.setRegions(bsRegions(who));
+        bsMsg('The character’s model couldn’t load (no internet?), so this is a stand-in figure.');
+      } catch { BS.failed = 'The 3D view couldn’t start on this PC (WebGL isn’t available). The sliders work without it.'; rerender(); }
+    }
     BS.loading = false;
   }
   new MutationObserver(() => { if (BS.show) bsMount(); }).observe(document.getElementById('view') || document.body, {childList: true, subtree: true});
@@ -343,6 +372,7 @@
       case 'bs-3d': {
         const v = BS.view; if (!v) return true;
         const d = b.dataset.do;
+        if (BS.kind === 'real') { if (d === 'left' || d === 'right') v.turn(d === 'left' ? -0.4 : 0.4); else if (d === 'in' || d === 'out') v.zoom(d === 'in' ? 0.85 : 1 / 0.85); else if (d === 'reset') v.reset(); else v.spin(); return true; }
         if (d === 'left' || d === 'right') v.rotate(d === 'left' ? -0.4 : 0.4); else if (d === 'in' || d === 'out') v.zoom(d === 'in' ? 0.85 : 1 / 0.85); else if (d === 'reset') v.reset(); else if (d === 'spin') v.setSpin(!v.spin);
         return true;
       }
@@ -395,7 +425,7 @@
       const f = P.slot()?.file, R = f ? DATA['items|' + f]?.charLooks : null, x = (R?.sliders || []).find(y => y.id === t.dataset.layer), o = x?.opts[+t.value];
       t.dataset.moved = '1';
       const out = t.parentElement?.querySelector('.bs-v'); if (out && o) out.textContent = amt(o[0]);
-      if (BS.view && o) BS.view.setRegions(bsRegions(t.dataset.who));
+      if (BS.view && o) { if (BS.kind === 'real') BS.view.shape(bsRegions(t.dataset.who)); else BS.view.setRegions(bsRegions(t.dataset.who)); }
       return true;
     }
     return false;
