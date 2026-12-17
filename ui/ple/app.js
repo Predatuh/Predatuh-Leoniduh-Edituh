@@ -158,7 +158,8 @@
     const d = DRAFT[file] ||= {};
     d.money ||= {}; d.ammo ||= {}; d.items ||= {}; d.outfitEditor ||= {}; d.removeClothing ||= {}; d.naked ||= []; d.x ||= {};
     d.garage ||= {}; const g = d.garage;
-    g.add ||= []; g.plates ||= {}; g.upgrades ||= {}; g.mods ||= {}; g.untrack ||= {}; g.parts ||= {}; g.own ||= {}; g.swap ||= {}; g.reset ||= {}; g.shared ||= []; g.names ||= {}; g.force ||= {}; g.remove ||= {};
+    g.add ||= []; g.plates ||= {}; g.upgrades ||= {}; g.mods ||= {}; g.untrack ||= {}; g.parts ||= {}; g.own ||= {}; g.swap ||= {}; g.reset ||= {}; g.shared ||= []; g.names ||= {}; g.force ||= {};
+    for (const sw of Object.values(g.swap)) if (sw && sw['tune:noair']) delete sw['tune:noair'];   // 1.4.13: the No air switch is gone g.remove ||= {};
     g.bp ||= {}; g.finish ||= {}; g.owners ||= {}; g.specs ||= {}; g.sirens ||= {}; g.cond ||= {}; g.trunks ||= {};   // 1.2.2 car extras
     return d;
   }
@@ -2060,7 +2061,7 @@
   // gold fill and chrome lip"). Chrome stays on a car whose factory build is chrome (t85: config 5 kept all 6 words
   // through a spawn and looked full chrome, face and lip); on other models the game put its own back (t84), so Chrome and Gold are experimental.
   const RIMC_SHOP = ['24057d0a', 'b5b05fd4', '58b6bea4'], RIMC_ICE_X = '8702620f';
-  const RIMC = {chrome: {label: 'Chrome (experimental)', add: [...RIMC_CHROME, ...RIMC_SHOP]},
+  const RIMC = {chrome: {label: 'Chrome (only works on vehicles with factory chrome wheels)', add: [...RIMC_CHROME, ...RIMC_SHOP]},
     gold: {label: 'Gold (experimental)', add: [...RIMC_CHROME.filter(w => w !== 'e27a9e34'), ...RIMC_SHOP]},
     ladybug: {label: 'Ladybug red (as the shop paints it)', add: [...RIMC_MARK, RIMC_FILL, '13aec162', '7058ac06', '751ff244', '4c43609e', '50ef37b2', 'bea99429', ...RIMC_SHOP]},
     blackgloss: {label: 'Black gloss (as the shop paints it)', add: [...RIMC_MARK, RIMC_FILL, '9d6d6b4c', 'bbde1e93', '9aead1e9', '617dbd98', '5d8c1f93', '7164e020', ...RIMC_SHOP]},
@@ -2731,26 +2732,9 @@
   // and offset numbers. Never taken: tires (e00aa295, 99efa6cc), rim size (c58a5a90), spacing (1c80385e, 0dbdfd90), camber
   // (a16cdac3), grip (a6231a8b, 5aa7d621), the numbered height parts (35e8f0c6 d58a3a68 e46beb24 31c205c7), a6da431f.
   const NOAIR = ['74151025', '866734bd', 'c0a52072', 'd9d34d60', '3691749e', '1b14fc1c', '5131ca5f', '95eb379f', '60a2e363', 'dfb7f2cb', 'a97d4bbf'];
-  const noAirOn = (file, v) => !!draft(file).garage.swap[v.key]?.['tune:noair'];
-  function noAirHas(file, v) { const w = new Set(tnWords(file, v)); return NOAIR.filter(t => w.has(t)); }
-  function noAirSet(file, v, on) {
-    const g = draft(file).garage;
-    (g.swap[v.key] ||= {}); delete g.swap[v.key]['tune:noair'];
-    if (on) { const has = noAirHas(file, v);
-      g.swap[v.key]['tune:noair'] = {part: null, slot: 'tune', label: 'No air suspension', tune: 'noair', vals: null, add: [], remove: has,
-        name: has.length ? `on: ${has.length} air suspension part${has.length === 1 ? '' : 's'} off` : 'on (no air suspension parts on it)'}; }
-    if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key];
-    saveDraft();
-  }
-  function tnNoAirRow(file, v) {
-    const on = noAirOn(file, v), has = noAirHas(file, v), k = esc(v.key), h = tnNow(file, v, 'height');
-    const btn = (val, t) => `<button class="tn-seg${on === val ? ' on' : ''}" data-act="tn-noair" data-key="${k}" data-on="${val ? 1 : 0}">${t}</button>`;
-    const now = has.length ? `This car ${on ? 'had' : 'has'} <b>${has.length}</b> air suspension part${has.length === 1 ? '' : 's'} (left by a drop kit)${on ? ': they come off when you save.' : '.'}` : 'This car has no air suspension parts.';
-    return `<div class="tn-row${on ? ' edited' : ''}"><div class="tn-rh"><b>No air suspension</b><span class="muted small">keep a lowered car off air</span><span class="kt-tag">not tested on a PS5 yet</span></div>
-      <div class="tn-segs">${btn(false, 'Off')}${btn(true, 'On')}</div>
-      <p class="tn-note">${now} On takes off every part a drop kit uses for air (its damping and kit pieces), so the car sits at the Ride height above${h.F < 0 || h.R < 0 ? '' : ' when you lower it'} on its normal suspension. Your height, camber, offset, tires and rims stay.</p>
-      ${on && !has.length && (h.F < 0 || h.R < 0) ? '<p class="tn-note tn-warn">⚠ If it still comes out on air in the game, the game does it by itself at this height: tell us the height.</p>' : ''}</div>`;
-  }
+  // NO AIR SWITCH REMOVED (1.4.13, Tanner, Dec 17 11:33 am: "remove the no air option from the build"). PS5 t83: every
+  // Slammer went on air with all of these parts off; the game puts a very low car on air by itself. NOAIR stays only so
+  // the drafts' old 'tune:noair' picks are recognised and dropped (draft()).
   function coalSet(file, v, on) {
     const g = draft(file).garage, w = v.partWords || v.mods?.words || [];
     (g.swap[v.key] ||= {}); delete g.swap[v.key]['tune:coal'];
@@ -3218,7 +3202,7 @@
       body = `${tnWheelMenu(s.file, v)}
         ${tnTireMenu(s.file, v)}
         ${TN_ON_TAB.wheels.map(f => tnRow(s.file, v, f)).join('')}`;
-    } else body = (tab === 'align' ? tnSteerRow(s.file, v) + (v.virtual ? '' : tnHandlingRows(s.file, v)) : tab === 'height' ? tnKitRow(s.file, v) : '') + TN_ON_TAB[tab].map(f => tnRow(s.file, v, f)).join('') + (tab === 'height' ? tnNoAirRow(s.file, v) : '');
+    } else body = (tab === 'align' ? tnSteerRow(s.file, v) + (v.virtual ? '' : tnHandlingRows(s.file, v)) : tab === 'height' ? tnKitRow(s.file, v) : '') + TN_ON_TAB[tab].map(f => tnRow(s.file, v, f)).join('');
     const pres = tnPresets(v.model), groups = [...new Set(pres.map(p => p.group))];
     const presetSel = `<div class="tn-preset"><label for="tn-preset"><b>Setup preset</b></label>
         <select id="tn-preset" data-act="tn-preset" data-key="${esc(v.key)}"><option value="">${PRESETS?.loading ? 'Loading presets…' : 'Pick a setup to move the sliders there…'}</option><option value="stock">Stock stance (ride height, camber, offset, tire width back to 0)</option>
@@ -3507,7 +3491,7 @@
               ${Object.entries(LIPS).map(([k, x]) => `<option value="${k}" ${curName(curLip) === x.label ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select>
             <p class="muted small" style="margin:6px 0 0">Now: ${esc(lipTxt)}</p>
             <p class="muted small" style="margin:8px 0 0"><b>Rim color is the shop’s Color fill (the face); Lip is the shop’s lip.</b> Ladybug red, Ice white, Black gloss, Chrome lip and Gold lip are written exactly the way the game’s mod shop writes them (copied from PS5 shop visits).</p>
-            <p class="muted small" style="margin:6px 0 0"><b>Chrome and Gold</b> aren’t shop colors: they come from the game’s factory builds. In PS5 tests a car the factory builds with chrome rims kept chrome, but on other cars the game changed the face back when the car spawned (the ’80 Impaler went gold, the Jugular matte). Try them, and check in the game.</p>
+            <div class="note yellow" style="margin-top:8px"><b>Chrome will only work on vehicles with factory chrome wheels. Most vehicles are not supported and will not work:</b> when the car spawns, the game puts its own wheel color back. Gold is experimental for the same reason.</div>
             <p class="muted small" style="margin:6px 0 0"><b>Another shop color?</b> Paint one car’s rims that color at a shop in the game, save, and download again. That car then shows up here as “Same as your …”, so any other car can get the same color.</p></div>`; })()}`;
     const cardEngine = () => `${(() => { const fam = engineFam(s.file, v), now = engineNow(s.file, v), L = ENGINE_FAM[fam];
             if (NO_ENGINE.includes(v.model) && !now) return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Engine upgrade</h4><p class="muted small" style="margin:0">Scooters don’t get any faster from engine upgrades (tested on a PS5 on the Fan-E, the mobility scooter and the Nimbe), so there’s no option here.</p></div>`;
@@ -5457,6 +5441,9 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.13', 'Dec 17, 2026', [
+      '<b>Chrome rims</b>: the card now says it plainly. Chrome only works on vehicles that come with chrome wheels from the factory; most vehicles aren’t supported and the game puts its own wheel color back.',
+      '<b>No air suspension</b> switch removed. In PS5 tests a car lowered far enough went on air no matter what was taken off: the game does it by itself.']],
     ['1.4.12', 'Dec 17, 2026', [
       '<b>Black gloss</b> rim color, copied from a PS5 shop visit like Ladybug red and Ice white.']],
     ['1.4.11', 'Dec 17, 2026', [
@@ -6144,7 +6131,6 @@
       case 'tn-look': { const v = carOf(s.file, b.dataset.key); if (!v) break; const z = tnSizeNow(s.file, v); tnSizeSet(s.file, v, z.F, z.R, b.dataset.l); render(true); break; }
       case 'tn-drag': { const v = carOf(s.file, b.dataset.key); if (!v) break; tnDragSet(s.file, v, b.dataset.d); render(true); toast('Drag setup on: drag slick, skinny fronts, big rears.'); break; }
       case 'tn-coal': { const v = carOf(s.file, b.dataset.key); if (!v) break; coalSet(s.file, v, b.dataset.on === '1'); render(true); break; }
-      case 'tn-noair': { const v = carOf(s.file, b.dataset.key); if (!v) break; noAirSet(s.file, v, b.dataset.on === '1'); render(true); break; }
       case 'tn-stagger': { const v = carOf(s.file, b.dataset.key), C = M3S?.ready?.(), sl = C?.slotByName?.[b.dataset.slot]; if (!v || !sl) { toast('The parts are still loading. Try again in a moment.', 'orange'); break; }
         const X = S.mx ||= {key: null, slot: null, q: '', prev: null, n: 60, only3d: true};
         X.key = v.key; X.slot = sl.hash; X.shop = null; X.prev = null; X.n = 60; if (b.dataset.slot === 'rims') S.mxRear = false;
