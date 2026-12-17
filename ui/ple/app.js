@@ -5284,6 +5284,7 @@
   const CHANGES = [
     ['1.4.2', 'Dec 16, 2026', [
       '<b>Character swap</b> (experimental): play as Mandy, Vicki, Sexyy Red or Valentina (looks from saves players report working on PS5 and Xbox), or pick from hundreds more of the game’s people for Lucia and Jason. Choose which parts change, and put the own look back any time. The player model swap is under Advanced.',
+      '<b>Body sliders</b> (experimental, tested on a PS5 by community testers): the game’s own body controls on Character swap. Chest size, lift and height, butt, hips, thighs, and muscle and weight for every part of the body, for Lucia and Jason, with a 3D figure that changes as you slide (a rough guide, not the game’s body).',
       '<b>My saves</b>: every download and every save edited on this PC in one place. Open one again, show where it’s kept, or delete it from this PC.',
       '<b>Delete a save from your PS5</b>: on Save & download, leave a save out when the saves go back, and it’s gone from your PS5 after the send. Your download keeps it until then.']],
     ['1.4.1', 'Dec 16, 2026', [

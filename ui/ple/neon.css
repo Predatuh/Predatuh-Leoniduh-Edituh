@@ -1022,3 +1022,18 @@ html[data-theme="flat-light"] .theme-pick.on, html[data-theme="flat-sand"] .them
 .cs-look { margin: 0; display: flex; flex-direction: column; }
 .cs-look .btn { align-self: flex-start; margin-top: auto; }
 .cs-look.on { border-color: var(--yellow); box-shadow: 0 0 8px rgb(255 207 51 / .45); }
+
+/* 1.4.2: Body sliders, with the 3D figure beside them */
+.bs-wrap { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 1100px) { .bs-wrap { grid-template-columns: 1fr; } }
+.bs-list { margin: 0; max-height: 640px; overflow: auto; }
+.bs-3d { margin: 0; position: sticky; top: 76px; }
+.bs-host { height: 420px; border-radius: 12px; background: radial-gradient(ellipse at 50% 30%, rgb(255 255 255 / .06), transparent 70%); border: 1px solid var(--line); margin-bottom: 8px; }
+.bs-canvas { width: 100%; height: 100%; }
+.bs-g { margin: 12px 0 4px; font-weight: 700; letter-spacing: .04em; opacity: .7; text-transform: uppercase; font-size: 12px; }
+.bs-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) 44px 74px 30px; gap: 8px; align-items: center; padding: 3px 6px; border-radius: 8px; }
+.bs-row.on { background: rgb(255 207 51 / .08); }
+.bs-row label { font-size: 14px; }
+.bs-row input[type=range] { width: 100%; }
+.bs-v { font-variant-numeric: tabular-nums; text-align: right; font-size: 13px; }
+.bs-x { padding: 2px 8px; }

@@ -76,7 +76,7 @@
     if (c0.now === 'own' && (!now || now.now === 'own')) keep(s, who, c0.own);
     // ---- what's on now and what's staged
     let staged = '';
-    if (pick) {
+    if (pick && (pick.preset || pick.restore)) {
       const p = pick.preset && (R.presets?.[who] || []).concat(CS.genList?.[who] || []).find(x => x.id === pick.preset);
       const parts = p ? partsOf(p) : [];
       staged = `<div class="card tube ${tone}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Ready to save for ${WHO[who]}</h3><button class="btn small danger" data-act="cs-undo" data-who="${who}">Undo</button></div>
@@ -86,7 +86,7 @@
     }
     // ---- the way back
     let back = '';
-    if (c0.now && c0.now !== 'own' && !pick) {
+    if (c0.now && c0.now !== 'own' && !(pick?.preset || pick?.restore)) {
       const kb = kept ? checkKept(s, who, kept) : null;
       const game = `<button class="btn small" data-act="cs-own" data-who="${who}">Put back the look the game gives ${WHO[who]}</button>`;
       back = `<div class="card"><h3 style="margin-top:0">Put ${WHO[who]}’s own look back</h3>
@@ -132,11 +132,95 @@
       <h2 class="neon ${tone} soft" style="margin:18px 0 8px">More looks for ${WHO[who]}</h2><p class="muted small" style="margin:0 0 10px">${who === 'lucia' ? 'Women’s looks go on Lucia' : 'Men’s looks go on Jason'}: a look goes on the character’s own body frame. Nobody has shown these working yet.</p>
       <div class="grid three">${other.map(p => lookCard(R, who, p, pick)).join('')}</div>
       <div style="margin-top:12px">${gen}</div>
+      ${bodySliders(s, R, who, c0, pick)}
       <div class="card" style="margin-top:18px"><h3 style="margin-top:0">After you send the save back</h3><ul class="tut-list">${TIPS.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>
       ${fold('cs-adv', `<b>Advanced: Player model swap</b> ${badge('risky', 'red')}`, `<div style="padding:10px 0">
         <p class="muted small">Changes the model the save loads in as. Nobody has shown this working: the game may ignore it, or refuse the save or crash. The confirmed looks above don’t need it.</p>${adv}</div>`)}
     </div>`;
   }
+  // =================================================================== BODY SLIDERS (1.4.2, Tanner: "the option sliders to
+  // resize body parts. Like muscle, butt, boobs, fat. With a 3d model view"). The game's own body controls (engine
+  // charlooks.py BODY SLIDERS, bodysliders.json: 35 controls, one kit per amount; tested on PS5 by community testers,
+  // not on an Xbox): the edit is charLooks[who].shape {layer: kit, or '' to take it out of the save}, alone or with a
+  // look (not with a put-back). The 3D figure is Save Garage's ui/body3d.js: a stylized three.js figure scaled from the
+  // amounts, a rough guide and not the game's body. It loads only when opened, and stays on the page between redraws
+  // (a MutationObserver puts its canvas back in the new placeholder).
+  const BS = {open: {}, view: null, host: null, who: '', failed: '', loading: false, show: false};
+  const amt = v => (v > 0 ? '+' : '') + (Math.round(v * 10) / 10).toFixed(1);
+  const GROUP_OF = n => n.split(': ')[0];
+  function sliderNow(c0, pick, x) {                 // [index into opts or -1, 'staged' | 'save' | '']
+    const sh = pick?.shape || {}, has = c0.shape || {};
+    if (x.id in sh) return [x.opts.findIndex(o => o[1] === sh[x.id]), 'staged'];
+    const i = x.opts.findIndex(o => o[1] === has[x.id]);
+    return [i, i >= 0 ? 'save' : ''];
+  }
+  function bodySliders(s, R, who, c0, pick) {
+    const SL = (R.sliders || []).filter(x => x?.id && Array.isArray(x.opts) && x.opts.length);
+    if (!SL.length || c0.problem) return '';
+    const sh = pick?.shape || {}, n = Object.keys(sh).length, inSave = Object.keys(c0.shape || {}).length, off = !!pick?.restore;
+    let grp = '';
+    const rows = SL.map(x => {
+      const [i, st] = sliderNow(c0, pick, x), zero = Math.max(0, x.opts.findIndex(o => o[0] === 0));
+      const [g, part] = x.name.split(': '), headRow = g !== grp ? `<div class="bs-g">${esc(g === 'Other' ? 'Other (the game doesn’t name these)' : g)}</div>` : '';
+      grp = g;
+      const val = i >= 0 ? amt(x.opts[i][0]) : st === 'staged' ? 'out' : '·';
+      return `${headRow}<div class="bs-row${st === 'staged' ? ' on' : ''}"><label for="bs-${who}-${x.id}">${esc(/^control /.test(part || '') ? 'Control ' + part.slice(8) : part || g)}</label>
+        <input type="range" id="bs-${who}-${x.id}" min="0" max="${x.opts.length - 1}" step="1" value="${i >= 0 ? i : zero}" data-act="bs-sl" data-who="${who}" data-layer="${x.id}" ${off ? 'disabled' : ''}>
+        <output class="bs-v">${esc(val)}</output><span class="muted small bs-n">${st === 'save' ? 'in the save' : st === 'staged' ? 'changed' : ''}</span>
+        <button class="btn small bs-x" data-act="bs-x" data-who="${who}" data-layer="${x.id}" title="${st === 'staged' ? 'Undo this slider' : 'Take this out of the save'}" ${off || !(st || i >= 0) ? 'disabled' : ''}>×</button></div>`;
+    }).join('');
+    return `<h2 class="neon ${TONE[who]} soft" style="margin:26px 0 8px">Body sliders for ${WHO[who]} ${badge('experimental', 'yellow')}</h2>
+      <p class="muted small" style="margin:0 0 10px">The game’s own body controls: ${who === 'lucia' ? 'chest, butt, hips, ' : ''}weight from −1.0 to +1.0 and muscle from 0 to 1.0 for each part of the body. They add to the body ${WHO[who]} has, ${who === 'lucia' ? 'her' : 'his'} own or a look’s. A slider you don’t touch leaves that part as it is. Tested on a PS5 by community testers, not on an Xbox yet.</p>
+      ${off ? `<div class="note yellow">${WHO[who]}’s own look is going back, which takes the sliders out. Save that first, then set sliders again.</div>` : ''}
+      <div class="row" style="margin-bottom:10px">${n ? `<span class="badge yellow">${n} slider${n === 1 ? '' : 's'} changed</span><button class="btn small" data-act="bs-clear" data-who="${who}">Undo all sliders</button>` : ''}
+        ${inSave ? `<button class="btn small danger" data-act="bs-wipe" data-who="${who}" ${off ? 'disabled' : ''}>Take every slider out of the save</button>` : ''}</div>
+      <div class="bs-wrap"><div class="card bs-list">${rows}</div>
+        <div class="card bs-3d"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>3D preview</b><span class="badge orange">approximate</span></div>
+          ${BS.show ? `<div class="bs-host" data-bs-host data-who="${who}"></div><p class="muted small bs-msg">${BS.failed ? esc(BS.failed) : ''}</p>
+            <div class="row"><button class="btn small" data-act="bs-3d" data-do="left">⟲</button><button class="btn small" data-act="bs-3d" data-do="right">⟳</button><button class="btn small" data-act="bs-3d" data-do="in">+</button><button class="btn small" data-act="bs-3d" data-do="out">−</button><button class="btn small" data-act="bs-3d" data-do="reset">Reset</button><button class="btn small" data-act="bs-3d" data-do="spin">Turntable</button></div>`
+            : `<button class="btn go" data-act="bs-show">Show the 3D figure</button>`}
+          <p class="muted small" style="margin-top:8px">A stylized figure, not the game’s body: weight, muscle, chest, butt, hips and thighs change the matching part, so you can see roughly what the sliders do. Drag to turn it. The real body shows in the game once you save and load.</p></div></div>
+      <p class="muted small">Extreme values look extreme in the game, and clothes stretch with the body. To go back, take the sliders out or put the own look back.</p>`;
+  }
+  // the figure: the amounts the sliders show now (read from the page, so it follows a drag), named regions only
+  function bsRegions(who) {
+    const f = P.slot()?.file, R = f ? DATA['items|' + f]?.charLooks : null, out = {};
+    for (const el of document.querySelectorAll(`input[data-act="bs-sl"][data-who="${who}"]`)) {
+      const x = (R?.sliders || []).find(y => y.id === el.dataset.layer), o = x?.opts[+el.value];
+      const st = x && sliderNow(R.characters?.[who] || {}, clx(f)[who], x);
+      if (x && o && typeof o[0] === 'number' && (st[1] || el.dataset.moved)) out[x.name] = o[0];
+    }
+    return out;
+  }
+  async function bsMount() {
+    const ph = document.querySelector('[data-bs-host]');
+    if (!ph) { if (BS.host && !document.contains(BS.host)) { BS.view?.dispose?.(); Object.assign(BS, {view: null, host: null, who: ''}); } return; }
+    const who = ph.dataset.who === 'jason' ? 'jason' : 'lucia';
+    if (!BS.host) { BS.host = document.createElement('div'); BS.host.className = 'bs-canvas'; }
+    if (BS.host.parentNode !== ph) ph.append(BS.host);
+    if (BS.view) { if (BS.who !== who) { BS.view.setFigure(who); BS.who = who; } BS.view.resize?.(); BS.view.setRegions(bsRegions(who)); return; }
+    if (BS.loading || BS.failed) return;
+    BS.loading = true;
+    try {
+      const mod = await import(new URL('body3d.js', document.baseURI).href);   // ui/body3d.js (this file is in ui/ple/)
+      BS.view = new mod.BodyPreview(BS.host, {quality: 'web'});
+      BS.view.setFigure(who); BS.who = who; BS.view.setRegions(bsRegions(who));
+    } catch (e) { BS.failed = 'The 3D figure couldn’t start on this PC (WebGL isn’t available). The sliders work without it.'; rerender(); }
+    BS.loading = false;
+  }
+  new MutationObserver(() => { if (BS.show) bsMount(); }).observe(document.getElementById('view') || document.body, {childList: true, subtree: true});
+  function bsSet(f, who, layer, kit) {              // kit: a kit, '' (take it out of the save) or null (undo the slider)
+    const c = clx(f), pk = c[who] || {};
+    if (pk.restore) return;
+    const R = DATA['items|' + f]?.charLooks, c0 = R?.characters?.[who];
+    if (c0?.now === 'own' && !Object.keys(c0.shape || {}).length) keep(P.slot(), who, c0.own);   // the own look kept first
+    const shape = {...(pk.shape || {})};
+    if (kit === null) delete shape[layer]; else shape[layer] = kit;
+    const {shape: _old, ...rest} = pk;
+    const next = Object.keys(shape).length ? {...rest, shape} : rest;
+    stage(f, who, Object.keys(next).length ? next : null);
+  }
+
   // GTA's joaat, for a typed model name (the engine takes the hash)
   function joaat(str) {
     let h = 0;
@@ -145,6 +229,7 @@
     return h.toString(16).padStart(8, '0');
   }
   const modelName = (MC, id) => (MC?.models || []).find(m => m.id === id)?.name || CS.mcNames?.[id] || id;
+  const shapeOf = (f, who) => { const sh = clx(f)[who]?.shape; return sh && Object.keys(sh).length ? {shape: {...sh}} : {}; };
   function stage(f, who, v) { const c = clx(f); if (v) c[who] = v; else delete c[who]; prune(X(f)); save(); }
 
   // =================================================================== MY SAVES
@@ -203,7 +288,9 @@
     for (const [w, v] of Object.entries(x.charLooks || {})) {
       if (v.restore) out.push(`${WHO[w]}: own look put back${v.restore.anyway ? ' (anyway)' : ''} (experimental)`);
       else if (v.preset === 'own') out.push(`${WHO[w]}: the look the game gives put back (experimental)`);
-      else out.push(`${WHO[w]}: ${R ? lookName(R, w, v.preset) : v.preset}’s look (${(v.parts || []).join(', ')}) (experimental)`);
+      else if (v.preset) out.push(`${WHO[w]}: ${R ? lookName(R, w, v.preset) : v.preset}’s look (${(v.parts || []).join(', ')}) (experimental)`);
+      const n = Object.keys(v.shape || {}).length;
+      if (n) out.push(`${WHO[w]}: ${n} body slider${n === 1 ? '' : 's'} ${Object.values(v.shape).every(k => k === '') ? 'taken out' : 'changed'} (experimental)`);
     }
     if (x.mmChar?.model) out.push(`Player model swap → ${modelName(f ? DATA['mmchar|' + f] : null, x.mmChar.model)} (risky)`);
     return out;
@@ -219,14 +306,15 @@
         if (!p) return true;
         const c0 = R.characters?.[who];
         if (c0?.now === 'own') await keep(s, who, c0.own);           // the own look kept before the first swap
-        stage(f, who, {preset: id, parts: partsOf(p)}); toast(`${p.name}’s look is ready for ${WHO[who]}. Save it on Save & download.`, 'green'); return true;
+        stage(f, who, {preset: id, parts: partsOf(p), ...shapeOf(f, who)}); toast(`${p.name}’s look is ready for ${WHO[who]}. Save it on Save & download.`, 'green'); return true;
       }
-      case 'cs-undo': stage(f, b.dataset.who, null); return true;
-      case 'cs-own': stage(f, b.dataset.who, {preset: 'own', parts: ['face', 'hair', 'body']}); return true;
+      case 'cs-undo': { const sh = shapeOf(f, b.dataset.who); stage(f, b.dataset.who, sh.shape ? sh : null); return true; }
+      case 'cs-own': stage(f, b.dataset.who, {preset: 'own', parts: ['face', 'hair', 'body'], ...shapeOf(f, b.dataset.who)}); return true;
       case 'cs-restore': case 'cs-anyway': {
         const who = b.dataset.who, kept = keptAll()?.[keptKey(f, who)];
         if (!kept) return true;
         if (a === 'cs-anyway' && await P.ask(`Put ${WHO[who]}’s own look back anyway?`, `<p class="muted">The face, hair and body from the kept copy replace the look on now. Clothes and what was bought since stay. Keep a backup of your save.</p>`, [['yes', 'Put it back anyway']]) !== 'yes') return true;
+        if (shapeOf(f, who).shape) toast('Putting the own look back takes the body sliders out too: set them again after you save.', 'yellow', 7000);
         stage(f, who, {restore: {...restoreOf(kept), ...(a === 'cs-anyway' ? {anyway: true} : {})}}); return true;
       }
       case 'cs-gen': CS.gen = true; rerender(); return true;
@@ -239,6 +327,24 @@
         const id = /^[0-9a-f]{8}$/i.test(t) ? t.toLowerCase() : joaat(t);
         (CS.mcNames ||= {})[id] = /^[0-9a-f]{8}$/i.test(t) ? t : `${t} (${id})`;
         X(f).mmChar = {model: id}; save(); return true;
+      }
+      // ---- Body sliders
+      case 'bs-x': {
+        const who = b.dataset.who, R = DATA['items|' + f]?.charLooks, staged = (clx(f)[who]?.shape || {})[b.dataset.layer] !== undefined;
+        bsSet(f, who, b.dataset.layer, staged ? null : ''); return true;
+      }
+      case 'bs-clear': { const who = b.dataset.who, pk = clx(f)[who]; if (pk) { const {shape: _s, ...rest} = pk; stage(f, who, Object.keys(rest).length ? rest : null); } return true; }
+      case 'bs-wipe': {
+        const who = b.dataset.who, has = DATA['items|' + f]?.charLooks?.characters?.[who]?.shape || {};
+        if (await P.ask(`Take every slider out of ${WHO[who]}’s body?`, '<p class="muted">Every body slider kit in the save comes out when you save, so the body is the look’s own again.</p>', [['yes', 'Take them out']]) !== 'yes') return true;
+        const pk = clx(f)[who] || {}; stage(f, who, {...pk, shape: Object.fromEntries(Object.keys(has).map(l => [l, '']))}); return true;
+      }
+      case 'bs-show': BS.show = true; BS.failed = ''; rerender(); return true;
+      case 'bs-3d': {
+        const v = BS.view; if (!v) return true;
+        const d = b.dataset.do;
+        if (d === 'left' || d === 'right') v.rotate(d === 'left' ? -0.4 : 0.4); else if (d === 'in' || d === 'out') v.zoom(d === 'in' ? 0.85 : 1 / 0.85); else if (d === 'reset') v.reset(); else if (d === 'spin') v.setSpin(!v.spin);
+        return true;
       }
       // ---- My saves
       case 'ms-reload': MS.at = 0; rerender(); return true;
@@ -273,6 +379,11 @@
         c.parts = all.filter(g => set.has(g)); save(); return true;
       }
       case 'cs-mcok': CS.mcOk = t.checked; rerender(); return true;
+      case 'bs-sl': {                                 // a slider let go: its kit into the pick
+        const R = DATA['items|' + f]?.charLooks, x = (R?.sliders || []).find(y => y.id === t.dataset.layer), o = x?.opts[+t.value];
+        if (o) bsSet(f, t.dataset.who, x.id, o[1]);
+        return true;
+      }
       case 'cs-model': { if (!f) return true; if (t.value) X(f).mmChar = {model: t.value}; else delete X(f).mmChar; prune(X(f)); save(); return true; }
     }
     return false;
@@ -280,6 +391,13 @@
   INPUTS.push(t => {
     if (t.id === 'cs-q') { CS.q = t.value; CS.n = 40; clearTimeout(CS.t); CS.t = setTimeout(rerender, 220); return true; }
     if (t.id === 'cs-mctxt') { CS.mcTxt = t.value; return true; }
+    if (t.dataset?.act === 'bs-sl') {                // dragging: the number and the figure follow, nothing staged yet
+      const f = P.slot()?.file, R = f ? DATA['items|' + f]?.charLooks : null, x = (R?.sliders || []).find(y => y.id === t.dataset.layer), o = x?.opts[+t.value];
+      t.dataset.moved = '1';
+      const out = t.parentElement?.querySelector('.bs-v'); if (out && o) out.textContent = amt(o[0]);
+      if (BS.view && o) BS.view.setRegions(bsRegions(t.dataset.who));
+      return true;
+    }
     return false;
   });
 })();
