@@ -2053,9 +2053,21 @@
   // writes: the game changed it when the car spawned (t84: the '80 Impaler lost e27a9e34 and showed a gold face; the
   // Jugular lost the whole group and showed matte rims).
   const RIMC_FILL = '785d7af9';
-  const RIMC = {chrome: {label: 'Chrome (the factory group; the game may change it, see below)', add: [...RIMC_CHROME]},
-    ladybug: {label: 'Ladybug red (as the shop paints it)', add: [...RIMC_MARK, RIMC_FILL, '13aec162', '7058ac06', '751ff244', '4c43609e', '50ef37b2', 'bea99429']},
-    icewhite: {label: 'Ice white (as the shop paints it)', add: [...RIMC_MARK, RIMC_FILL, '5e7b5550', 'a946ba61', 'b4e3c3fc', '161fb7e1', '4190b78a', '1c065038']}};
+  // LIP AND GOLD (1.4.11; second shop visit, t85, Dec 17 10:55 am). Every shop paint job adds the same three words
+  // (RIMC_SHOP) and a 6-word LIP block after the fill: chrome lip in all three chrome-lip jobs (Daily, Slick, Jumbo), gold
+  // lip on Everyday Donk. Ice white also adds 8702620f (Slick, Jumbo). Gold fill = the chrome group without e27a9e34: the
+  // '80 Impaler's config 8 is built that way, and the game put spawned config-8 cars back to it (Tiny Donk: "already had
+  // gold fill and chrome lip"). Chrome stays on a car whose factory build is chrome (t85: config 5 kept all 6 words
+  // through a spawn); on other models the game put its own back (t84), so Chrome and Gold are experimental.
+  const RIMC_SHOP = ['24057d0a', 'b5b05fd4', '58b6bea4'], RIMC_ICE_X = '8702620f';
+  const RIMC = {chrome: {label: 'Chrome (experimental)', add: [...RIMC_CHROME, ...RIMC_SHOP]},
+    gold: {label: 'Gold (experimental)', add: [...RIMC_CHROME.filter(w => w !== 'e27a9e34'), ...RIMC_SHOP]},
+    ladybug: {label: 'Ladybug red (as the shop paints it)', add: [...RIMC_MARK, RIMC_FILL, '13aec162', '7058ac06', '751ff244', '4c43609e', '50ef37b2', 'bea99429', ...RIMC_SHOP]},
+    icewhite: {label: 'Ice white (as the shop paints it)', add: [...RIMC_MARK, RIMC_FILL, '5e7b5550', 'a946ba61', 'b4e3c3fc', '161fb7e1', '4190b78a', '1c065038', RIMC_ICE_X, ...RIMC_SHOP]}};
+  const LIPS = {chrome: {label: 'Chrome lip', add: ['08179f1f', '9ddff290', '4ec9642f', '670d140a', '721b6413', '81ed9936']},
+    gold: {label: 'Gold lip', add: ['a2d39e3d', 'e4a7267c', '7497323e', 'a60c3676', '3496abce', '8a2f0dc8']}};
+  const lipWords = words => Object.values(LIPS).flatMap(L => L.add).filter(w => words.includes(w));
+  const lipNow = words => Object.entries(LIPS).find(([, L]) => L.add.every(w => words.includes(w)))?.[0] || (lipWords(words).length ? 'mixed' : '');
   const LIPC = {chrome: {label: 'Chrome lip', add: [...RIMC_LIP_CHROME]}, black: {label: 'Black lip (the factory one)', add: [...RIMC_LIP_DEFAULT]}};
   // a car's rim colour group in its words: [words] (chrome, or the marker words and the 6 after the last of them), or []
   function rimColourOf(words) {
@@ -2064,7 +2076,9 @@
     if (!at.length) return RIMC_CHROME.filter(w => words.includes(w));
     const last = Math.max(...at);
     const n = words[last + 1] === RIMC_FILL ? 7 : 6;        // the shop's block: markers, 785d7af9, 6 colour words
-    return [...at.map(i => words[i]), ...words.slice(last + 1, last + 1 + n)];
+    const blk = words.slice(last + 1, last + 1 + n);
+    if (words[last + 1 + n] === RIMC_ICE_X) blk.push(RIMC_ICE_X);   // ice white's extra word right after it
+    return [...at.map(i => words[i]), ...blk];
   }
   function rimColourSet(file, v, choice) {
     const g = draft(file).garage, words = v.partWords || v.mods?.words || [];
@@ -2080,14 +2094,14 @@
     if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key];
     saveDraft();
   }
-  // the lip on its own (LIPC): the car's own lip group out, the picked one in
+  // the lip as the shop writes it (LIPS): the other lip's words out, the picked one's in, with the shop's three words
   function rimLipSet(file, v, choice) {
     const g = draft(file).garage, words = v.partWords || v.mods?.words || [];
     (g.swap[v.key] ||= {});
     delete g.swap[v.key].rimlip;
-    const L = LIPC[choice];
-    if (L) { const mine = rimLipOf(words), add = L.add.filter(w => !words.includes(w)), remove = mine.filter(w => !L.add.includes(w));
-      if (add.length || remove.length) g.swap[v.key].rimlip = {part: null, slot: 'rimlip', label: 'Rim lip colour', name: L.label, add, remove}; }
+    const L = LIPS[choice];
+    if (L) { const want = [...L.add, ...RIMC_SHOP], add = want.filter(w => !words.includes(w)), remove = lipWords(words).filter(w => !L.add.includes(w));
+      if (add.length || remove.length) g.swap[v.key].rimlip = {part: null, slot: 'rimlip', label: 'Rim lip', name: L.label, add, remove}; }
     if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key];
     saveDraft();
   }
@@ -3470,17 +3484,24 @@
     // rims (Donk Deep Dish, Classic Donk) it showed on the LIP, and the face came out gold on the '80 Impaler whatever it was
     // set to. Matte chrome on the Jugular is NOT the paint finish (t84: Gloss, Smooth Gloss, Chrome paint all stayed matte).
     const cardRimCol = () => `${(() => { const G2 = S.garage[s.file], cw = c => c.partWords || c.mods?.words || [], others = (G2?.vehicles || []).filter(c => c.key !== v.key && rimColourOf(cw(c)).length >= 6 && !RIMC_CHROME.every(w => cw(c).includes(w)));
-            const cur = d.swap[v.key]?.rimcol, mine = cw(v), now = rimColourOf(mine);
-            const nowTxt = !now.length ? 'the game’s default' : RIMC_CHROME.every(w => now.includes(w)) ? 'chrome' : RIMC.ladybug.add.every(w => now.includes(w)) ? 'ladybug red' : 'a shop color';
+            const cur = d.swap[v.key]?.rimcol, curLip = d.swap[v.key]?.rimlip, mine = cw(v), now = rimColourOf(mine), ln = lipNow(mine);
+            const has = arr => arr.every(w => mine.includes(w));
+            const nowTxt = !now.length ? 'the game’s default' : RIMC_CHROME.every(w => now.includes(w)) ? 'chrome' : now.length === 5 && !now.includes('e27a9e34') && now.every(w => RIMC_CHROME.includes(w)) ? 'gold'
+              : has(RIMC.ladybug.add.slice(0, 10)) ? 'ladybug red' : has(RIMC.icewhite.add.slice(3, 10).filter(w => w !== '5e7b5550')) ? 'ice white' : 'a shop color';
+            const lipTxt = ln === 'chrome' ? 'chrome lip' : ln === 'gold' ? 'gold lip' : ln === 'mixed' ? 'parts of both lips' : 'the car’s own (none bought)';
             const curName = x => x ? x.name : '', fin = v.paintFinish?.item && (S.garage[s.file]?.paintFinishes?.items || []).find(x => x.item === v.paintFinish.item)?.name;
             return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Rim color <span class="badge yellow">experimental</span></h4>
             <select data-act="mx-rimcol" data-key="${esc(v.key)}" style="width:100%"><option value="">${cur ? 'Leave it as it is now' : 'As it is now'}</option>
               ${Object.entries(RIMC).map(([k, x]) => `<option value="${k}" ${curName(cur) === x.label ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}
               ${others.map(c => `<option value="${esc(c.key)}" ${curName(cur) === 'Same as your ' + c.label ? 'selected' : ''}>Same as your ${esc(c.label)}${c.plate ? ' (' + esc(c.plate.replace(/\s+/g, ' ')) + ')' : ''}</option>`).join('')}</select>
             <p class="muted small" style="margin:6px 0 0">Now: ${esc(nowTxt)}</p>
-            <p class="muted small" style="margin:8px 0 0"><b>This is the shop’s Color fill: the face of the rim.</b> Ladybug red and Ice white are written the way the game’s mod shop paints them (copied from a PS5 shop visit). The lip is picked apart in the shop (gold or chrome lip) and isn’t offered here yet.</p>
-            <p class="muted small" style="margin:6px 0 0"><b>Chrome</b> is the factory chrome group, not what the shop writes. In a PS5 test the game changed it when the car spawned: a gold face on the ’80 Impaler, matte rims on the Jugular. A shop-painted color stayed as painted.</p>
-            <p class="muted small" style="margin:6px 0 0"><b>Another color, like gold?</b> Paint one car’s rims that color at a shop in the game, save, and download again. That car then shows up here as “Same as your …”, so any other car can get the same color.</p></div>`; })()}`;
+            <h4 style="margin:12px 0 6px">Lip</h4>
+            <select data-act="mx-rimlip" data-key="${esc(v.key)}" style="width:100%"><option value="">${curLip ? 'Leave it as it is now' : 'As it is now'}</option>
+              ${Object.entries(LIPS).map(([k, x]) => `<option value="${k}" ${curName(curLip) === x.label ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select>
+            <p class="muted small" style="margin:6px 0 0">Now: ${esc(lipTxt)}</p>
+            <p class="muted small" style="margin:8px 0 0"><b>Rim color is the shop’s Color fill (the face); Lip is the shop’s lip.</b> Ladybug red, Ice white, Chrome lip and Gold lip are written exactly the way the game’s mod shop writes them (copied from PS5 shop visits).</p>
+            <p class="muted small" style="margin:6px 0 0"><b>Chrome and Gold</b> aren’t shop colors: they come from the game’s factory builds. In PS5 tests a car the factory builds with chrome rims kept chrome, but on other cars the game changed the face back when the car spawned (the ’80 Impaler went gold, the Jugular matte). Try them, and check in the game.</p>
+            <p class="muted small" style="margin:6px 0 0"><b>Another shop color?</b> Paint one car’s rims that color at a shop in the game, save, and download again. That car then shows up here as “Same as your …”, so any other car can get the same color.</p></div>`; })()}`;
     const cardEngine = () => `${(() => { const fam = engineFam(s.file, v), now = engineNow(s.file, v), L = ENGINE_FAM[fam];
             if (NO_ENGINE.includes(v.model) && !now) return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Engine upgrade</h4><p class="muted small" style="margin:0">Scooters don’t get any faster from engine upgrades (tested on a PS5 on the Fan-E, the mobility scooter and the Nimbe), so there’s no option here.</p></div>`;
             return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Engine upgrade <span class="badge yellow">experimental</span></h4>
@@ -5428,6 +5449,8 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.11', 'Dec 17, 2026', [
+      '<b>Rim lip</b> is back, done right this time: <b>Chrome lip</b> or <b>Gold lip</b>, written the way the game’s mod shop writes them (copied from PS5 shop visits). Rim color adds <b>Gold</b> (experimental), and every color now carries the shop’s own marks.']],
     ['1.4.10', 'Dec 17, 2026', [
       '<b>Rim color</b> now writes the mod shop’s own Color fill (the face of the rim), copied from a PS5 shop visit: <b>Ladybug red</b> was one code short before, and <b>Ice white</b> is new. “Same as your …” copies a shop-painted color whole.']],
     ['1.4.9', 'Dec 17, 2026', [
@@ -6306,6 +6329,7 @@
     else if (t.dataset.act === 'mx-engine') { const G = S.garage[s.file], v = carOf(s.file, t.dataset.key); if (v) { engineSet(s.file, v, t.value || ''); M3SIG = ''; render(true); } }
     else if (t.dataset.act === 'mx-light') { const G = S.garage[s.file], v = carOf(s.file, t.dataset.key); if (v && LIGHTS[t.dataset.kind]) { lightSet(s.file, v, t.dataset.kind, t.value || ''); M3SIG = ''; render(true); } }
     else if (t.dataset.act === 'cfg-sel') { (S.cfgSel ||= {})[t.dataset.key] = t.value; render(true); }
+    else if (t.dataset.act === 'mx-rimlip') { const v = carOf(s.file, t.dataset.key); if (v) { rimLipSet(s.file, v, t.value || null); M3SIG = ''; render(true); } }
     else if (t.dataset.act === 'mx-rimcol') { const G = S.garage[s.file], v = carOf(s.file, t.dataset.key); if (v) { rimColourSet(s.file, v, t.value || null); M3SIG = ''; render(true); } }
     else if (t.dataset.act === 'mx-susp') { const G = S.garage[s.file], v = carOf(s.file, t.dataset.key); if (v) { suspSet(s.file, v, t.value || null); M3SIG = ''; render(true); } }
     else if (t.dataset.act === 'mx-dually') { (S.mx ||= {}).dually = t.checked; render(true); }
