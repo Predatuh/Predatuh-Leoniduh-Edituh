@@ -20,8 +20,24 @@
   // =================================================================== CHARACTER SWAP
   const CS = {who: 'lucia', q: '', n: 40, gen: false, mcOk: false, mcTxt: '', kb: {}, kept: {}};
   const PART_NAME = {face: 'Face and make-up', hair: 'Hair', body: 'Body and skin', outfit: 'Her clothes (the outfit she wears)'};
-  const TIPS = ['In GTA VI, load the save as Jason, then switch to Lucia (or the other way round for Jason).', 'If the look doesn’t show, load the save a second time.',
-    'Another save slot may keep the old look until you load that slot again.'];
+  // LOADING A LOOK (1.4.14, Tanner: "add the steps about the saves and reloading so people dont say its not working").
+  // Save Garage's own guidance (its classic editor, CL_STEP_*, 1.59.0 jasonlook and 1.61.0 npcapply: about 11 players
+  // loaded in as plain Jason or Lucia, or with the old hair, after a swap): a look is written into the edited save only,
+  // Continue loads the Autosave, and the game sometimes builds the old look on the first load (some players needed 2
+  // to 4 loads of the same save; nothing in the save changes between loads). The one Jason look confirmed on a PS5
+  // (Niko) showed only after loading the edited slot by hand from Load Game: a normal start showed Jason.
+  const isAutosave = s => !!s && (s.file === 'sdimg_sce_sdmemory' || !!(s.xboxContainer && s.inner === 'SARC0015'));
+  const LOAD_STEPS = auto => [
+    auto ? 'Start GTA VI and load it with <b>Continue</b>, before you load anything else (this is your Autosave).'
+      : 'Start GTA VI and go to Story Mode → <b>Load Game</b>, then pick the save you edited. <b>Not Continue</b>, and not the Autosave: Continue loads the Autosave, and only the save you edited has the new look.',
+    '<b>Still look like Jason or Lucia, or have the old hair? Load that same save again.</b> The game sometimes builds the old look on the first load. Some players needed 2 to 4 loads. Nothing in the save changes between loads, so it’s safe.',
+    'Once the new look shows, <b>make a manual save in the game</b> (pause menu → Game → Save) and load that save from now on.',
+    'Still wrong after a few loads? Put the own look back in <a href="#/charswap">Character swap</a>, or try another look.'];
+  const loadSteps = (s, title = 'To see the new look in the game') => `<p style="margin:0 0 6px"><b>${esc(title)}:</b></p><ol class="tut-list">${LOAD_STEPS(isAutosave(s)).map(t => `<li>${t}</li>`).join('')}</ol>`;
+  P.lookSteps = loadSteps;                          // the Send back card (app.js) shows them after a save with a look
+  // FEATURED LOOKS (1.4.14, Tanner: "add kodak on the main list of npc available for jason"): generated looks players
+  // use, on the main list (engine charlooks.PLE_FEATURED, read()'s 'featured'), with what players reported.
+  const FEATURED_NOTE = {tal_kb: 'Players use Kodak on Jason on PS5. Most see his face and hair (the wicks). Some load in as plain Jason at first: load the save again (steps below). Jason keeps his own clothes; Kodak’s chain can go on with it.'};
   const LOOKS = f => data('items', f, '/api/items?file=' + q(f));
   const clx = f => (X(f).charLooks ||= {});
   const keptKey = (f, who) => `${P.ST?.console?.hostId || 'pc'}|${f}|${who}`;
@@ -64,9 +80,9 @@
   const firstParts = p => partsOf(p).filter(g => g !== 'outfit' || !pieceOnly(p));
   function lookCard(R, who, p, pick) {
     const on = pick?.preset === p.id, tone = TONE[who];
-    const tag = p.confirmed ? badge('reported working on PS5 and Xbox', 'green') : p.src === 'community' ? badge('from a community save, not tested', 'orange') : badge('not tested yet', 'orange');
+    const tag = p.confirmed ? badge('reported working on PS5 and Xbox', 'green') : p.featured ? badge('players use it · mixed reports', 'yellow') : p.src === 'community' ? badge('from a community save, not tested', 'orange') : badge('not tested yet', 'orange');
     return `<div class="card cs-look${on ? ' on' : ''}"><div class="row" style="justify-content:space-between;align-items:baseline"><b class="neon ${tone} soft" style="font-size:18px">${esc(p.name)}</b>${tag}</div>
-      ${p.about || p.note ? `<p class="muted small" style="margin:4px 0 0">${esc(p.about || p.note)}</p>` : ''}
+      ${p.about || p.note || FEATURED_NOTE[p.id] ? `<p class="muted small" style="margin:4px 0 0">${esc(p.about || p.note || FEATURED_NOTE[p.id])}</p>` : ''}
       <p class="muted small" style="margin:4px 0 8px">Changes: ${esc(partsOf(p).map(g => partName(p, g).replace(' (the outfit she wears)', '')).join(', '))}${p.faceOnly ? ' · face only of its own' : ''}</p>
       ${on ? `<button class="btn small danger" data-act="cs-undo" data-who="${who}">Undo</button>` : `<button class="btn small ${p.confirmed ? 'go' : ''}" data-act="cs-pick" data-who="${who}" data-id="${esc(p.id)}">Use this look</button>`}</div>`;
   }
@@ -89,7 +105,8 @@
         <p style="margin:8px 0">${pick.restore ? `${WHO[who]}’s own look goes back${pick.restore.anyway ? ' (anyway: face, hair and body from the kept copy)' : ''}.` : pick.preset === 'own' ? `The look the game gives ${WHO[who]} at the start goes back.` : `<b>${esc(lookName(R, who, pick.preset))}</b>’s look goes on ${WHO[who]}.`}</p>
         ${p && pick.preset !== 'own' && parts.length > 1 ? `<div class="row">${parts.map(g => `<label class="check small"><input type="checkbox" data-act="cs-part" data-who="${who}" data-part="${g}" ${(pick.parts || parts).includes(g) ? 'checked' : ''}> ${esc(partName(p, g))}</label>`).join('')}</div>` : ''}
         ${p && pieceOnly(p) && parts.includes('outfit') ? `<p class="muted small" style="margin:6px 0 0">${esc(p.pieces.note || '')}</p>` : ''}
-        <p class="muted small" style="margin:8px 0 0">${P.isDirty?.(f) === false && savedPick(s, who, pick) ? `Saved in this save. To take it off again, press Undo and save again: the save is rebuilt from your download without it.` : `Saved with your other edits on <a href="#/save">Save &amp; download</a>.`}</p></div>`;
+        <p class="muted small" style="margin:8px 0 0">${P.isDirty?.(f) === false && savedPick(s, who, pick) ? `Saved in this save. To take it off again, press Undo and save again: the save is rebuilt from your download without it.` : `Saved with your other edits on <a href="#/save">Save &amp; download</a>.`}</p>
+        ${pick.preset && pick.preset !== 'own' ? `<div class="note yellow" style="margin-top:10px">${loadSteps(s, 'After you send it back, to see the look')}</div>` : ''}</div>`;
     }
     // ---- the way back
     let back = '';
@@ -106,7 +123,7 @@
     }
     // ---- the looks
     const list = (R.presets?.[who] || []).filter(p => p.id !== 'own');
-    const conf = list.filter(PRIMARY), other = list.filter(p => !PRIMARY(p));
+    const conf = list.filter(PRIMARY), feat = list.filter(p => !PRIMARY(p) && p.featured), other = list.filter(p => !PRIMARY(p) && !p.featured);
     const G = CS.gen ? data('clgen', '*', '/api/charlooks/presets') : null;
     if (G) CS.genList = G;
     let gen = '';
@@ -130,17 +147,18 @@
         ${mpick ? '<button class="btn small danger" data-act="cs-mcundo">Undo</button>' : ''}</div>`;
     const charTab = w => `<button class="tn-seg${w === who ? ' on' : ''}" data-act="cs-who" data-who="${w}">${WHO[w]}${clx(f)[w] ? ' •' : ''}</button>`;
     return `<div class="page">${head('Character swap', 'pink', lead)}
-      <div class="note yellow"><b>Experimental.</b> Looks other than the four confirmed ones haven’t been shown working in the game yet: it may not show the look, or show it broken (no face, the wrong skin). Keep a backup of your save; the way back is on this page.</div>
+      <div class="note yellow"><b>Experimental.</b> Looks other than the four confirmed ones haven’t been shown working in the game yet: it may not show the look, or show it broken (no face, the wrong skin). Keep a backup of your save; the way back is on this page. Loaded in as plain Jason or Lucia? See the loading steps at the bottom: the game often needs the save loaded more than once.</div>
       <div class="row" style="margin:14px 0"><div class="tn-segs">${charTab('lucia')}${charTab('jason')}</div>
         <span class="muted small">${WHO[who]} now: <b>${esc(lookName(R, who, nowId || 'own'))}</b>${nowId && nowId !== 'own' ? ' (another character’s look)' : ''}</span></div>
       ${c0.problem ? `<div class="note red">${esc(errText({code: c0.problem}))}</div>` : ''}
       ${staged}${back}
       ${conf.length ? `<h2 class="neon ${tone} soft" style="margin:18px 0 8px">Confirmed looks</h2><p class="muted small" style="margin:0 0 10px">These copy community saves that players report working on PS5 and Xbox.</p><div class="grid three">${conf.map(p => lookCard(R, who, p, pick)).join('')}</div>` : ''}
+      ${feat.length ? `<h2 class="neon ${tone} soft" style="margin:18px 0 8px">Popular with players</h2><p class="muted small" style="margin:0 0 10px">Looks players use on ${WHO[who]}. Not confirmed for everyone: follow the loading steps at the bottom of this page.</p><div class="grid three">${feat.map(p => lookCard(R, who, p, pick)).join('')}</div>` : ''}
       <h2 class="neon ${tone} soft" style="margin:18px 0 8px">More looks for ${WHO[who]}</h2><p class="muted small" style="margin:0 0 10px">${who === 'lucia' ? 'Women’s looks go on Lucia' : 'Men’s looks go on Jason'}: a look goes on the character’s own body frame. Nobody has shown these working yet.</p>
       <div class="grid three">${other.map(p => lookCard(R, who, p, pick)).join('')}</div>
       <div style="margin-top:12px">${gen}</div>
       ${bodySliders(s, R, who, c0, pick)}
-      <div class="card" style="margin-top:18px"><h3 style="margin-top:0">After you send the save back</h3><ul class="tut-list">${TIPS.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>
+      <div class="card tube ${tone}" style="margin-top:18px"><h3 style="margin-top:0">Loading in as plain ${WHO[who]}? Read this</h3>${loadSteps(s, 'After you send the save back')}</div>
       ${fold('cs-adv', `<b>Advanced: Player model swap</b> ${badge('risky', 'red')}`, `<div style="padding:10px 0">
         <p class="muted small">Changes the model the save loads in as. Nobody has shown this working: the game may ignore it, or refuse the save or crash. The confirmed looks above don’t need it.</p>${adv}</div>`)}
     </div>`;

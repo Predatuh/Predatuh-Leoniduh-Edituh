@@ -2750,6 +2750,13 @@ def cache_missing(t, who):
     return not (worn & have)
 
 
+# Predatuh's Leoniduh Edituh (1.4.14, Tanner: "add kodak on the main list of npc available for jason"): generated looks
+# that players use, put on the page's main list (read()'s 'presets', with 'featured': True) and not only behind the
+# search of the game's people. The write is the generated look's, unchanged. Kodak: Save Garage's notes (PLAYER_CONFIRMED
+# comment) say his face and hair show for most players, and several loaded in as plain Jason (the load steps help).
+PLE_FEATURED = (('jason', 'tal_kb'),)
+
+
 def read(b, lazy=False):
     """{'presets': {who: [{'id', 'name', 'about', 'model', 'src', 'outfits', 'kits': {group: n}, 'outfit': {'kits',
     'label', 'flag', 'allowUnwritten'} | None, 'left': [[kit, state]] (outfit pieces left out), 'npcOnly': [[kit, state]]
@@ -2788,6 +2795,12 @@ def read(b, lazy=False):
                                     **({'redraw': True} if (who, pid) in REDRAW_ZONE1 else {}),   # vickiredraw2-164
                                     **({'fromSave': True} if p.get('community') else {}), **pieces_entry(p),
                                     **add_pieces_entry(p), **look_note(p)}, p))
+    for (who, pid) in (PLE_FEATURED if lazy else ()):     # PLE: a generated look players use, on the main list too
+        p = PRESETS.get((who, pid))
+        if p:
+            lst = out['presets'][who]
+            lst[:] = [x for x in lst if x.get('id') != pid]
+            lst.insert(0, {**_players(_short(p), p), 'featured': True})
     try:
         t = fl.Save(b).text(LOOKS)
     except Exception:

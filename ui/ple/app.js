@@ -158,8 +158,8 @@
     const d = DRAFT[file] ||= {};
     d.money ||= {}; d.ammo ||= {}; d.items ||= {}; d.outfitEditor ||= {}; d.removeClothing ||= {}; d.naked ||= []; d.x ||= {};
     d.garage ||= {}; const g = d.garage;
-    g.add ||= []; g.plates ||= {}; g.upgrades ||= {}; g.mods ||= {}; g.untrack ||= {}; g.parts ||= {}; g.own ||= {}; g.swap ||= {}; g.reset ||= {}; g.shared ||= []; g.names ||= {}; g.force ||= {};
-    for (const sw of Object.values(g.swap)) if (sw && sw['tune:noair']) delete sw['tune:noair'];   // 1.4.13: the No air switch is gone g.remove ||= {};
+    g.add ||= []; g.plates ||= {}; g.upgrades ||= {}; g.mods ||= {}; g.untrack ||= {}; g.parts ||= {}; g.own ||= {}; g.swap ||= {}; g.reset ||= {}; g.shared ||= []; g.names ||= {}; g.force ||= {}; g.remove ||= {};
+    for (const sw of Object.values(g.swap)) if (sw && sw['tune:noair']) delete sw['tune:noair'];   // 1.4.13: the No air switch is gone
     g.bp ||= {}; g.finish ||= {}; g.owners ||= {}; g.specs ||= {}; g.sirens ||= {}; g.cond ||= {}; g.trunks ||= {};   // 1.2.2 car extras
     return d;
   }
@@ -4912,11 +4912,16 @@
     if (!ST.paired) return 'Pair this PC with your PS5 on Home first.';
     return '';
   }
+  // 1.4.14 (Tanner: "add the steps about the saves and reloading so people dont say its not working"): the first save
+  // with a Character swap look or model swap in its edits (more4.js's load steps are shown on the done card for it)
+  const lookSent = () => slots().find(s => { const x = draft(s.file)?.x || {};
+    return Object.keys(x.charLooks || {}).some(k => k !== 'experimental') || !!x.mmChar?.model; }) || null;
   function sendBackCard(busy) {
     const j = ST.job || {}, to = sendTo(), uploading = j.kind === 'upload' && j.status === 'running';
     const head = `<h2 class="neon green soft">Send it back to your PS5</h2>`;
     if (sentBack(j)) return `<div class="card tube green">${head}
         <div class="note green"><b>Your save is back on the PS5.</b> Start GTA VI and load the save you edited (Story Mode → Load Game). Check your edits in the game before you play on.</div>
+        ${lookSent() && window.PLE?.lookSteps ? `<div class="note yellow" style="margin-top:10px">${window.PLE.lookSteps(lookSent(), 'You changed a character’s look. To see it in the game')}</div>` : ''}
         <details style="margin-top:10px"><summary class="muted small">If the save won’t load</summary>
           <ol class="muted small" style="margin:8px 0 0 18px"><li>Delete the GTA VI save on the PS5 again: ${esc(PS5_DELETE)}.</li><li>Press <b>Put the originals back</b>, then send again: the PS5 gets your untouched saves.</li></ol>
           <div class="row" style="margin-top:8px"><button class="btn small danger" data-act="restore" ${busy ? 'disabled' : ''}>Put the originals back</button></div></details></div>`;
@@ -5441,6 +5446,10 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.14', 'Dec 17, 2026', [
+      '<b>Kodak</b> is on Jason’s main list in Character swap, under <b>Popular with players</b>. No more searching the game’s people for him.',
+      '<b>Loaded in as plain Jason or Lucia?</b> Character swap and the Send back screen now say how to load a look: Load Game and the save you edited (not Continue), load that same save again if the old look shows (some players need 2 to 4 loads), then make a manual save in the game.',
+      'Fixed: <b>Delete a car</b> could fail on a save you hadn’t edited yet (since 1.4.13).']],
     ['1.4.13', 'Dec 17, 2026', [
       '<b>Chrome rims</b>: the card now says it plainly. Chrome only works on vehicles that come with chrome wheels from the factory; most vehicles aren’t supported and the game puts its own wheel color back.',
       '<b>No air suspension</b> switch removed. In PS5 tests a car lowered far enough went on air no matter what was taken off: the game does it by itself.']],
