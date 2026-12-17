@@ -2188,7 +2188,7 @@
     for (const [k, x] of Object.entries(g.swap[key] || {})) {
       // a pending car's words are only what was picked for it, not the stock record it's made from: so a family set here
       // takes out every other code of that family the record may hold (the donor's own rim Sizing, tire, engine stage)
-      const keep = new Set(x.add || []), drop = k.startsWith('tune:') && TN[k.slice(5)] ? tnFamCodes(k.slice(5)) : k === 'tune:tire' ? tnTireAll() : k === 'perf:engine' ? ENGINE_WORDS : [];
+      const keep = new Set(x.add || []), drop = k.startsWith('tune:') && TN[k.slice(5)] ? tnFamCodes(k.slice(5)) : k === 'tune:tire' ? tnTireAll() : k === 'tune:noair' ? NOAIR : k === 'perf:engine' ? ENGINE_WORDS : [];
       if (x.rows) { mm.put.push(...(x.add || [])); mm.drop.push(...(x.remove || []), ...drop.filter(w => !keep.has(w))); mm.rows.push(...x.rows); continue; }
       for (const w of drop) if (!keep.has(w)) e.remove.add(w);
       if (x.part) e.add.add(x.part);
@@ -2641,6 +2641,34 @@
     if (x) return x.add.includes(COAL);
     return (v.partWords || v.mods?.words || []).includes(COAL);
   }
+  // NO AIR SUSPENSION (Tanner, Dec 17: "get the suspension when lowering using sliders to stop auto applying air
+  // suspension when you go really low"). The Ride height slider only writes numbered height parts (suspension_lower_NN,
+  // plain heights in the game's handling data: "Lower 0.09"), so air comes from parts a drop kit left on the car or adds:
+  // the drops' damping pieces (1b14fc1c, dfb7f2cb: "Damping +0.15") and their unnamed kit parts. On, this takes every one
+  // of them off and keeps any drop kit from putting them back (tnWins), so what's left is the slider's own height, camber
+  // and offset numbers. Never taken: tires (e00aa295, 99efa6cc), rim size (c58a5a90), spacing (1c80385e, 0dbdfd90), camber
+  // (a16cdac3), grip (a6231a8b, 5aa7d621), the numbered height parts (35e8f0c6 d58a3a68 e46beb24 31c205c7), a6da431f.
+  const NOAIR = ['74151025', '866734bd', 'c0a52072', 'd9d34d60', '3691749e', '1b14fc1c', '5131ca5f', '95eb379f', '60a2e363', 'dfb7f2cb', 'a97d4bbf'];
+  const noAirOn = (file, v) => !!draft(file).garage.swap[v.key]?.['tune:noair'];
+  function noAirHas(file, v) { const w = new Set(tnWords(file, v)); return NOAIR.filter(t => w.has(t)); }
+  function noAirSet(file, v, on) {
+    const g = draft(file).garage;
+    (g.swap[v.key] ||= {}); delete g.swap[v.key]['tune:noair'];
+    if (on) { const has = noAirHas(file, v);
+      g.swap[v.key]['tune:noair'] = {part: null, slot: 'tune', label: 'No air suspension', tune: 'noair', vals: null, add: [], remove: has,
+        name: has.length ? `on: ${has.length} air suspension part${has.length === 1 ? '' : 's'} off` : 'on (no air suspension parts on it)'}; }
+    if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key];
+    saveDraft();
+  }
+  function tnNoAirRow(file, v) {
+    const on = noAirOn(file, v), has = noAirHas(file, v), k = esc(v.key), h = tnNow(file, v, 'height');
+    const btn = (val, t) => `<button class="tn-seg${on === val ? ' on' : ''}" data-act="tn-noair" data-key="${k}" data-on="${val ? 1 : 0}">${t}</button>`;
+    const now = has.length ? `This car ${on ? 'had' : 'has'} <b>${has.length}</b> air suspension part${has.length === 1 ? '' : 's'} (left by a drop kit)${on ? ': they come off when you save.' : '.'}` : 'This car has no air suspension parts.';
+    return `<div class="tn-row${on ? ' edited' : ''}"><div class="tn-rh"><b>No air suspension</b><span class="muted small">keep a lowered car off air</span><span class="kt-tag">not tested on a PS5 yet</span></div>
+      <div class="tn-segs">${btn(false, 'Off')}${btn(true, 'On')}</div>
+      <p class="tn-note">${now} On takes off every part a drop kit uses for air (its damping and kit pieces), so the car sits at the Ride height above${h.F < 0 || h.R < 0 ? '' : ' when you lower it'} on its normal suspension. Your height, camber, offset, tires and rims stay.</p>
+      ${on && !has.length && (h.F < 0 || h.R < 0) ? '<p class="tn-note tn-warn">⚠ If it still comes out on air in the game, the game does it by itself at this height: tell us the height.</p>' : ''}</div>`;
+  }
   function coalSet(file, v, on) {
     const g = draft(file).garage, w = v.partWords || v.mods?.words || [];
     (g.swap[v.key] ||= {}); delete g.swap[v.key]['tune:coal'];
@@ -2660,7 +2688,7 @@
   function tnWins(g, key, e) {
     for (const x of Object.values(g.swap[key] || {})) {
       if (!x.tune) continue;
-      const fam = x.tune === 'tire' ? tnTireAll() : x.tune === 'super' ? [SUPER, TURBO] : x.tune === 'steer' ? STEER_ALL : x.tune in HMV_KINDS ? hmvFam(x.tune) : tnFamCodes(x.tune);
+      const fam = x.tune === 'tire' ? tnTireAll() : x.tune === 'noair' ? NOAIR : x.tune === 'super' ? [SUPER, TURBO] : x.tune === 'steer' ? STEER_ALL : x.tune in HMV_KINDS ? hmvFam(x.tune) : tnFamCodes(x.tune);
       for (const w of fam) if (!x.add.includes(w) && w !== x.keep && e.add.has(w)) e.add.delete(w);
     }
   }
@@ -3106,7 +3134,7 @@
       body = `${tnWheelMenu(s.file, v)}
         ${tnTireMenu(s.file, v)}
         ${TN_ON_TAB.wheels.map(f => tnRow(s.file, v, f)).join('')}`;
-    } else body = (tab === 'align' ? tnSteerRow(s.file, v) + (v.virtual ? '' : tnHandlingRows(s.file, v)) : tab === 'height' ? tnKitRow(s.file, v) : '') + TN_ON_TAB[tab].map(f => tnRow(s.file, v, f)).join('');
+    } else body = (tab === 'align' ? tnSteerRow(s.file, v) + (v.virtual ? '' : tnHandlingRows(s.file, v)) : tab === 'height' ? tnKitRow(s.file, v) : '') + TN_ON_TAB[tab].map(f => tnRow(s.file, v, f)).join('') + (tab === 'height' ? tnNoAirRow(s.file, v) : '');
     const pres = tnPresets(v.model), groups = [...new Set(pres.map(p => p.group))];
     const presetSel = `<div class="tn-preset"><label for="tn-preset"><b>Setup preset</b></label>
         <select id="tn-preset" data-act="tn-preset" data-key="${esc(v.key)}"><option value="">${PRESETS?.loading ? 'Loading presets…' : 'Pick a setup to move the sliders there…'}</option><option value="stock">Stock stance (ride height, camber, offset, tire width back to 0)</option>
@@ -5332,6 +5360,8 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.5', 'Dec 17, 2026', [
+      '<b>No air suspension</b> switch in Tuning → Ride height: lowering with the slider keeps the car on its normal suspension. It takes off the air suspension parts a drop kit leaves on the car; your height, camber, offset, tires and rims stay. Not tested on a PS5 yet.']],
     ['1.4.4', 'Dec 17, 2026', [
       '<b>Rim colour: face and lip apart</b> (Mod shop → Wheels). Chrome face with a black lip, a painted face with a chrome lip, or chrome all over: the game’s own cars come in all of these. For another colour like gold, paint one car’s rims at a shop in the game and copy it to any car with “Same as your …”.']],
     ['1.4.3', 'Dec 17, 2026', [
@@ -5979,6 +6009,7 @@
       case 'tn-look': { const v = carOf(s.file, b.dataset.key); if (!v) break; const z = tnSizeNow(s.file, v); tnSizeSet(s.file, v, z.F, z.R, b.dataset.l); render(true); break; }
       case 'tn-drag': { const v = carOf(s.file, b.dataset.key); if (!v) break; tnDragSet(s.file, v, b.dataset.d); render(true); toast('Drag setup on: drag slick, skinny fronts, big rears.'); break; }
       case 'tn-coal': { const v = carOf(s.file, b.dataset.key); if (!v) break; coalSet(s.file, v, b.dataset.on === '1'); render(true); break; }
+      case 'tn-noair': { const v = carOf(s.file, b.dataset.key); if (!v) break; noAirSet(s.file, v, b.dataset.on === '1'); render(true); break; }
       case 'tn-stagger': { const v = carOf(s.file, b.dataset.key), C = M3S?.ready?.(), sl = C?.slotByName?.[b.dataset.slot]; if (!v || !sl) { toast('The parts are still loading. Try again in a moment.', 'orange'); break; }
         const X = S.mx ||= {key: null, slot: null, q: '', prev: null, n: 60, only3d: true};
         X.key = v.key; X.slot = sl.hash; X.shop = null; X.prev = null; X.n = 60; if (b.dataset.slot === 'rims') S.mxRear = false;
