@@ -2058,11 +2058,12 @@
   // lip on Everyday Donk. Ice white also adds 8702620f (Slick, Jumbo). Gold fill = the chrome group without e27a9e34: the
   // '80 Impaler's config 8 is built that way, and the game put spawned config-8 cars back to it (Tiny Donk: "already had
   // gold fill and chrome lip"). Chrome stays on a car whose factory build is chrome (t85: config 5 kept all 6 words
-  // through a spawn); on other models the game put its own back (t84), so Chrome and Gold are experimental.
+  // through a spawn and looked full chrome, face and lip); on other models the game put its own back (t84), so Chrome and Gold are experimental.
   const RIMC_SHOP = ['24057d0a', 'b5b05fd4', '58b6bea4'], RIMC_ICE_X = '8702620f';
   const RIMC = {chrome: {label: 'Chrome (experimental)', add: [...RIMC_CHROME, ...RIMC_SHOP]},
     gold: {label: 'Gold (experimental)', add: [...RIMC_CHROME.filter(w => w !== 'e27a9e34'), ...RIMC_SHOP]},
     ladybug: {label: 'Ladybug red (as the shop paints it)', add: [...RIMC_MARK, RIMC_FILL, '13aec162', '7058ac06', '751ff244', '4c43609e', '50ef37b2', 'bea99429', ...RIMC_SHOP]},
+    blackgloss: {label: 'Black gloss (as the shop paints it)', add: [...RIMC_MARK, RIMC_FILL, '9d6d6b4c', 'bbde1e93', '9aead1e9', '617dbd98', '5d8c1f93', '7164e020', ...RIMC_SHOP]},
     icewhite: {label: 'Ice white (as the shop paints it)', add: [...RIMC_MARK, RIMC_FILL, '5e7b5550', 'a946ba61', 'b4e3c3fc', '161fb7e1', '4190b78a', '1c065038', RIMC_ICE_X, ...RIMC_SHOP]}};
   const LIPS = {chrome: {label: 'Chrome lip', add: ['08179f1f', '9ddff290', '4ec9642f', '670d140a', '721b6413', '81ed9936']},
     gold: {label: 'Gold lip', add: ['a2d39e3d', 'e4a7267c', '7497323e', 'a60c3676', '3496abce', '8a2f0dc8']}};
@@ -2089,7 +2090,13 @@
       let add, name;
       if (RIMC[choice]) { add = RIMC[choice].add; name = RIMC[choice].label; }
       else { const c = (S.garage[file]?.vehicles || []).find(x => x.key === choice), cw = c ? (c.partWords || c.mods?.words || []) : []; add = c ? rimColourOf(cw) : []; name = `Same as your ${c?.label || 'car'}`; }
-      if (add.length) g.swap[v.key].rimcol = {part: null, slot: 'rimcolour', label: 'Rim colour', name, add: add.filter(w => !words.includes(w)), remove: mine.filter(w => !add.includes(w))};
+      // KEEP THE BLOCK TOGETHER (1.4.12): the shop writes markers, 785d7af9 and the colour in one run. A car that already
+      // has a shop block keeps its markers where they were unless they move with the new colour, so the old block's words
+      // the new one needs are taken out and put back in order (reorder: patchBody keeps both, the engine removes first and
+      // appends in order). Words of the colour found elsewhere in the car (5e7b5550 in the Impaler's paint) stay, as the
+      // shop leaves them.
+      const move = mine.filter(w => add.includes(w));
+      if (add.length) g.swap[v.key].rimcol = {part: null, slot: 'rimcolour', label: 'Rim colour', name, add: add.filter(w => !words.includes(w) || move.includes(w)), remove: [...mine], ...(move.length ? {reorder: true} : {})};
     }
     if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key];
     saveDraft();
@@ -3487,7 +3494,7 @@
             const cur = d.swap[v.key]?.rimcol, curLip = d.swap[v.key]?.rimlip, mine = cw(v), now = rimColourOf(mine), ln = lipNow(mine);
             const has = arr => arr.every(w => mine.includes(w));
             const nowTxt = !now.length ? 'the game’s default' : RIMC_CHROME.every(w => now.includes(w)) ? 'chrome' : now.length === 5 && !now.includes('e27a9e34') && now.every(w => RIMC_CHROME.includes(w)) ? 'gold'
-              : has(RIMC.ladybug.add.slice(0, 10)) ? 'ladybug red' : has(RIMC.icewhite.add.slice(3, 10).filter(w => w !== '5e7b5550')) ? 'ice white' : 'a shop color';
+              : has(RIMC.ladybug.add.slice(0, 10)) ? 'ladybug red' : has(RIMC.icewhite.add.slice(3, 10).filter(w => w !== '5e7b5550')) ? 'ice white' : has(RIMC.blackgloss.add.slice(0, 10)) ? 'black gloss' : 'a shop color';
             const lipTxt = ln === 'chrome' ? 'chrome lip' : ln === 'gold' ? 'gold lip' : ln === 'mixed' ? 'parts of both lips' : 'the car’s own (none bought)';
             const curName = x => x ? x.name : '', fin = v.paintFinish?.item && (S.garage[s.file]?.paintFinishes?.items || []).find(x => x.item === v.paintFinish.item)?.name;
             return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Rim color <span class="badge yellow">experimental</span></h4>
@@ -3499,7 +3506,7 @@
             <select data-act="mx-rimlip" data-key="${esc(v.key)}" style="width:100%"><option value="">${curLip ? 'Leave it as it is now' : 'As it is now'}</option>
               ${Object.entries(LIPS).map(([k, x]) => `<option value="${k}" ${curName(curLip) === x.label ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select>
             <p class="muted small" style="margin:6px 0 0">Now: ${esc(lipTxt)}</p>
-            <p class="muted small" style="margin:8px 0 0"><b>Rim color is the shop’s Color fill (the face); Lip is the shop’s lip.</b> Ladybug red, Ice white, Chrome lip and Gold lip are written exactly the way the game’s mod shop writes them (copied from PS5 shop visits).</p>
+            <p class="muted small" style="margin:8px 0 0"><b>Rim color is the shop’s Color fill (the face); Lip is the shop’s lip.</b> Ladybug red, Ice white, Black gloss, Chrome lip and Gold lip are written exactly the way the game’s mod shop writes them (copied from PS5 shop visits).</p>
             <p class="muted small" style="margin:6px 0 0"><b>Chrome and Gold</b> aren’t shop colors: they come from the game’s factory builds. In PS5 tests a car the factory builds with chrome rims kept chrome, but on other cars the game changed the face back when the car spawned (the ’80 Impaler went gold, the Jugular matte). Try them, and check in the game.</p>
             <p class="muted small" style="margin:6px 0 0"><b>Another shop color?</b> Paint one car’s rims that color at a shop in the game, save, and download again. That car then shows up here as “Same as your …”, so any other car can get the same color.</p></div>`; })()}`;
     const cardEngine = () => `${(() => { const fam = engineFam(s.file, v), now = engineNow(s.file, v), L = ENGINE_FAM[fam];
@@ -4695,9 +4702,10 @@
       if (x.part) e.add.add(x.part);
       for (const w of x.add || []) e.add.add(w);
       for (const w of x.remove || []) e.remove.add(w);
+      if (x.reorder) for (const w of x.add || []) if ((x.remove || []).includes(w)) (e.reorder ||= new Set()).add(w);   // taken out and put back in order
     }
     for (const [key, e] of Object.entries(pm)) if (!key.startsWith('new:')) tnWins(g, key, e);   // TUNING: a slider's pick wins over a kit's same kind of part
-    const parts = Object.entries(pm).filter(notOwned).map(([key, e]) => ({key, add: [...e.add], remove: [...e.remove].filter(w => !e.add.has(w)), ...(e.replace ? {replace: true} : {})})).filter(x => x.add.length || x.remove.length);
+    const parts = Object.entries(pm).filter(notOwned).map(([key, e]) => ({key, add: [...e.add], remove: [...e.remove].filter(w => !e.add.has(w) || e.reorder?.has(w)), ...(e.replace ? {replace: true} : {})})).filter(x => x.add.length || x.remove.length);
     if (parts.length) { garage.parts = parts; garage.experimental = true; }
     if (mmSwaps.length) { garage.mmSwaps = mmSwaps; garage.experimental = true; }
     cxBody(file, g, garage, notOwned);              // 1.2.2 car extras: bulletproof, finish, owners, police, condition, trunks
@@ -5449,6 +5457,8 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.12', 'Dec 17, 2026', [
+      '<b>Black gloss</b> rim color, copied from a PS5 shop visit like Ladybug red and Ice white.']],
     ['1.4.11', 'Dec 17, 2026', [
       '<b>Rim lip</b> is back, done right this time: <b>Chrome lip</b> or <b>Gold lip</b>, written the way the game’s mod shop writes them (copied from PS5 shop visits). Rim color adds <b>Gold</b> (experimental), and every color now carries the shop’s own marks.']],
     ['1.4.10', 'Dec 17, 2026', [
