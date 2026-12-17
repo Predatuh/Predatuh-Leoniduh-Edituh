@@ -2046,8 +2046,16 @@
   // FACE AND LIP APART (1.4.4, a user via Predatuh: "chrome faces n chrome lips ... and be able to choose the lip"). The
   // game's own builds mix them: chrome face + black lip (14 of the factory builds Save Garage carries), a shop colour + a
   // chrome lip (3), a chrome lip alone (6). So the face (RIMC) and the lip (LIPC) are picked on their own.
-  const RIMC = {chrome: {label: 'Chrome', add: [...RIMC_CHROME]},
-    ladybug: {label: 'Ladybug red', add: [...RIMC_MARK, '13aec162', '7058ac06', '751ff244', '4c43609e', '50ef37b2', 'bea99429']}};
+  // THE SHOP'S COLOR FILL (1.4.10; Tanner's mod shop visit after t84, Dec 17 10:06 am: "color fill does the face part",
+  // the lip is picked apart: gold or chrome lip). The shop writes the three markers, 785d7af9, then the colour's 6 words
+  // (Daily Donk: ladybug red; Slick Lowrider: ice white), and takes the factory chrome group out. 785d7af9 was missing from
+  // the 1.1 ladybug pick (the XT that taught it already held that word). The factory chrome group is not what the shop
+  // writes: the game changed it when the car spawned (t84: the '80 Impaler lost e27a9e34 and showed a gold face; the
+  // Jugular lost the whole group and showed matte rims).
+  const RIMC_FILL = '785d7af9';
+  const RIMC = {chrome: {label: 'Chrome (the factory group; the game may change it, see below)', add: [...RIMC_CHROME]},
+    ladybug: {label: 'Ladybug red (as the shop paints it)', add: [...RIMC_MARK, RIMC_FILL, '13aec162', '7058ac06', '751ff244', '4c43609e', '50ef37b2', 'bea99429']},
+    icewhite: {label: 'Ice white (as the shop paints it)', add: [...RIMC_MARK, RIMC_FILL, '5e7b5550', 'a946ba61', 'b4e3c3fc', '161fb7e1', '4190b78a', '1c065038']}};
   const LIPC = {chrome: {label: 'Chrome lip', add: [...RIMC_LIP_CHROME]}, black: {label: 'Black lip (the factory one)', add: [...RIMC_LIP_DEFAULT]}};
   // a car's rim colour group in its words: [words] (chrome, or the marker words and the 6 after the last of them), or []
   function rimColourOf(words) {
@@ -2055,7 +2063,8 @@
     const at = RIMC_MARK.map(w => words.indexOf(w)).filter(i => i >= 0);
     if (!at.length) return RIMC_CHROME.filter(w => words.includes(w));
     const last = Math.max(...at);
-    return [...at.map(i => words[i]), ...words.slice(last + 1, last + 7)];
+    const n = words[last + 1] === RIMC_FILL ? 7 : 6;        // the shop's block: markers, 785d7af9, 6 colour words
+    return [...at.map(i => words[i]), ...words.slice(last + 1, last + 1 + n)];
   }
   function rimColourSet(file, v, choice) {
     const g = draft(file).garage, words = v.partWords || v.mods?.words || [];
@@ -3469,8 +3478,8 @@
               ${Object.entries(RIMC).map(([k, x]) => `<option value="${k}" ${curName(cur) === x.label ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}
               ${others.map(c => `<option value="${esc(c.key)}" ${curName(cur) === 'Same as your ' + c.label ? 'selected' : ''}>Same as your ${esc(c.label)}${c.plate ? ' (' + esc(c.plate.replace(/\s+/g, ' ')) + ')' : ''}</option>`).join('')}</select>
             <p class="muted small" style="margin:6px 0 0">Now: ${esc(nowTxt)}</p>
-            <p class="muted small" style="margin:8px 0 0"><b>On donk rims</b> (like Donk Deep Dish and Classic Donk) this color shows on the <b>lip</b>, not the face. In PS5 tests the face came out gold on every ’80 Impaler whatever was picked here; what sets the face is still being tested.</p>
-            <p class="muted small" style="margin:6px 0 0"><b>Matte-looking chrome?</b> On some cars (every Jugular tested) chrome rims look matte or anodized. It isn’t the paint finish: Gloss, Smooth Gloss and Chrome paint left the rims matte in a PS5 test. What causes it is still being tested.</p>
+            <p class="muted small" style="margin:8px 0 0"><b>This is the shop’s Color fill: the face of the rim.</b> Ladybug red and Ice white are written the way the game’s mod shop paints them (copied from a PS5 shop visit). The lip is picked apart in the shop (gold or chrome lip) and isn’t offered here yet.</p>
+            <p class="muted small" style="margin:6px 0 0"><b>Chrome</b> is the factory chrome group, not what the shop writes. In a PS5 test the game changed it when the car spawned: a gold face on the ’80 Impaler, matte rims on the Jugular. A shop-painted color stayed as painted.</p>
             <p class="muted small" style="margin:6px 0 0"><b>Another color, like gold?</b> Paint one car’s rims that color at a shop in the game, save, and download again. That car then shows up here as “Same as your …”, so any other car can get the same color.</p></div>`; })()}`;
     const cardEngine = () => `${(() => { const fam = engineFam(s.file, v), now = engineNow(s.file, v), L = ENGINE_FAM[fam];
             if (NO_ENGINE.includes(v.model) && !now) return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Engine upgrade</h4><p class="muted small" style="margin:0">Scooters don’t get any faster from engine upgrades (tested on a PS5 on the Fan-E, the mobility scooter and the Nimbe), so there’s no option here.</p></div>`;
@@ -5419,6 +5428,8 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.10', 'Dec 17, 2026', [
+      '<b>Rim color</b> now writes the mod shop’s own Color fill (the face of the rim), copied from a PS5 shop visit: <b>Ladybug red</b> was one code short before, and <b>Ice white</b> is new. “Same as your …” copies a shop-painted color whole.']],
     ['1.4.9', 'Dec 17, 2026', [
       '<b>Rim color</b> is one choice again (Mod shop → Wheels). In a PS5 test the 1.4.4 “Lip” choice changed nothing, so it’s gone. On donk rims the rim color shows on the <b>lip</b>; the card says so.']],
     ['1.4.8', 'Dec 17, 2026', [
