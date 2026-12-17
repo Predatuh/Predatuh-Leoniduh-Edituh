@@ -71,6 +71,8 @@ def run():
     # data files the engine reads next to its own modules
     import charlooks
     say(bool(charlooks.SLIDERS), 'engine data: bodysliders.json (body sliders)')
+    import garage
+    say(len(garage.PLE_MAKES) > 100, 'engine data: ple_makes.json (Add a car by make)')
 
     # a helper module through the .exe (the PS5 search, the download and the send-back all run this way)
     try:

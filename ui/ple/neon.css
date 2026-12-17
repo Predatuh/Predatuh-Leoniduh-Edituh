@@ -436,6 +436,11 @@ details.mo-more[open] > summary { margin-bottom: 12px; }
 .acchip { cursor: pointer; display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 99px; background: #0d0919;
   border: 1.5px solid #3a2d57; color: var(--text); font: 600 14px var(--f-neon); letter-spacing: .02em; }
 .acchip span, .acsub span { color: var(--text-3); font-weight: 500; }
+/* 1.4.15 Add a car: every make in a list next to the make buttons, and a heading per make / body style on All */
+.acsubs select[data-act="ac-make"] { border-radius: 99px; padding: 6px 12px; min-width: 190px; }
+.acgrid .acgroup { grid-column: 1 / -1; margin: 14px 0 2px; font-size: 17px; letter-spacing: .02em; color: var(--cyan); text-shadow: 0 0 8px rgb(24 228 255 / .35); }
+.acgrid .acgroup:first-child { margin-top: 0; }
+.acgrid .acgroup span { color: var(--text-3); font-weight: 500; font-size: 13px; text-shadow: none; margin-left: 6px; }
 .acchip:hover { border-color: #6b5a92; }
 .acchip.on.pink { border-color: var(--pink-core, #ff5fd2); box-shadow: 0 0 10px rgb(255 60 200 / .45), inset 0 0 8px rgb(255 60 200 / .25); }
 .acchip.on.cyan { border-color: var(--cyan); box-shadow: 0 0 10px rgb(24 228 255 / .45), inset 0 0 8px rgb(24 228 255 / .2); }

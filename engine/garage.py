@@ -1227,6 +1227,7 @@ import bisect
 import copy
 import functools
 import json
+import os
 import re
 import struct
 import zlib
@@ -1714,6 +1715,14 @@ SLOT_DEFAULT = 0xc1e908d2                                # the Banshee, the slot
 CRASH_WARN_TEXT = ('Some players report this can crash the game when it is spawned or called in game. Keep a backup of '
                    'your save before you load it.')
 CRASH_WARN_MODELS = frozenset({J('marshall'), J('pulsebike'), J('riot')})
+# Predatuh's Leoniduh Edituh (1.4.15, Tanner: "make these be by like brand"): each model's make (brand), for Add a car's
+# By make; built by tools/gen_ple_makes.py from the game's own vehicle names (the map's spawns). Every catalogue entry
+# carries 'make' (None: no make known).
+try:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ple_makes.json'), encoding='utf-8') as _f:
+        PLE_MAKES = json.load(_f)['makes']
+except (OSError, ValueError, KeyError):
+    PLE_MAKES = {}
 CRASH_WARN_POLICE_SPEC = frozenset({J('sovereign107'), J('riot')})
 # BOOST ON A VEHICLE WITH NO ENGINE TO TUNE (1.64.0, branch nitrocrash-164; Discord #support, rcg5). The game's vehicle
 # data gives a few utility and emergency vehicles a boost slot (nitrous or KERS) but no real engine to tune, and fitting
@@ -8821,6 +8830,7 @@ def read(b):
         d = _donor(mh, False)
         child_rows = _vehicle_child_rows(mh)
         cat.append({'model': fl.hexid(mh), 'name': m['name'], 'label': m['label'], 'class': m['class'], 'tag': m['tag'],
+                    'make': PLE_MAKES.get(fl.hexid(mh)),
                     'gameClass': m.get('gameClass') or '',    # Predatuh 1.4.1: Add a car splits aircraft into planes / helicopters
                     'seen': m['seen'], 'trunk': m['trunk'], 'trunkFrom': TRUNK_FROM.get(mh), 'trunkGame': game_trunk(mh), 'edition': m['edition'] or None,
                     'reason': m['reason'],

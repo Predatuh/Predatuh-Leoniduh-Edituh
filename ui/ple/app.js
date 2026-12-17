@@ -4078,8 +4078,19 @@
   // standouts and game looks, special vehicles. Pictures are Save Garage's car renders (the 3D assets' carpics) where
   // they have the car; a Ready Modded card draws the build itself from its own parts once the 3D parts are loaded.
   // Every pick can carry a phone name (the phone app's two words) and a plate, so test cars are easy to tell apart.
-  const AC_CATS = [['ready', '★ Builds', 'pink'], ['cars', 'Cars & trucks', 'cyan'], ['police', 'Police & emergency', 'purple'],
-    ['standouts', 'Standouts & game looks', 'yellow'], ['air', 'Aircraft & military', 'red'], ['special', 'Special vehicles', 'orange']];
+  // BROWSE BY (1.4.15, Tanner: "make these be by like brand and clean it up. have a few options, like Make, body style,
+  // emergency etc"): the road cars two ways, By make (engine/ple_makes.json: each catalogue entry's 'make') and By body
+  // style (the game's 16 classes in 10 plain groups); "All" in either shows the cars under a heading per make / style.
+  const AC_CATS = [['ready', '★ Builds', 'pink'], ['make', 'By make', 'cyan'], ['body', 'By body style', 'cyan'], ['police', 'Police & emergency', 'purple'],
+    ['standouts', 'Standouts', 'yellow'], ['air', 'Aircraft & military', 'red'], ['special', 'Special vehicles', 'orange']];
+  const AC_BODY = [['sport', 'Sports & supercars', ['Sports', 'Supercars']], ['muscle', 'Muscle cars', ['Muscle Cars']],
+    ['car', 'Coupes & sedans', ['Coupes', 'Sedans']], ['suv', 'SUVs', ['SUVs']], ['truck', 'Pickups & off-road', ['Pickups', 'Off-Road Vehicles']],
+    ['van', 'Vans', ['Vans']], ['bike', 'Bikes', ['Bikes']], ['work', 'Work & utility', ['Utility', 'Industrial']],
+    ['big', 'Big trucks & buses', ['Trucks', 'Transport Vehicles']], ['other', 'Other', ['Unclassified', 'Other land vehicles']]];
+  const bodyOf = c => AC_BODY.find(b => b[2].includes(c.class)) || AC_BODY[AC_BODY.length - 1];
+  const NO_MAKE = 'Other makes';
+  const makeOf = c => c.make || NO_MAKE;
+  const AC_MAKE_CHIPS = 10;                          // the biggest makes as buttons; every make is in the list next to them
   // AIRCRAFT & MILITARY (1.4.1, Tanner: "Add all the jets and planes and tanks to the add a vehicle list"): every model the
   // engine can call with ScooterBrothers (garage.py AIRCRAFT CALLED WITH SCOOTERBROTHERS: the planes, jets, helicopters
   // and the Military class, with a record to build). One goes in a garage spot under a road car's item, so the phone's
@@ -4429,25 +4440,37 @@
     const match = (...xs) => !q || xs.some(x => String(x || '').toLowerCase().includes(q));
     // the lists, each item {kind, key, label, sub, model, ...}
     const ready = allBuilds().filter(p => match(p.label, p.modelLabel, p.desc, ...(p.tags || [])));
-    const road = (G.catalogue || []).filter(c => !c.noRecord && !c.edition && !c.special && AC_ROAD.includes(c.class) && match(c.label, c.name, c.class));
+    const road = (G.catalogue || []).filter(c => !c.noRecord && !c.edition && !c.special && AC_ROAD.includes(c.class) && match(c.label, c.name, c.class, c.make, bodyOf(c)[1]));
+    if (A.cat === 'cars') A.cat = 'make';            // the old Cars & trucks tab (before 1.4.15)
     const police = (G.policeLooks || []).filter(x => match(x.label, x.modelLabel, x.group));
-    const standouts = (G.standouts || []).filter(x => match(x.name));
+    const standouts = (G.standouts || []).filter(x => match(x.name, cat.get(x.model)?.make));
     const special = (G.special || []).map(x => ({...cat.get(x.model), ...x})).filter(x => x.label && match(x.label, x.class));
     const air = (G.catalogue || []).filter(c => c.callable && !c.edition && match(c.label, c.name, c.class, AIR_SUBS.find(t => t[0] === airType(c))?.[1]))
       .map(c => ({...c, ...(G.special || []).find(x => x.model === c.model), isSpecial: !!c.special}));
-    const counts = {ready: ready.length, cars: road.length, police: police.length, standouts: standouts.length, air: air.length, special: special.length};
+    const counts = {ready: ready.length, make: road.length, body: road.length, police: police.length, standouts: standouts.length, air: air.length, special: special.length};
     if (!counts[A.cat] && q) A.cat = Object.keys(counts).find(k => counts[k]) || A.cat;
     const chips = AC_CATS.map(([k, l, t]) => `<button class="acchip ${t}${A.cat === k ? ' on' : ''}" data-act="ac-cat" data-cat="${k}">${esc(l)} <span>${nf.format(counts[k])}</span></button>`).join('');
-    let subs = [], items = [];
-    if (A.cat === 'cars') {
-      const by = new Map(); for (const c of road) by.set(c.class, (by.get(c.class) || 0) + 1);
-      subs = AC_ROAD.filter(c => by.get(c)).map(c => [c, c, by.get(c)]);
-      items = road.filter(c => !A.sub || c.class === A.sub).sort((a, b) => (a.tag === 'garage_seen' ? 0 : 1) - (b.tag === 'garage_seen' ? 0 : 1) || a.label.localeCompare(b.label));
+    let subs = [], items = [], makeSel = '', groupOf = null;
+    const seenFirst = (a, b) => (a.tag === 'garage_seen' ? 0 : 1) - (b.tag === 'garage_seen' ? 0 : 1) || a.label.localeCompare(b.label);
+    if (A.cat === 'make') {
+      const by = new Map(); for (const c of road) by.set(makeOf(c), (by.get(makeOf(c)) || 0) + 1);
+      const all = [...by].sort((a, b) => (a[0] === NO_MAKE) - (b[0] === NO_MAKE) || a[0].localeCompare(b[0]));
+      const big = new Set([...by].filter(x => x[0] !== NO_MAKE).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, AC_MAKE_CHIPS).map(x => x[0]));
+      if (A.sub && by.has(A.sub)) big.add(A.sub);     // a make picked from the list shows as a button too
+      subs = all.filter(x => big.has(x[0])).map(([m, n]) => [m, m, n]);
+      subs.total = road.length;
+      makeSel = `<select data-act="ac-make" aria-label="Every make"><option value="">Every make (${all.length})…</option>${all.map(([m, n]) => `<option value="${esc(m)}"${A.sub === m ? ' selected' : ''}>${esc(m)} (${n})</option>`).join('')}</select>`;
+      items = road.filter(c => !A.sub || makeOf(c) === A.sub).sort((a, b) => (A.sub ? 0 : (makeOf(a) === NO_MAKE) - (makeOf(b) === NO_MAKE) || makeOf(a).localeCompare(makeOf(b))) || seenFirst(a, b));
+      if (!A.sub) groupOf = makeOf;
+    } else if (A.cat === 'body') {
+      subs = AC_BODY.map(([k, l]) => [k, l, road.filter(c => bodyOf(c)[0] === k).length]).filter(x => x[2]);
+      items = road.filter(c => !A.sub || bodyOf(c)[0] === A.sub).sort((a, b) => (A.sub ? 0 : AC_BODY.indexOf(bodyOf(a)) - AC_BODY.indexOf(bodyOf(b))) || seenFirst(a, b));
+      if (!A.sub) groupOf = c => bodyOf(c)[1];
     } else if (A.cat === 'police') {
       subs = AC_POLICE.map(([k, l]) => [k, l, police.filter(x => x.group === k).length]).filter(x => x[2]);
       items = police.filter(x => !A.sub || x.group === A.sub);
     } else if (A.cat === 'standouts') {
-      subs = [['standout', 'Standouts', standouts.filter(x => !x.look).length], ['look', 'Game looks', standouts.filter(x => x.look).length]].filter(x => x[2]);
+      subs = [['standout', 'One-off customs', standouts.filter(x => !x.look).length], ['look', 'Widebody & factory looks', standouts.filter(x => x.look).length]].filter(x => x[2]);
       items = standouts.filter(x => !A.sub || (A.sub === 'look') === !!x.look);
     } else if (A.cat === 'air') {
       subs = AIR_SUBS.map(([k, l]) => [k, l, air.filter(c => airType(c) === k).length]).filter(x => x[2]);
@@ -4461,8 +4484,9 @@
       items = A.sub === 'fav' ? favs : A.sub === 'com' ? comList : A.sub ? ready.filter(p => p.kind === A.sub) : [...ready.filter(p => p.kind !== 'com'), ...comList];
     }
     if (A.sub && !subs.some(x => x[0] === A.sub)) A.sub = '';
+    if (A.cat === 'make' && !A.sub) makeSel = makeSel.replace(' selected', '');
     const subsShown = A.cat === 'ready' ? subs : subs;
-    const subRow = subs.length ? `<div class="acsubs"><button class="acsub${!A.sub ? ' on' : ''}" data-act="ac-sub" data-sub="">All <span>${nf.format(subs.reduce((n, x) => n + x[2], 0))}</span></button>${subs.map(([k, l, n]) => `<button class="acsub${A.sub === k ? ' on' : ''}" data-act="ac-sub" data-sub="${esc(k)}">${esc(l)} <span>${nf.format(n)}</span></button>`).join('')}</div>` : '';
+    const subRow = subs.length ? `<div class="acsubs"><button class="acsub${!A.sub ? ' on' : ''}" data-act="ac-sub" data-sub="">All <span>${nf.format(subs.total ?? subs.reduce((n, x) => n + x[2], 0))}</span></button>${subs.map(([k, l, n]) => `<button class="acsub${A.sub === k ? ' on' : ''}" data-act="ac-sub" data-sub="${esc(k)}">${esc(l)} <span>${nf.format(n)}</span></button>`).join('')}${makeSel}</div>` : '';
     const freeIn = (G.spots || []).filter(sp => sp.free && !sp.ambient && !sp.experimental);
     const pickedN = (pred) => g.add.filter(pred).length;
     const btnAdd = (attrs, n) => `<button class="btn small ${n ? '' : 'primary lit'}" ${attrs} ${left ? '' : 'title="Garages full: replace a car, or build it for My Builds"'}>${n ? `+ Add another (${n} picked)` : '+ Add'}</button>`
@@ -4484,9 +4508,12 @@
       cardsTop = comTop; cardsBottom = comMore;
       if (!S.mb) cards = '<p class="muted"><span class="spin"></span> Loading the builds…</p>';
       else if (A.sub === 'mine' && !items.length) cards = '<p class="empty">No builds of your own yet. On Garage (a car’s card) or Mod shop, press <b>Save as My Build</b>, or import a build code someone shared with you.</p>';
-    } else if (A.cat === 'cars') {
+    } else if (A.cat === 'make' || A.cat === 'body') {
+      let last = null;
       cards = items.map(c => { const n = pickedN(a => a.model === c.model && !a.police && !a.standout && !a.policeSpec);
-        return `<div class="accard cyan${n ? ' on' : ''}">${acPic(G, 'model', c)}<div class="acbody"><div class="nm">${esc(c.label)}</div><div class="meta">${esc(c.class)}</div>
+        const grp = groupOf ? groupOf(c) : null, head = grp && grp !== last ? `<h3 class="acgroup">${esc(grp)} <span>${nf.format(items.filter(x => groupOf(x) === grp).length)}</span></h3>` : '';
+        last = grp;
+        return `${head}<div class="accard cyan${n ? ' on' : ''}">${acPic(G, 'model', c)}<div class="acbody"><div class="nm">${esc(c.label)}</div><div class="meta">${c.make ? `<b>${esc(c.make)}</b> · ` : ''}${esc(bodyOf(c)[1])}</div>
           <div class="tags"><span class="badge ${c.tag === 'garage_seen' ? 'green' : 'yellow'}">${c.tag === 'garage_seen' ? 'the game parks these' : 'may not spawn'}</span>${has.has(c.model) ? '<span class="badge cyan">you have one</span>' : ''}${c.crashWarn ? '<span class="badge red">crash reports</span>' : ''}</div>
           <div class="acacts">${btnAdd(`data-act="ac-add" data-model="${c.model}"`, n)}</div></div></div>`; }).join('');
     } else if (A.cat === 'police') {
@@ -4505,7 +4532,7 @@
           <div class="acacts"><button class="btn small ${n ? '' : 'primary lit'}" data-act="ac-add" data-model="${x.model}" ${x.isSpecial ? 'data-special="1"' : 'data-air="1"'} ${x.isSpecial || !noSlot ? '' : 'disabled title="No road car name left to list it under"'}>${n ? `+ Add another (${n} picked)` : '+ Add'}</button></div></div></div>`; }).join('');
     } else if (A.cat === 'standouts') {
       cards = items.map(x => { const i = g.add.findIndex(a => a.standout === x.preset && a.model === x.model);
-        return `<div class="accard yellow${i >= 0 ? ' on' : ''}">${acPic(G, 'standout', x)}<div class="acbody"><div class="nm">${esc(x.name)}</div><div class="meta">${x.look ? `Game look${x.config != null ? ' · configuration ' + x.config : ''}` : 'Standout vehicle'}${x.registered ? ' · registered' : ''}</div>
+        return `<div class="accard yellow${i >= 0 ? ' on' : ''}">${acPic(G, 'standout', x)}<div class="acbody"><div class="nm">${esc(x.name)}</div><div class="meta">${cat.get(x.model)?.make ? `<b>${esc(cat.get(x.model).make)}</b> · ` : ''}${x.look ? `Factory look${x.config != null ? ' · configuration ' + x.config : ''}` : 'One-off custom'}${x.registered ? ' · registered' : ''}</div>
           <div class="tags"><span class="badge yellow">experimental</span>${x.oversized ? '<span class="badge red">big record</span>' : ''}</div>
           <div class="acacts">${i >= 0 ? `<span class="badge green">goes in ${esc(g.add[i].spot)}</span>` : freeIn.length ? `<select data-act="ac-standout" data-model="${x.model}" data-preset="${x.preset}"><option value="">Add to a garage spot…</option>${freeIn.filter(sp => !g.add.some(a => a.spot === sp.id)).map(sp => `<option value="${esc(sp.id)}">${esc(sp.label)}, spot ${sp.index + 1}</option>`).join('')}</select>` : '<span class="muted small">Needs a free indoor spot in a garage you own.</span>'}</div></div></div>`; }).join('');
     } else {
@@ -4530,7 +4557,7 @@
       ${cardsTop}<div class="acgrid">${cards || (o.mine && !A.q.trim() ? '<p class="empty">No builds yet. Press <b>Build a new car</b>, set it up in Tuning and the Mod shop, then <b>Save to My Builds</b>.</p>' : '<p class="empty">Nothing here matches.</p>')}</div>${cardsBottom}</div>`;
     return `<div class="page">${pageHead('Add a car', 'green', s.workbench ? 'Build mode (no save open): pick cars to build, then tune them and save them to My Builds from the Garage page.' : `${nf.format(G.freeSpots ?? 0)} free garage spots · ${nf.format(left)} left after your picks. Nothing goes in until you save on Save & download.`)}
       ${parkWarn(G, left, (G.spots || []).filter(sp => sp.ambient && sp.free).length)}
-      <div class="row"><input type="search" id="acq" data-keep placeholder="Search every category: Bison, Buffalo, police, chrome…" value="${esc(A.q)}" style="flex:1;min-width:240px"><a class="btn small" href="#/garage">← Garage</a></div>
+      <div class="row"><input type="search" id="acq" data-keep placeholder="Search every category: a car (Bison), a make (Bravado), police, chrome…" value="${esc(A.q)}" style="flex:1;min-width:240px"><a class="btn small" href="#/garage">← Garage</a></div>
       <div class="acchips">${chips}</div>${subRow}
       ${picks.length ? `<div class="card tube green"><div class="row"><h3 style="margin:0">Your picks (${picks.length})</h3><button class="btn small" data-act="ac-autoname" style="margin-left:auto">Give each a different phone name</button></div>
         <p class="muted small" style="margin:6px 0 10px">A phone name is two words from the game’s own lists (the phone app has no free text). Naming each test car differently makes them easy to find in the phone. Plates: up to 3 letters or numbers, a space, up to 3 more.</p>${picks.join('')}</div>` : ''}
@@ -5446,6 +5473,10 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.15', 'Dec 17, 2026', [
+      '<b>Add a car is easier to browse</b>: pick <b>By make</b> (Bravado, Declasse, Vapid and 55 more, with the biggest as buttons and every make in the list next to them) or <b>By body style</b> (10 plain groups in place of the game’s 16 classes). On All, the cars sit under a heading per make or style.',
+      'Every car card shows its make, and search finds cars by make too (type Bravado).',
+      '<b>Standouts</b> (was Standouts &amp; game looks): One-off customs and Widebody &amp; factory looks, each with its make.']],
     ['1.4.14', 'Dec 17, 2026', [
       '<b>Kodak</b> is on Jason’s main list in Character swap, under <b>Popular with players</b>. No more searching the game’s people for him.',
       '<b>Loaded in as plain Jason or Lucia?</b> Character swap and the Send back screen now say how to load a look: Load Game and the save you edited (not Continue), load that same save again if the old look shows (some players need 2 to 4 loads), then make a manual save in the game.',
@@ -6306,6 +6337,7 @@
       const w = [...(g.names[k] || v?.nameWords || ['00000000', '00000000'])]; w[+t.dataset.which] = t.value;
       if (v && w.join() === (v.nameWords || ['00000000', '00000000']).join()) delete g.names[k]; else g.names[k] = w; saveDraft(); later(); }
     else if (t.dataset.act === 'ac-pm-replace') { const p = allBuilds().find(x => x.id === t.dataset.id); if (p && t.value) { draft(s.file).garage.shared.push({pid: p.id, label: p.label, car: p.car, replace: t.value, name: [...p.car.name]}); saveDraft(); toast(`${p.label} replaces that car when you save.`, 'green'); if (p.kind === 'com') api('/api/community/act', {body: {id: p.cid, act: 'added'}}).catch(() => {}); } later(); }
+    else if (t.dataset.act === 'ac-make') { (S.ac ||= {cat: 'make', sub: '', q: ''}).sub = t.value; render(true); }
     else if (t.dataset.act === 'ac-standout') { if (t.value) { draft(s.file).garage.add.push({model: t.dataset.model, standout: t.dataset.preset, spot: t.value}); saveDraft(); } later(); }
     else if (t.dataset.act === 'ac-name') { const p = acPick(draft(s.file).garage, t.dataset.id); if (p) { p.name ||= ['00000000', '00000000']; p.name[+t.dataset.which] = t.value; if (p.name.every(h => h === '00000000')) delete p.name; saveDraft(); } later(); }
     else if (t.dataset.act === 'ac-plate') { const p = acPick(draft(s.file).garage, t.dataset.id); if (p) { const v = t.value.trim().toUpperCase().replace(/\s+/g, ' '); if (v) p.plate = v; else delete p.plate; saveDraft(); } later(); }
