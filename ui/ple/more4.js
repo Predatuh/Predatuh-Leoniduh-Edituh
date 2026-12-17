@@ -55,13 +55,19 @@
   const PRIMARY = p => p.confirmed;
   // whether the pick is what the save holds now (saved): the look written matches it
   const savedPick = (s, who, pick) => { const n = nowOf(s, who)?.now; return pick.restore || pick.preset === 'own' ? n === 'own' : n === pick.preset; };
-  function partsOf(p) { return (p.parts || ['face', 'hair', 'body']).filter(g => g !== 'outfit' || p.confirmed); }
+  // LOOK PIECES (1.4.7, Tanner: show the chain box): a look that isn't confirmed keeps its outfit box only when the engine
+  // names a piece of its own outfit it can wear (p.pieces, LOOK_PIECES: Kodak's chain). Then the box is that piece, not
+  // the clothes, and it starts unticked (not tested on a PS5).
+  function partsOf(p) { return (p.parts || ['face', 'hair', 'body']).filter(g => g !== 'outfit' || p.confirmed || p.pieces); }
+  const pieceOnly = p => !!(p && !p.confirmed && p.pieces);
+  const partName = (p, g) => g === 'outfit' && pieceOnly(p) ? p.pieces.label : PART_NAME[g];
+  const firstParts = p => partsOf(p).filter(g => g !== 'outfit' || !pieceOnly(p));
   function lookCard(R, who, p, pick) {
     const on = pick?.preset === p.id, tone = TONE[who];
     const tag = p.confirmed ? badge('reported working on PS5 and Xbox', 'green') : p.src === 'community' ? badge('from a community save, not tested', 'orange') : badge('not tested yet', 'orange');
     return `<div class="card cs-look${on ? ' on' : ''}"><div class="row" style="justify-content:space-between;align-items:baseline"><b class="neon ${tone} soft" style="font-size:18px">${esc(p.name)}</b>${tag}</div>
       ${p.about || p.note ? `<p class="muted small" style="margin:4px 0 0">${esc(p.about || p.note)}</p>` : ''}
-      <p class="muted small" style="margin:4px 0 8px">Changes: ${esc(partsOf(p).map(g => PART_NAME[g].replace(' (the outfit she wears)', '')).join(', '))}${p.faceOnly ? ' · face only of its own' : ''}</p>
+      <p class="muted small" style="margin:4px 0 8px">Changes: ${esc(partsOf(p).map(g => partName(p, g).replace(' (the outfit she wears)', '')).join(', '))}${p.faceOnly ? ' · face only of its own' : ''}</p>
       ${on ? `<button class="btn small danger" data-act="cs-undo" data-who="${who}">Undo</button>` : `<button class="btn small ${p.confirmed ? 'go' : ''}" data-act="cs-pick" data-who="${who}" data-id="${esc(p.id)}">Use this look</button>`}</div>`;
   }
   function viewCharSwap() {
@@ -81,7 +87,8 @@
       const parts = p ? partsOf(p) : [];
       staged = `<div class="card tube ${tone}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Ready to save for ${WHO[who]}</h3><button class="btn small danger" data-act="cs-undo" data-who="${who}">Undo</button></div>
         <p style="margin:8px 0">${pick.restore ? `${WHO[who]}’s own look goes back${pick.restore.anyway ? ' (anyway: face, hair and body from the kept copy)' : ''}.` : pick.preset === 'own' ? `The look the game gives ${WHO[who]} at the start goes back.` : `<b>${esc(lookName(R, who, pick.preset))}</b>’s look goes on ${WHO[who]}.`}</p>
-        ${p && pick.preset !== 'own' && parts.length > 1 ? `<div class="row">${parts.map(g => `<label class="check small"><input type="checkbox" data-act="cs-part" data-who="${who}" data-part="${g}" ${(pick.parts || parts).includes(g) ? 'checked' : ''}> ${esc(PART_NAME[g])}</label>`).join('')}</div>` : ''}
+        ${p && pick.preset !== 'own' && parts.length > 1 ? `<div class="row">${parts.map(g => `<label class="check small"><input type="checkbox" data-act="cs-part" data-who="${who}" data-part="${g}" ${(pick.parts || parts).includes(g) ? 'checked' : ''}> ${esc(partName(p, g))}</label>`).join('')}</div>` : ''}
+        ${p && pieceOnly(p) && parts.includes('outfit') ? `<p class="muted small" style="margin:6px 0 0">${esc(p.pieces.note || '')}</p>` : ''}
         <p class="muted small" style="margin:8px 0 0">${P.isDirty?.(f) === false && savedPick(s, who, pick) ? `Saved in this save. To take it off again, press Undo and save again: the save is rebuilt from your download without it.` : `Saved with your other edits on <a href="#/save">Save &amp; download</a>.`}</p></div>`;
     }
     // ---- the way back
@@ -108,7 +115,7 @@
     else if (G) {
       const qq = CS.q.trim().toLowerCase(), all2 = (G[who] || []).filter(p => !qq || `${p.name} ${p.model || ''}`.toLowerCase().includes(qq));
       gen = `<div class="row" style="margin:8px 0"><input type="search" id="cs-q" data-keep placeholder="Search ${nf.format((G[who] || []).length)} people" value="${esc(CS.q)}" style="flex:1"></div>
-        <div class="mo-list">${all2.slice(0, CS.n).map(p => `<div class="mo-row${pick?.preset === p.id ? ' on' : ''}"><div class="grow"><b>${esc(p.name)}</b> <span class="muted small">${esc(partsOf(p).join(', '))}${p.faceOnly ? ' · face only of its own' : ''}</span></div>
+        <div class="mo-list">${all2.slice(0, CS.n).map(p => `<div class="mo-row${pick?.preset === p.id ? ' on' : ''}"><div class="grow"><b>${esc(p.name)}</b> <span class="muted small">${esc(partsOf(p).map(g => g === 'outfit' && pieceOnly(p) ? p.pieces.label.split(',')[0] : g).join(', '))}${p.faceOnly ? ' · face only of its own' : ''}</span></div>
           ${pick?.preset === p.id ? `<button class="btn small danger" data-act="cs-undo" data-who="${who}">Undo</button>` : `<button class="btn small" data-act="cs-pick" data-who="${who}" data-id="${esc(p.id)}">Use</button>`}</div>`).join('') || '<p class="empty">Nobody matches.</p>'}</div>
         ${all2.length > CS.n ? '<button class="btn small" data-act="cs-moregen">Show more</button>' : ''}`;
     }
@@ -317,7 +324,8 @@
     for (const [w, v] of Object.entries(x.charLooks || {})) {
       if (v.restore) out.push(`${WHO[w]}: own look put back${v.restore.anyway ? ' (anyway)' : ''} (experimental)`);
       else if (v.preset === 'own') out.push(`${WHO[w]}: the look the game gives put back (experimental)`);
-      else if (v.preset) out.push(`${WHO[w]}: ${R ? lookName(R, w, v.preset) : v.preset}’s look (${(v.parts || []).join(', ')}) (experimental)`);
+      else if (v.preset) { const lp = R && (R.presets?.[w] || []).concat(CS.genList?.[w] || []).find(x => x.id === v.preset);
+        out.push(`${WHO[w]}: ${R ? lookName(R, w, v.preset) : v.preset}’s look (${(v.parts || []).map(g => g === 'outfit' && pieceOnly(lp) ? lp.pieces.label.split(',')[0] : g).join(', ')}) (experimental)`); }
       const n = Object.keys(v.shape || {}).length;
       if (n) out.push(`${WHO[w]}: ${n} body slider${n === 1 ? '' : 's'} ${Object.values(v.shape).every(k => k === '') ? 'taken out' : 'changed'} (experimental)`);
     }
@@ -335,7 +343,7 @@
         if (!p) return true;
         const c0 = R.characters?.[who];
         if (c0?.now === 'own') await keep(s, who, c0.own);           // the own look kept before the first swap
-        stage(f, who, {preset: id, parts: partsOf(p), ...shapeOf(f, who)}); toast(`${p.name}’s look is ready for ${WHO[who]}. Save it on Save & download.`, 'green'); return true;
+        stage(f, who, {preset: id, parts: firstParts(p), ...shapeOf(f, who)}); toast(`${p.name}’s look is ready for ${WHO[who]}. Save it on Save & download.`, 'green'); return true;
       }
       case 'cs-undo': { const sh = shapeOf(f, b.dataset.who); stage(f, b.dataset.who, sh.shape ? sh : null); return true; }
       case 'cs-own': stage(f, b.dataset.who, {preset: 'own', parts: ['face', 'hair', 'body'], ...shapeOf(f, b.dataset.who)}); return true;

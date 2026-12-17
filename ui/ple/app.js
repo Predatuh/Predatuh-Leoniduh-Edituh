@@ -5421,6 +5421,8 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.7', 'Dec 17, 2026', [
+      '<b>Kodak’s chain</b> on Character swap: Kodak’s look now has its own box for his chain. It goes into the outfit Jason has on, in place of a necklace he wears there; his other clothes stay. It starts unticked: not tested on a PS5 yet.']],
     ['1.4.6', 'Dec 17, 2026', [
       '<b>Delete a car</b>: a bin button on every car in your garages. It comes out of your save when you save, and its spot is free for a new car right away. <b>Undo</b> on its card puts it back until then.',
       '<b>Garages full?</b> You can still add a car: pick one of your cars to <b>replace</b> (listed by garage), or <b>build it and save it to My Builds</b> without adding it to the save.',
