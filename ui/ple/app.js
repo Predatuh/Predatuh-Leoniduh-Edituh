@@ -3459,7 +3459,7 @@
     // RIM COLOR, ONE CHOICE (1.4.9; Tanner's PS5 test t81, Dec 17): the second group (LIPC, "Lip" in 1.4.4) changed nothing
     // in any pair (chrome vs black looked the same), so it is gone from the card. The first group colours the rim; on donk
     // rims (Donk Deep Dish, Classic Donk) it showed on the LIP, and the face came out gold on the '80 Impaler whatever it was
-    // set to. A car's paint finish shows on chrome rims (every Jugular, Premium Metallic, looked matte/anodized).
+    // set to. Matte chrome on the Jugular is NOT the paint finish (t84: Gloss, Smooth Gloss, Chrome paint all stayed matte).
     const cardRimCol = () => `${(() => { const G2 = S.garage[s.file], cw = c => c.partWords || c.mods?.words || [], others = (G2?.vehicles || []).filter(c => c.key !== v.key && rimColourOf(cw(c)).length >= 6 && !RIMC_CHROME.every(w => cw(c).includes(w)));
             const cur = d.swap[v.key]?.rimcol, mine = cw(v), now = rimColourOf(mine);
             const nowTxt = !now.length ? 'the game’s default' : RIMC_CHROME.every(w => now.includes(w)) ? 'chrome' : RIMC.ladybug.add.every(w => now.includes(w)) ? 'ladybug red' : 'a shop color';
@@ -3469,8 +3469,8 @@
               ${Object.entries(RIMC).map(([k, x]) => `<option value="${k}" ${curName(cur) === x.label ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}
               ${others.map(c => `<option value="${esc(c.key)}" ${curName(cur) === 'Same as your ' + c.label ? 'selected' : ''}>Same as your ${esc(c.label)}${c.plate ? ' (' + esc(c.plate.replace(/\s+/g, ' ')) + ')' : ''}</option>`).join('')}</select>
             <p class="muted small" style="margin:6px 0 0">Now: ${esc(nowTxt)}</p>
-            <p class="muted small" style="margin:8px 0 0"><b>On donk rims</b> (like Donk Deep Dish and Classic Donk) this color shows on the <b>lip</b>, not the face. In a PS5 test the face came out gold on the ’80 Impaler whatever was picked here; what sets the face is still being tested.</p>
-            <p class="muted small" style="margin:6px 0 0"><b>Matte-looking chrome?</b> The car’s paint finish shows on chrome rims too${fin ? ` (this car: ${esc(fin)})` : ''}. Every Jugular with Premium Metallic paint had matte, anodized-looking chrome; a Gloss or Chrome finish (set under Paint &amp; finishes) is being tested for shiny chrome.</p>
+            <p class="muted small" style="margin:8px 0 0"><b>On donk rims</b> (like Donk Deep Dish and Classic Donk) this color shows on the <b>lip</b>, not the face. In PS5 tests the face came out gold on every ’80 Impaler whatever was picked here; what sets the face is still being tested.</p>
+            <p class="muted small" style="margin:6px 0 0"><b>Matte-looking chrome?</b> On some cars (every Jugular tested) chrome rims look matte or anodized. It isn’t the paint finish: Gloss, Smooth Gloss and Chrome paint left the rims matte in a PS5 test. What causes it is still being tested.</p>
             <p class="muted small" style="margin:6px 0 0"><b>Another color, like gold?</b> Paint one car’s rims that color at a shop in the game, save, and download again. That car then shows up here as “Same as your …”, so any other car can get the same color.</p></div>`; })()}`;
     const cardEngine = () => `${(() => { const fam = engineFam(s.file, v), now = engineNow(s.file, v), L = ENGINE_FAM[fam];
             if (NO_ENGINE.includes(v.model) && !now) return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Engine upgrade</h4><p class="muted small" style="margin:0">Scooters don’t get any faster from engine upgrades (tested on a PS5 on the Fan-E, the mobility scooter and the Nimbe), so there’s no option here.</p></div>`;
@@ -5420,7 +5420,7 @@
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
     ['1.4.9', 'Dec 17, 2026', [
-      '<b>Rim color</b> is one choice again (Mod shop → Wheels). In a PS5 test the 1.4.4 “Lip” choice changed nothing, so it’s gone. On donk rims the rim color shows on the <b>lip</b>; the card says so, and that a car’s paint finish shows on chrome rims too (Premium Metallic made chrome look matte).']],
+      '<b>Rim color</b> is one choice again (Mod shop → Wheels). In a PS5 test the 1.4.4 “Lip” choice changed nothing, so it’s gone. On donk rims the rim color shows on the <b>lip</b>; the card says so.']],
     ['1.4.8', 'Dec 17, 2026', [
       'Updated to <b>Save Garage 1.64.0</b> under the hood.',
       '<b>No more nitro crash:</b> nitrous or KERS on the <b>firetruck</b> or the <b>wheelchair</b> crashes the game when you call it in, so those two can’t get it anymore (Tuning, builds and shared codes).',
