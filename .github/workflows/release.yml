@@ -111,6 +111,37 @@ jobs:
           if (Test-Path selftest.txt) { Get-Content selftest.txt } else { echo "(no report written)" }
           if ($p.ExitCode -ne 0) { throw "The packed app failed its self-check (exit $($p.ExitCode)). Nothing was published." }
 
+      # 1.4.16 (a user got "DeleteFile failed; code 5. Access is denied." while the app was still running): install the
+      # new Setup.exe, leave the app running (the silent setup starts it, like an auto-update), then install again over
+      # it, silently like the auto-updater. It has to close the running copy itself and finish. A failure stops here.
+      - name: Install over a running copy
+        shell: pwsh
+        run: |
+          $v = "${{ needs.version.outputs.version }}"
+          $setup = (Resolve-Path "build_out/installer/PredatuhLeoniduhEdituh-$v-Setup.exe").Path
+          $exe = Join-Path $env:LOCALAPPDATA "Programs\PredatuhLeoniduhEdituh\PredatuhLeoniduhEdituh.exe"
+          function Run-Setup([string]$log) {
+            $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=`"$log`"" -PassThru
+            if (-not $p.WaitForExit(300000)) { Stop-Process -Id $p.Id -Force; throw "Setup didn't finish in 5 minutes." }
+            return $p.ExitCode
+          }
+          $log1 = Join-Path $PWD "setup1.log"; $log2 = Join-Path $PWD "setup2.log"
+          $c = Run-Setup $log1
+          if ($c -ne 0) { Get-Content $log1 -Tail 40; throw "The first install failed (exit $c)." }
+          if (-not (Test-Path $exe)) { throw "The first install didn't put the app in place." }
+          Start-Sleep -Seconds 15
+          if (-not (Get-Process PredatuhLeoniduhEdituh -ErrorAction SilentlyContinue)) { Start-Process -FilePath $exe; Start-Sleep -Seconds 15 }
+          $before = @(Get-Process PredatuhLeoniduhEdituh -ErrorAction SilentlyContinue).Count
+          echo "Copies of the app running before the second install: $before"
+          $c = Run-Setup $log2
+          Select-String -Path $log2 -Pattern "PLE:|DeleteFile|Access is denied|Installation process succeeded|Setup exit code" | ForEach-Object { $_.Line }
+          if ($c -ne 0) { Get-Content $log2 -Tail 60; throw "Installing over the running app failed (exit $c). Nothing was published." }
+          if (Select-String -Path $log2 -Pattern "DeleteFile failed" -Quiet) { throw "Setup hit DeleteFile failed. Nothing was published." }
+          if ($before -gt 0 -and -not (Select-String -Path $log2 -Pattern "PLE: the app is closed" -Quiet)) { throw "Setup didn't say it closed the running app. Nothing was published." }
+          if ($before -eq 0) { echo "::warning::The app didn't stay running on the runner, so this only checked a plain reinstall." }
+          Start-Sleep -Seconds 5
+          Get-Process PredatuhLeoniduhEdituh -ErrorAction SilentlyContinue | Stop-Process -Force
+
       - uses: actions/upload-artifact@v4
         with:
           name: windows

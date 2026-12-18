@@ -5473,6 +5473,9 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.16', 'Dec 17, 2026', [
+      '<b>Installing an update no longer stops on “DeleteFile failed; code 5. Access is denied.”</b> Setup now closes every copy of the app that is still running first, including one left in the background (in your browser, or after a crash), and waits until it’s gone. Run by hand, it asks before closing it. Only one Setup runs at a time.',
+      'If Windows still won’t let Setup replace a file (usually your antivirus checking it), the error now says what to do: close the app in Task Manager, allow it in Windows Security → Protection history, then Try again.']],
     ['1.4.15', 'Dec 17, 2026', [
       '<b>Add a car is easier to browse</b>: pick <b>By make</b> (Bravado, Declasse, Vapid and 55 more, with the biggest as buttons and every make in the list next to them) or <b>By body style</b> (10 plain groups in place of the game’s 16 classes). On All, the cars sit under a heading per make or style.',
       'Every car card shows its make, and search finds cars by make too (type Bravado).',
