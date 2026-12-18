@@ -190,6 +190,13 @@
   const hasSave = () => slots().length > 0;
   const jobRunning = () => ST?.job?.status === 'running';
   const slotName = s => s ? (s.subtitle || (s.file === AUTOSAVE ? 'Autosave' : s.file.replace('sdimg_SAVEDATA', ''))) : '';
+  // SAVE DETAILS (1.4.20, Tanner: "add details about the save your working on. Like the time and date of it. Which 0003 or 4
+  // etc number it is"): every save of a download often has the same mission name, so the picker also shows the slot
+  // (SARC0003 / Autosave), when the console saved it, its money, and which one is newest.
+  const slotNum = s => !s ? '' : s.file === AUTOSAVE ? 'Autosave' : String(s.inner || s.file).replace('sdimg_SAVEDATA', '');
+  const slotWhen = s => { const d = new Date(s?.savedAt || ''); return isNaN(d) ? '' : d.toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}); };
+  const slotCash = s => (s?.items || []).filter(x => x.kind !== 'other').reduce((n, x) => n + (x.value || 0), 0);
+  const slotLine = (s, newest) => [slotNum(s), s?.subtitle, slotWhen(s), s?.items?.length ? money(slotCash(s)) : '', newest ? 'newest' : ''].filter(Boolean).join(' · ');
 
   // ---- polling
   let lastSel = null, pollTimer = null;
@@ -307,8 +314,9 @@
   function renderTop() {
     gsWant(false);
     const s = slot(), g = ST.garlic || {}, c = ST.console, gl = gsLight();
-    const pick = slots().length > 1 ? `<select id="slotpick" data-keep aria-label="Save">${slots().map(x => `<option value="${esc(x.file)}"${x.file === s?.file ? ' selected' : ''}>${esc(slotName(x))}${draftCount(x.file) ? ' •' : ''}</option>`).join('')}</select>`
-      : s ? `<b>${esc(slotName(s))}</b>` : '<span class="muted">No save open</span>';
+    const newest = slots().reduce((b, x) => (Date.parse(x.savedAt || '') || 0) > (Date.parse(b?.savedAt || '') || 0) ? x : b, null)?.file;
+    const pick = slots().length > 1 ? `<select id="slotpick" data-keep aria-label="Save" title="Slot · mission · when it was saved · money">${slots().map(x => `<option value="${esc(x.file)}"${x.file === s?.file ? ' selected' : ''}>${esc(slotLine(x, x.file === newest))}${draftCount(x.file) ? ' •' : ''}</option>`).join('')}</select>`
+      : s ? `<b>${esc(slotLine(s, false))}</b>` : '<span class="muted">No save open</span>';
     const n = totalDraft();
     const html = `<div class="save"><span class="save-label">Save</span>${pick}${ST.xboxCloudSession ? '<span class="badge green">From your Xbox</span>' : ST.localEdit ? `<span class="badge yellow">${isPc(ST.platform?.source) ? 'From ' + esc(PLAT_NAME[ST.platform.source]) : 'File on this PC'}</span>` : ''}</div>
       <div class="chips">
@@ -1136,7 +1144,7 @@
     const cars = G?.vehicles?.length ?? null;
     const tile = (label, val, tone, href) => `<a class="card tube ${tone}" href="${href}" style="text-decoration:none;color:inherit"><div class="stat-label">${label}</div><div class="big neon ${tone}">${val}</div></a>`;
     const changes = (s.changes || []);
-    return `<div class="page">${pageHead(slotName(s), 'purple', `${s.file === AUTOSAVE ? 'The Autosave' : 'A manual save'}${s.savedAt ? ` · written by the PS5 ${esc(when(s.savedAt))}` : ''} · ${nf.format(Math.round((s.size || 0) / 1024))} KB${s.sizeLimit ? ` of ${nf.format(Math.round(s.sizeLimit / 1024))} KB` : ''}`)}
+    return `<div class="page">${pageHead(slotName(s), 'purple', `${s.file === AUTOSAVE ? 'The Autosave' : `A manual save (${esc(slotNum(s))})`}${s.savedAt ? ` · saved ${esc(when(s.savedAt))}` : ''} · ${nf.format(Math.round((s.size || 0) / 1024))} KB${s.sizeLimit ? ` of ${nf.format(Math.round(s.sizeLimit / 1024))} KB` : ''}`)}
       <div class="grid">${tile('Money in this save', money(cash), 'green', '#/money')}${tile('Ammo types', nf.format((s.ammo || []).length), 'orange', '#/ammo')}
         ${tile('Vehicles', cars == null ? '…' : nf.format(cars), 'cyan', '#/garage')}${tile('Unsaved edits', nf.format(draftCount(s.file)), 'yellow', '#/save')}</div>
       ${changes.length ? `<div class="card tube green"><h3>Saved changes in this save</h3><ul class="list">${changes.map(c => `<li><div class="grow">${esc(changeText(c))}</div></li>`).join('')}</ul></div>` : ''}
@@ -5484,6 +5492,8 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.20', 'Dec 18, 2026', [
+      '<b>Save details</b> in the save picker at the top: each save shows its slot (SARC0003, Autosave …), the mission, when it was saved, its money, and which one is <b>newest</b>, so saves with the same mission name are easy to tell apart.']],
     ['1.4.19', 'Dec 18, 2026', [
       '<b>Mix looks</b> in Character swap: pick a look, then <b>Mix in parts from other looks</b>. Take one person’s face and body with another’s hairstyle, hair color, brows, beard, head or skin tone, and pieces like Kodak’s chain. For example Cal’s face and body with Kodak’s hair and chain.',
       'Picking a hairstyle brings that person’s hair color with it and ticks Hair on the base look, so your barber style isn’t drawn over it.',
