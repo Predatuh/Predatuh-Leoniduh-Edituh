@@ -2687,7 +2687,38 @@ def _short(p):
             'outfit': {'kits': ' '.join(k if s == BASE else '%s.%s' % (k, s) for k, s in kits), 'label': 'cbe62f7c',
                        'flag': 0, 'allowUnwritten': True} if kits else None,
             'left': sum(1 for k in p['outfit'] if k[1] not in OUTFIT_STATES),
-            'npcOnly': len(npc_only(p['who'], kits)), **pieces_entry(p), **look_note(p)}
+            'npcOnly': len(npc_only(p['who'], kits)), **pieces_entry(p), **look_note(p), **ple_mix(p)}
+
+
+# MIX LOOKS (Predatuh's Leoniduh Edituh 1.4.19, Tanner: "use multiple characters features and mix it. so like if i
+# want to use cal for body and face but with kodaks hair and chain"). Every look's kits that can go on ANOTHER look as
+# Save Garage's custom kits (charlookshash: one kit per part, written after the look in the same edit): the first kit
+# of the look's face and hair groups that charlookshash.verdict() calls 'ok' for the part ('hair' only a hairstyle:
+# is_style_kit), and its LOOK_PIECES pieces with their outfit slot. A body comes as a whole set of kits (shape, build,
+# hands, feet), so it only ever comes from the look picked as the base.
+MIX_PARTS = ('head', 'hair', 'haircolour', 'brows', 'beard', 'skin')
+
+
+def ple_mix(p):
+    """{'mix': {part: kit, 'pieces': [[kit, slot, label]]}} for read()'s look entries, {} when the look has none."""
+    import charlookshash as H                            # (imports this module: not at the top)
+    who, out = p['who'], {}
+    if p.get('id') == 'own' or p.get('src') in ('own', 'story'):
+        return {}
+    for g in ('face', 'hair'):
+        for k, _ in p.get(g) or []:
+            for part in MIX_PARTS:
+                if part in out or part not in H.WHO_PARTS[who]:
+                    continue
+                if part == 'hair' and not is_style_kit(who, k):
+                    continue
+                if H.verdict(who, part, k)[0] == 'ok':
+                    out[part] = k
+                    break
+    pc = LOOK_PIECES.get((who, p.get('id')))
+    if pc:
+        out['pieces'] = [[k, (pc.get('slots') or [None])[0], pc.get('label')] for k, _ in pc['kits']]
+    return {'mix': out} if out else {}
 
 
 def look_note(p):
@@ -2794,7 +2825,7 @@ def read(b, lazy=False):
                                     **({'ownSkin': True} if own_skin_strips(p) else {}),    # 1.63.0 (lucskintoggle)
                                     **({'redraw': True} if (who, pid) in REDRAW_ZONE1 else {}),   # vickiredraw2-164
                                     **({'fromSave': True} if p.get('community') else {}), **pieces_entry(p),
-                                    **add_pieces_entry(p), **look_note(p)}, p))
+                                    **add_pieces_entry(p), **look_note(p), **ple_mix(p)}, p))
     for (who, pid) in (PLE_FEATURED if lazy else ()):     # PLE: a generated look players use, on the main list too
         p = PRESETS.get((who, pid))
         if p:

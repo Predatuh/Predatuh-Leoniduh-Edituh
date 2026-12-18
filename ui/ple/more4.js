@@ -102,9 +102,10 @@
       const p = pick.preset && (R.presets?.[who] || []).concat(CS.genList?.[who] || []).find(x => x.id === pick.preset);
       const parts = p ? partsOf(p) : [];
       staged = `<div class="card tube ${tone}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Ready to save for ${WHO[who]}</h3><button class="btn small danger" data-act="cs-undo" data-who="${who}">Undo</button></div>
-        <p style="margin:8px 0">${pick.restore ? `${WHO[who]}’s own look goes back${pick.restore.anyway ? ' (anyway: face, hair and body from the kept copy)' : ''}.` : pick.preset === 'own' ? `The look the game gives ${WHO[who]} at the start goes back.` : `<b>${esc(lookName(R, who, pick.preset))}</b>’s look goes on ${WHO[who]}.`}</p>
+        <p style="margin:8px 0">${pick.restore ? `${WHO[who]}’s own look goes back${pick.restore.anyway ? ' (anyway: face, hair and body from the kept copy)' : ''}.` : pick.preset === 'own' ? `The look the game gives ${WHO[who]} at the start goes back.` : `<b>${esc(lookName(R, who, pick.preset))}</b>’s look goes on ${WHO[who]}${pick.mix && mixWords(pick.mix).length ? `, with ${esc(mixWords(pick.mix).join(', '))}` : ''}.`}</p>
         ${p && pick.preset !== 'own' && parts.length > 1 ? `<div class="row">${parts.map(g => `<label class="check small"><input type="checkbox" data-act="cs-part" data-who="${who}" data-part="${g}" ${(pick.parts || parts).includes(g) ? 'checked' : ''}> ${esc(partName(p, g))}</label>`).join('')}</div>` : ''}
         ${p && pieceOnly(p) && parts.includes('outfit') ? `<p class="muted small" style="margin:6px 0 0">${esc(p.pieces.note || '')}</p>` : ''}
+        ${p && pick.preset !== 'own' && !pick.restore ? mixCard(R, who, pick, p) : ''}
         <p class="muted small" style="margin:8px 0 0">${P.isDirty?.(f) === false && savedPick(s, who, pick) ? `Saved in this save. To take it off again, press Undo and save again: the save is rebuilt from your download without it.` : `Saved with your other edits on <a href="#/save">Save &amp; download</a>.`}</p>
         ${pick.preset && pick.preset !== 'own' ? `<div class="note yellow" style="margin-top:10px">${loadSteps(s, 'After you send it back, to see the look')}</div>` : ''}</div>`;
     }
@@ -284,6 +285,32 @@
   }
   const modelName = (MC, id) => (MC?.models || []).find(m => m.id === id)?.name || CS.mcNames?.[id] || id;
   const shapeOf = (f, who) => { const sh = clx(f)[who]?.shape; return sh && Object.keys(sh).length ? {shape: {...sh}} : {}; };
+  // MIX LOOKS (1.4.19, Tanner: "use multiple characters features and mix it. so like if i want to use cal for body and
+  // face but with kodaks hair and chain"). The picked look is the base (its ticked parts); other looks lend single kits
+  // on top as Save Garage's custom kits (engine charlooks.ple_mix → each look's 'mix'; charlookshash writes them after
+  // the look, in the same edit): head, hairstyle, hair color, brows, beard (Jason), skin tone, and pieces (Kodak's
+  // chain). A body is a whole set of kits, so it only comes from the base. Kept on the pick as pick.mix = {part: {from,
+  // name, kit}}, pieces: [{from, name, kit, slot, label}]}; EXTRA_BODY turns it into 'custom'.
+  const MIX_PARTS = [['head', 'Head (face shape)'], ['hair', 'Hairstyle'], ['haircolour', 'Hair color'], ['brows', 'Brows'], ['beard', 'Beard'], ['skin', 'Skin tone']];
+  const lookList = (R, who) => (R?.presets?.[who] || []).concat(CS.genList?.[who] || []);
+  const mixCustom = m => [...MIX_PARTS.filter(([k]) => m?.[k]?.kit).map(([k]) => ({part: k, hash: m[k].kit})),
+    ...(m?.pieces || []).map(x => ({part: 'piece', hash: x.kit, ...(x.slot ? {slot: x.slot} : {})}))];
+  const mixWords = m => [...MIX_PARTS.filter(([k]) => m?.[k]).map(([k, l]) => `${l.toLowerCase()} from ${m[k].name}`), ...(m?.pieces || []).map(x => `${x.label.split(',')[0]}`)];
+  function mixCard(R, who, pick, p) {
+    const looks = lookList(R, who), parts = MIX_PARTS.filter(([k]) => k !== 'beard' || who === 'jason'), m = pick.mix || {};
+    const seenKit = new Set(), pieces = looks.filter(x => x.mix?.pieces && x.id !== pick.preset)
+      .map(x => ({...x, mix: {...x.mix, pieces: x.mix.pieces.filter(pc => !seenKit.has(pc[0]) && seenKit.add(pc[0]))}})).filter(x => x.mix.pieces.length);   // one box per piece
+    if (!CS.mixOpen && !Object.keys(m).length) return `<div class="row" style="margin-top:10px"><button class="btn small" data-act="cs-mixopen" data-who="${who}">Mix in parts from other looks</button><span class="muted small">e.g. this look’s face and body with Kodak’s hair and chain</span></div>`;
+    const opt = (k) => { const have = looks.filter(x => x.mix?.[k] && x.id !== pick.preset).sort((a, b) => a.name.localeCompare(b.name));
+      return `<select data-act="cs-mix" data-who="${who}" data-part="${k}"><option value="">${esc(p?.name || 'This look')}’s own</option>${have.map(x => `<option value="${esc(x.id)}" ${m[k]?.from === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`; };
+    const hairNote = m.hair && !(pick.parts || []).includes('hair') && partsOf(p || {}).includes('hair') ? `<p class="note yellow small" style="margin:8px 0 0">Tick <b>Hair</b> above too: it takes the barber’s hairstyle out of the save, so the game doesn’t draw your own style over ${esc(m.hair.name)}’s.</p>` : '';
+    return `<div class="card" style="margin-top:10px"><h4 style="margin:0 0 4px">Mix in parts from other looks</h4>
+      <p class="muted small" style="margin:0 0 8px">${esc(p?.name || 'This look')} is the base. Each part picked here comes from another look and goes on top. The body (build, hands, feet) always comes from the base look. A part left on “own” is the base look’s (or ${WHO[who]}’s own when that part isn’t ticked above). ${CS.genList ? '' : 'Loading the game’s other people too…'}</p>
+      <div class="cs-mix">${parts.map(([k, l]) => `<label class="small">${esc(l)}${opt(k)}</label>`).join('')}</div>
+      ${pieces.length ? `<div class="row" style="margin-top:8px">${pieces.map(x => x.mix.pieces.map(pc => `<label class="check small"><input type="checkbox" data-act="cs-mixpiece" data-who="${who}" data-from="${esc(x.id)}" data-kit="${pc[0]}" ${(m.pieces || []).some(y => y.kit === pc[0]) ? 'checked' : ''}> ${esc(pc[2] ? pc[2].split(',')[0] : x.name + '’s piece')}</label>`).join('')).join('')}</div>` : ''}
+      ${hairNote}
+      <p class="muted small" style="margin:8px 0 0">Mixed parts are experimental, like every look here: they’re the game’s own kits from those looks, but a mix of two people hasn’t been tested on a PS5 yet.</p></div>`;
+  }
   function stage(f, who, v) { const c = clx(f); if (v) c[who] = v; else delete c[who]; prune(X(f)); save(); }
 
   // =================================================================== MY SAVES
@@ -332,7 +359,12 @@
   // ---- the edit, what it counts, the lines on Save & download
   EXTRA_BODY.push(x => {
     const out = {}, c = x.charLooks;
-    if (c && (c.lucia || c.jason)) out.charLooks = {experimental: true, ...JSON.parse(JSON.stringify(c))};
+    if (c && (c.lucia || c.jason)) {
+      out.charLooks = {experimental: true, ...JSON.parse(JSON.stringify(c))};
+      for (const w of ['lucia', 'jason']) { const v = out.charLooks[w]; if (!v || !('mix' in v)) continue;
+        const cu = v.preset && v.preset !== 'own' && !v.restore ? mixCustom(v.mix) : []; delete v.mix;
+        if (cu.length) v.custom = cu; }
+    }
     if (x.mmChar?.model) out.mmChar = {experimental: true, model: x.mmChar.model};
     return out;
   });
@@ -343,7 +375,7 @@
       if (v.restore) out.push(`${WHO[w]}: own look put back${v.restore.anyway ? ' (anyway)' : ''} (experimental)`);
       else if (v.preset === 'own') out.push(`${WHO[w]}: the look the game gives put back (experimental)`);
       else if (v.preset) { const lp = R && (R.presets?.[w] || []).concat(CS.genList?.[w] || []).find(x => x.id === v.preset);
-        out.push(`${WHO[w]}: ${R ? lookName(R, w, v.preset) : v.preset}’s look (${(v.parts || []).map(g => g === 'outfit' && pieceOnly(lp) ? lp.pieces.label.split(',')[0] : g).join(', ')}) (experimental)`); }
+        out.push(`${WHO[w]}: ${R ? lookName(R, w, v.preset) : v.preset}’s look (${(v.parts || []).map(g => g === 'outfit' && pieceOnly(lp) ? lp.pieces.label.split(',')[0] : g).join(', ')})${v.mix && mixWords(v.mix).length ? ` + ${mixWords(v.mix).join(', ')}` : ''} (experimental)`); }
       const n = Object.keys(v.shape || {}).length;
       if (n) out.push(`${WHO[w]}: ${n} body slider${n === 1 ? '' : 's'} ${Object.values(v.shape).every(k => k === '') ? 'taken out' : 'changed'} (experimental)`);
     }
@@ -373,6 +405,7 @@
         stage(f, who, {restore: {...restoreOf(kept), ...(a === 'cs-anyway' ? {anyway: true} : {})}}); return true;
       }
       case 'cs-gen': CS.gen = true; rerender(); return true;
+      case 'cs-mixopen': CS.mixOpen = true; CS.gen = true; rerender(); return true;   // the game's other people load for the lists
       case 'cs-moregen': CS.n += 60; rerender(); return true;
       case 'cs-mcopen': CS.mcOpen = true; rerender(); return true;
       case 'cs-mcundo': delete X(f).mmChar; prune(X(f)); save(); return true;
@@ -426,6 +459,26 @@
   CHANGES.push(t => {
     const f = P.slot()?.file;
     switch (t.dataset?.act) {
+      case 'cs-mix': case 'cs-mixpiece': {
+        const who = t.dataset.who, c = clx(f)[who]; if (!c || !c.preset) return true;
+        const R = DATA['items|' + f]?.charLooks, looks = lookList(R, who), m = c.mix ||= {};
+        if (t.dataset.act === 'cs-mix') {
+          const k = t.dataset.part, x = looks.find(y => y.id === t.value);
+          if (!x?.mix?.[k]) delete m[k];
+          else { m[k] = {from: x.id, name: x.name, kit: x.mix[k]};
+            if (k === 'hair' && x.mix.haircolour && !m.haircolour) m.haircolour = {from: x.id, name: x.name, kit: x.mix.haircolour};   // their hair color with it
+            if (k === 'hair' && partsOf(looks.find(y => y.id === c.preset) || {}).includes('hair') && c.parts && !c.parts.includes('hair')) {
+              const all = partsOf(looks.find(y => y.id === c.preset)); c.parts = all.filter(g => g === 'hair' || c.parts.includes(g));
+              toast('Hair is ticked on the base look too: it takes the barber’s hairstyle out, so the game draws the mixed one.', 'yellow', 7000); } }
+        } else {
+          const x = looks.find(y => y.id === t.dataset.from), pc = x?.mix?.pieces?.find(y => y[0] === t.dataset.kit);
+          m.pieces = (m.pieces || []).filter(y => y.kit !== t.dataset.kit);
+          if (t.checked && pc) m.pieces.push({from: x.id, name: x.name, kit: pc[0], slot: pc[1], label: pc[2] || x.name + '’s piece'});
+          if (!m.pieces.length) delete m.pieces;
+        }
+        if (!Object.keys(m).length) delete c.mix;
+        save(); rerender(); return true;
+      }
       case 'cs-part': {
         const c = clx(f)[t.dataset.who]; if (!c) return true;
         const R = DATA['items|' + f]?.charLooks, p = (R?.presets?.[t.dataset.who] || []).concat(CS.genList?.[t.dataset.who] || []).find(x => x.id === c.preset);

@@ -5484,6 +5484,10 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.19', 'Dec 18, 2026', [
+      '<b>Mix looks</b> in Character swap: pick a look, then <b>Mix in parts from other looks</b>. Take one person’s face and body with another’s hairstyle, hair color, brows, beard, head or skin tone, and pieces like Kodak’s chain. For example Cal’s face and body with Kodak’s hair and chain.',
+      'Picking a hairstyle brings that person’s hair color with it and ticks Hair on the base look, so your barber style isn’t drawn over it.',
+      'The body (build, hands, feet) always comes from the base look. Mixes are experimental: not tested on a PS5 yet.']],
     ['1.4.18', 'Dec 18, 2026', [
       '<b>Drag parachutes</b> in the Mod shop (Body parts): the chute pack behind the rear bumper that the drag strip cars have. 23 cars come with one (Gauntlet Hellfire, ’56 Slamvan, ’74 Vamos, ’78 Tulip M-100, Dominators, ’77 Phoenix…), and you can try it on any car.',
       '<b>Wheelie bars</b> too: 3 kinds on each of 21 muscle cars, also for any car.',
