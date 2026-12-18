@@ -3382,7 +3382,7 @@
     if (sl) {
       const now = mxNow(s.file, v, sl), q = X.q.trim().toLowerCase();
       const engineOpts = new Set((G.mods?.models?.[v.model] || []).find(x => x.hash === sl.hash || x.slot === sl.name)?.options || []);
-      let list = sl.parts.filter(p => (!X.only3d || NO3D() || p.pieces) && (!q || p.modelName.toLowerCase().includes(q) || p.part.includes(q) || (NOTE(p.part)?.label || '').toLowerCase().includes(q)));
+      let list = sl.parts.filter(p => (!X.only3d || NO3D() || p.pieces) && (!q || p.modelName.toLowerCase().includes(q) || p.part.includes(q) || (NOTE(p.part)?.label || '').toLowerCase().includes(q) || (M3S.hoodLabel(p.part) || '').toLowerCase().includes(q)));
       const seen = new Set(); list = list.filter(p => !seen.has(p.part) && seen.add(p.part));
       if (['rims', 'rims_rear'].includes(sl.name)) rimSizes();
       if (sl.name === 'rims' && isDually(v.model) && X.dually !== false) list = list.filter(p => duallyRim(p.part));
@@ -3395,9 +3395,18 @@
         typeRow = `<div class="acsubs" style="margin:0 0 10px"><button class="acsub${!X.rimType ? ' on' : ''}" data-act="mx-rimtype" data-t="">All types <span>${nf.format(list.length)}</span></button>${RIM_TYPES.filter(([k]) => cnt[k]).map(([k, l]) => `<button class="acsub${X.rimType === k ? ' on' : ''}" data-act="mx-rimtype" data-t="${k}">${esc(l)} <span>${nf.format(cnt[k])}</span></button>`).join('')}</div>`;
         if (X.rimType) list = list.filter(p => rimType(p.part) === X.rimType);
       }
+      // HOOD EXIT EXHAUSTS (1.4.17): hood stacks first, a filter for them, and whether each hides this car's stock pipes
+      const isExh = sl.name === 'exhaust', hoodN = isExh ? list.filter(p => M3S.HOOD_EXHAUST[p.part]).length : 0;
+      if (isExh) {
+        typeRow = `<div class="acsubs" style="margin:0 0 10px"><button class="acsub${!X.hood ? ' on' : ''}" data-act="mx-hood" data-on="">Every exhaust <span>${nf.format(list.length)}</span></button>${hoodN ? `<button class="acsub${X.hood ? ' on' : ''}" data-act="mx-hood" data-on="1">Hood exit only <span>${nf.format(hoodN)}</span></button>` : ''}</div>`;
+        if (X.hood) list = list.filter(p => M3S.HOOD_EXHAUST[p.part]);
+      }
+      const pipeBadge = p => { if (!isExh || !M3S.HOOD_EXHAUST[p.part] || p.model === v.model) return '';
+        const c = M3S.stockPipeCover(C, v.model, p.part, p.model);
+        return !c.known ? '<span class="badge">can’t tell about your stock exhaust</span>' : c.all ? '<span class="badge green">hides your stock exhaust</span>' : `<span class="badge orange">${c.left.length === c.total ? 'your stock exhaust may stay' : 'part of your stock exhaust may stay'}</span>`; };
       const pctOf = w => (RIMSZ?.rim?.[w]?.r ?? 0);
       if (X.big && ['rims', 'rims_rear'].includes(sl.name)) list.sort((a, b) => (pctOf(b.part) >= .97 ? 0 : pctOf(b.part)) - (pctOf(a.part) >= .97 ? 0 : pctOf(a.part)));
-      else list.sort((a, b) => (b.model === v.model) - (a.model === v.model) || a.modelName.localeCompare(b.modelName));
+      else list.sort((a, b) => (b.model === v.model) - (a.model === v.model) || (isExh ? !!M3S.HOOD_EXHAUST[b.part] - !!M3S.HOOD_EXHAUST[a.part] : 0) || a.modelName.localeCompare(b.modelName));
       const shown = list.slice(0, X.n);
       // FROM YOUR CARS (Predatuh): this slot's part on every other car in the save, to put on this one with “Use this”
       const mineBy = new Map();
@@ -3424,6 +3433,7 @@
         ${sl.name === 'rims' && isDually(v.model) ? `<div class="note yellow small">Your ${esc(v.label)} is a <b>dually</b> (doubled rear wheels). Only rims that come in a dually version go on all six wheels; any other rim changes the front wheels only, which is why the back can keep its old wheels. ${X.dually !== false ? 'Showing just those (14 in the game) under Every car’s parts.' : ''}</div>` : ''}
         ${['rims', 'rims_rear'].includes(sl.name) ? `<p class="muted small" style="margin:-4px 0 10px"><b>Rough estimates.</b> “Fills ≈84%” is how much of the tire’s height the rim takes and “≈24 in” its size on your ${esc(v.label)} at its Rim size and Wheel size now (rim ${esc(String(tnNow(s.file, v, 'rim').F))}, wheel ${esc(tnTxt('wheel', tnNow(s.file, v, 'wheel').F))}; change them on Tuning). From the 3D models and a guess for each size step: the game’s own numbers aren’t known, so they can be off by a few inches.</p>` : ''}
         ${typeof typeRow === 'string' ? typeRow : ''}
+        ${isExh ? `<div class="note cyan small"><b>Exhaust:</b> picking one takes every exhaust part on your ${esc(v.label)} off (side exit, rear or a factory one), so only the new one is left. A car’s <b>stock exhaust</b> is part of its body, though: the game takes it off with the car’s own exhausts. ${hoodN ? `For the hood exits from other trucks, the badge says whether one also hides your ${esc(v.label)}’s stock exhaust (best guess from the game’s 3D data, not tested in the game yet): pick one that says <b>hides your stock exhaust</b> (the Hustler’s zoomies do on the most cars).` : ''}</div>` : ''}
         ${X.prev ? `<div class="note cyan small">Previewing <b>${esc(mxName(X.prev, v.model))}</b> on your ${esc(v.label)}. <button class="btn small primary lit" data-act="mx-use" data-part="${X.prev}">Use this</button> <button class="btn small" data-act="mx-unprev">Stop preview</button></div>` : ''}
         ${sl.name === 'rims_rear' ? `<div class="note green small"><b>Staggered wheels:</b> this is the back wheels only. Pick the front rim under Rims with “Front and rear” unticked, then the back one here. <span class="badge green">works on any car</span> (tested on a PS5 on 13 cars, Dec 11). Only the game’s rear-only rims (the ones the cars with a separate back rim came with) can go on the back, so the list is shorter than Rims. A rear rim with a higher “Fills” share looks bigger than the front: the wheel size is one for the whole car.</div>` : ''}
         ${sl.name === 'tyres_rear' ? `<div class="note ${ownHas ? 'cyan' : 'yellow'} small"><b>Rear tires:</b> the back wheels only. Pick the front tire under Tires with “Front and rear” unticked, then the back one here.${ownHas ? '' : ` Your ${esc(v.label)} doesn’t come with a rear-only tire, and the game ignores one put on it (tested on a PS5, Dec 11).`}</div>` : ''}
@@ -3435,7 +3445,7 @@
         <div class="mx-parts">
           <button class="mxp ${!now.part ? 'cur' : ''}" data-act="mx-none"><b>Nothing</b><span class="muted small">take the part off</span></button>
           ${shown.map(p => `<button class="mxp ${p.part === now.part ? 'cur' : ''} ${p.part === X.prev ? 'prev' : ''}" data-act="mx-prev" data-part="${p.part}">
-            ${mxPic(p.part, p.model)}<b>${esc(NOTE(p.part)?.label || shopName(p.part) || p.modelName)}</b>${shopName(p.part) && !NOTE(p.part)?.label ? `<span class="muted small">${esc(p.modelName)}</span>` : ''}<span class="muted small">${p.model === v.model ? '<span class="badge green">fits this model</span>' : `from the ${esc(p.modelName)}`}${engineOpts.has(p.part) ? ' · <span class="badge green">in this car’s shop</span>' : ''}${sizeBadge(p.part, v.model, sl.name, tnSizes(s.file, v))}</span>
+            ${mxPic(p.part, p.model)}<b>${esc(NOTE(p.part)?.label || M3S.hoodLabel(p.part) || shopName(p.part) || p.modelName)}</b>${shopName(p.part) && !NOTE(p.part)?.label && !M3S.hoodLabel(p.part) ? `<span class="muted small">${esc(p.modelName)}</span>` : ''}${pipeBadge(p)}<span class="muted small">${p.model === v.model ? '<span class="badge green">fits this model</span>' : `from the ${esc(p.modelName)}`}${engineOpts.has(p.part) ? ' · <span class="badge green">in this car’s shop</span>' : ''}${sizeBadge(p.part, v.model, sl.name, tnSizes(s.file, v))}</span>
             <code class="small">${p.part}</code>${p.pieces ? '' : '<span class="badge">no 3D</span>'}</button>`).join('')}
         </div>${list.length > shown.length ? `<div class="row" style="margin-top:10px"><button class="btn small" data-act="mx-more">Show ${Math.min(60, list.length - shown.length)} more</button></div>` : ''}
         <p class="muted small" style="margin-top:8px">Click a part to see it on the car. “Use this” puts it in your edits. A part from another model sits where it sits on that car (a bumper may float, as in the game); wheels go on this car’s hubs.</p></div>`;
@@ -5473,6 +5483,10 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.17', 'Dec 18, 2026', [
+      '<b>Hood stacks</b> in the Mod shop: Exhaust now lists the hood exits first, named (Hood stack from the Yosemite 1500, Caracara 4x4, Dorado, Montagne XL and ’81 Walton, and the ’32 Hustler’s hood exit zoomies), with a <b>Hood exit only</b> filter.',
+      'Picking an exhaust takes every exhaust part on the car off (side exit, rear or a factory one). Each hood exit from another truck also says whether it should hide your car’s <b>stock exhaust</b>, which is part of the car’s body: “hides your stock exhaust” or “part of your stock exhaust may stay” (from the game’s 3D data, not tested in the game yet).',
+      '<b>By make</b> now uses the game’s own make names: 228 of 229 road vehicles have one (FCR 1000 is an Übermacht, Furia a Piccia, BMX a Tuff…).']],
     ['1.4.16', 'Dec 17, 2026', [
       '<b>Installing an update no longer stops on “DeleteFile failed; code 5. Access is denied.”</b> Setup now closes every copy of the app that is still running first, including one left in the background (in your browser, or after a crash), and waits until it’s gone. Run by hand, it asks before closing it. Only one Setup runs at a time.',
       'If Windows still won’t let Setup replace a file (usually your antivirus checking it), the error now says what to do: close the app in Task Manager, allow it in Windows Security → Protection history, then Try again.']],
@@ -6203,6 +6217,7 @@
 
       // 1.2.6: a slot opens right under its row; the page stays where it is, with the row in view
       case 'mx-slot': S.mx.slot = S.mx.slot === b.dataset.slot ? null : b.dataset.slot; S.mx.shop = null; S.mx.prev = null; S.mx.n = 60; S.mx.q = ''; render(true); mxKeepRow(); break;
+      case 'mx-hood': S.mx.hood = b.dataset.on === '1'; S.mx.n = 60; render(true); break;
       case 'mx-close': { const was = S.mx.slot || S.mx.shop; S.mx.slot = null; S.mx.shop = null; S.mx.prev = null; render(true); mxKeepRow(was); break; }
       case 'mx-cat': S.mxCat = b.dataset.c; S.mx.slot = null; S.mx.shop = null; S.mx.prev = null; try { localStorage.setItem('ple-mxcat', S.mxCat); } catch { /* fine */ } render(true); break;
       case 'mx-go-up': S.tnTab = 'up'; location.hash = '#/tune'; break;
@@ -6231,7 +6246,13 @@
       case 'mx-use': case 'mx-none': { const v = carOf(s.file, S.mx.key);
         const part = a === 'mx-none' ? null : b.dataset.part, tn = v && draft(s.file).garage.swap[v.key]?.['tune:tire'], sln = v && S.mx.slot && M3().ready().slots[S.mx.slot]?.name;
         if (tn && MX_TIRE_SLOTS.includes(sln) && part !== tn.keep) { tireAsk({kind: 'mx', file: s.file, key: v.key, slot: S.mx.slot, part}, tn.name, 'Tuning', tireName(part, v.model)); break; }
-        if (v && S.mx.slot) { mxUse(s.file, v, S.mx.slot, a === 'mx-none' ? null : b.dataset.part); S.mx.prev = null; toast('Added to your edits. Save it on Save & download.', 'green'); render(); } break; }
+        if (v && S.mx.slot) { mxUse(s.file, v, S.mx.slot, a === 'mx-none' ? null : b.dataset.part); S.mx.prev = null;
+          const C = M3().ready(), from = part && (C.byPart[part] || [])[0]?.model, hood = part && M3S.HOOD_EXHAUST[part];
+          if (hood && from && from !== v.model) {          // 1.4.17: a hood exit from another truck: what happens to the stock pipes
+            const c = M3S.stockPipeCover(C, v.model, part, from), gone = (draft(s.file).garage.swap[v.key]?.[S.mx.slot]?.remove || []).length;
+            toast(`${M3S.hoodLabel(part)} added.${gone ? ` Your ${v.label}’s other exhaust part${gone > 1 ? 's come' : ' comes'} off.` : ''} ${c.known ? (c.all ? 'It should hide the stock exhaust too.' : 'Some of the stock exhaust may stay: it’s part of the body.') : ''} Save it on Save & download.`, c.known && !c.all ? 'orange' : 'green', 9000);
+          } else toast('Added to your edits. Save it on Save & download.', 'green');
+          render(); } break; }
       case 'mx-kit': { const G = S.garage[s.file], v = carOf(s.file, b.dataset.key), id = b.dataset.id; if (!v || !ADDONS[id]) break;
         const on = addonOn(s.file, v, id), by = on ? null : addonBlockedBy(s.file, v, id);
         if (by) { toast(`Turn off “${ADDONS[by].short}” first: those two can’t go on together.`, 'orange'); break; }

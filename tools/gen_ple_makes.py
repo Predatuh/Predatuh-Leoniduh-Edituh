@@ -1,12 +1,14 @@
 """Predatuh's Leoniduh Edituh: engine/ple_makes.json, each road model's make (brand), for Add a car's "By make".
 
-The game data in this repo has no make field. The map's vehicle spawns (ui/map/places-vehicles.json, GTAVIMap) name
+1.4.17: first the game's own make of each vehicle, from Save Garage's 3D assets manifest (vehicles[model].make and
+vehicle_aliases; give its path, or it's fetched from https://savegarage.dev/assets3d/manifest.json): 225 of the 229 road
+models. Then, for the rest, the map: the map's vehicle spawns (ui/map/places-vehicles.json, GTAVIMap) name
 each vehicle the way the game shows it, with its make: "'19 Bravado Buffalo". Our labels are those names without the
 make ("'19 Buffalo"). So a make is what sits between the year and the label. Some names carry a livery in that place
 instead ("Gold Rush Tempesta", "Donk Caddy"); only makes seen on 2 or more models without any doubt, or known makes,
 are kept. A model the map never shows takes the make of its model line ("'67 Yosemite" from "Yosemite 1500").
 
-Run from the repo root: python tools/gen_ple_makes.py
+Run from the repo root: python tools/gen_ple_makes.py [path to manifest.json]
 """
 import collections, json, re, sys
 
@@ -48,6 +50,21 @@ def names():
     return {n for n in out if re.search('[A-Za-z]', n)}
 
 
+def game_makes():
+    """{model hex: make} from the 3D assets manifest (the game's own make names), aliases too."""
+    if len(sys.argv) > 1:
+        d = json.load(open(sys.argv[1], encoding='utf-8'))
+    else:
+        import urllib.request
+        d = json.load(urllib.request.urlopen('https://savegarage.dev/assets3d/manifest.json', timeout=120))
+    v = d.get('vehicles', {})
+    out = {k: x['make'] for k, x in v.items() if isinstance(x, dict) and x.get('make')}
+    for a, m in (d.get('vehicle_aliases') or {}).items():
+        if m in out and a not in out:
+            out[a] = out[m]
+    return out
+
+
 def split(label):
     m = re.match(r"^('\d\d )?(.*)$", label)
     return m.group(1) or '', m.group(2)
@@ -85,6 +102,18 @@ def main():
         if lab in labels and lab not in make:
             make[lab] = b
     out = {fl.hexid(mh): b for lab, b in sorted(make.items()) for mh in labels[lab]}
+    game = game_makes()
+    for mh_list in labels.values():
+        for mh in mh_list:
+            if game.get(fl.hexid(mh)):
+                out[fl.hexid(mh)] = game[fl.hexid(mh)]
+    for lab, mhs in labels.items():                                   # police cars: their model's make (Police Buffalo)
+        w = split(lab)[1].split(' ')
+        if w[0] == 'Police' and len(w) > 1 and w[1] != 'Cruiser':
+            src = next((out[fl.hexid(h)] for l2, hs in labels.items() if split(l2)[1].split(' ')[0] == w[1] for h in hs if fl.hexid(h) in out), None)
+            for h in mhs:
+                if src and fl.hexid(h) not in game:
+                    out[fl.hexid(h)] = src
     json.dump({'about': __doc__.strip().split('\n')[0], 'makes': out}, open('engine/ple_makes.json', 'w', encoding='utf-8'),
               ensure_ascii=False, indent=0, sort_keys=True)
     print(len(out), 'models with a make;', len(set(out.values())), 'makes')

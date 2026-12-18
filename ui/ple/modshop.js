@@ -47,6 +47,32 @@ export const COMMON = ['rims', 'tyres', 'bumper_f', 'bumper_r', 'bullbars', 'ski
   'spoiler', 'bonnet', 'grill', 'skirts', 'sidesteps', 'truckbed', 'towing', 'snorkel', 'spare_wheels', 'mudflaps_f', 'mudflaps_r',
   'calipers', 'livery', 'windows'];
 
+// HOOD EXIT EXHAUSTS (1.4.17, Tanner: hood stacks, and "make sure if a hood exit exhaust is chosen you remove the stock
+// exhaust on the car"). The game names no exhaust option, so these were found by where each of the 545 exhaust options
+// sits on its car in the 3D assets (front and high) and checked in renders: one diesel stack through a cut-out hood on 5
+// trucks (two versions each), and the '32 Hustler's zoomie headers out of the hood sides. [part]: {from, kind}
+export const HOOD_EXHAUST = {
+  b5caa9a1: {from: 'Yosemite 1500', kind: 'stack', n: 1}, a7890d1e: {from: 'Yosemite 1500', kind: 'stack', n: 2},
+  '8452851c': {from: 'Caracara 4x4', kind: 'stack', n: 1}, '92b421df': {from: 'Caracara 4x4', kind: 'stack', n: 2},
+  '2e33aab0': {from: 'Dorado', kind: 'stack', n: 1}, '3fde4e05': {from: 'Dorado', kind: 'stack', n: 2},
+  '060ae03b': {from: 'Montagne XL', kind: 'stack', n: 1}, b4063c47: {from: 'Montagne XL', kind: 'stack', n: 2},
+  '67ee009e': {from: "'81 Walton", kind: 'stack', n: 1}, b5be6a91: {from: "'32 Hustler", kind: 'zoomies', n: 1}};
+export const hoodLabel = part => { const h = HOOD_EXHAUST[part]; return h ? (h.kind === 'zoomies' ? 'Hood exit zoomies' : 'Hood stack' + (h.n > 1 ? ' (2nd version)' : '')) : null; };
+// A CAR'S STOCK PIPES are part of its body, not a part: the triangles on the bones every one of its own exhaust options
+// hides (the bones are named exhaust, exhaust_2…: 137 cars). No other part of the car hides them, and an exhaust from
+// another car hides the bones ITS car's option hides. Best guess, not tested in the game: the game hides by bone name,
+// so a hood stack takes this car's stock pipes off when it hides every one of their bones.
+// → {known: false} (no own exhaust options / no HD data) | {known: true, all, left: bones it leaves, total}
+export function stockPipeCover(C, model, part, fromModel) {
+  const car = C?.garage?.[model], hc = car?.hdcar, src = C?.garage?.[fromModel]?.hdcar;
+  const ex = Object.entries(car?.mods || {}).filter(([, m]) => C.names?.[m.slot] === 'exhaust').map(([w]) => w);
+  if (!hc || !src || !ex.length) return {known: false};
+  const sets = ex.map(w => new Set(hc.hides[w] || [])), stock = [...sets[0]].filter(b => sets.every(x => x.has(b)));
+  if (!stock.length) return {known: false};
+  const hid = new Set(src.hides[part] || []), left = stock.filter(b => !hid.has(b));
+  return {known: true, all: !left.length, left, total: stock.length};
+}
+
 // the catalogue: fetched once; {base, garage (garage3d.readGarage), slots, slotByName, byPart, models}
 export async function catalogue(api) {
   if (CAT) return CAT;
