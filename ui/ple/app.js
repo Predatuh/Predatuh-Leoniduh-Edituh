@@ -2138,12 +2138,22 @@
     tl: {label: 'Tail lights', none: 'No tint', list: [['46439b70', 'Clears'], ['ee04746f', 'Smoked 90%'], ['758f0146', 'Smoked 70%'], ['174ff8a9', 'Smoked 50%'], ['24de9186', 'Smoked 30%'],
       ['c92ebbd3', 'Yellow'], ['3da95474', 'Orange'], ['6d956233', 'Red'], ['85d43c26', 'Pink'], ['50bee929', 'Purple'], ['33003d0a', 'Blue'], ['aced1616', 'Cyan'], ['9ee476b4', 'Green']], extra: ['ef849027'], shopSlot: 'light_tint_rear'},
     ss: {label: 'Windshield sun strip', none: 'None', list: [['e36f64ed', 'Sun strip (the G35’s)'], ['552e8c3f', 'Sun strip, second style']]},
-    rl: {label: 'Rim lights', none: 'None', list: [['0f4ecfa1', 'Rim lights (the off-road trucks’)'], ['b5f23245', 'Rim lights (the ’67 Yosemite’s)']]},
+    // RIM LIGHT COLOR (1.4.22, PS5 Dec 18, t88/t93): a car's rim lights are white unless the record also holds a color
+    // word. 867c933f (from a Bobcat XL whose wheel lights were bought pink in the game) turned them pink on a Yosemite 1500,
+    // the '72 Picador, '80 Impaler and Gauntlet Hellfire. The golf cart (Caddy) and mobility scooter showed no rim lights
+    // at all (t93), so neither is offered on them. The color word is written only while the car has rim lights.
+    rl: {label: 'Rim lights', none: 'None', list: [['0f4ecfa1', 'Rim lights (the off-road trucks’)'], ['b5f23245', 'Rim lights (the ’67 Yosemite’s)']], not: ['44623884', 'a9cd7aa5']},
+    rc: {label: 'Rim light color', none: 'White', list: [['867c933f', 'Pink']], needs: 'rl', not: ['44623884', 'a9cd7aa5']},
     // The RV park Sandking XL's lit whips (part 56a93d06) mount on the truck bed: right on pickups with a bed (PS5, Dec 11:
     // 11 pickups incl. the Riata), between the front seats on SUVs and cars. So only pickups get it: models whose own
     // parts use the bed mount (mod_bed_attach) in the 3D catalogue, plus the Riata.
-    wh: {label: 'Whips', none: 'None', list: [['56a93d06', 'Lit whips (the RV park Sandking’s)']], only: ["02e19879", "0443b4f4", "17b17bf8", "28b67aca", "2b7f9de3", "39dd8bb8", "3fc5d440", "49863e9c", "4e393796", "50a8bee2", "5255a737", "52db01e0", "62d848c4", "6f946279", "8ef5e388", "a4a4e453", "a5be6c3c", "ab092c04", "b802dd46", "b9ab1496", "ddc0337e", "f3a5f200", "f8c2e0e7", "fefd644f"]}};
+    // PINK LED WHIP (1.4.22, PS5 Dec 18, t90): b55c9762 (slot a90bda68, the '86 Rancher's and Caracara 4x4's) is one pink
+    // lit whip on the left side; 56a93d06 is the pair of green ones. The color comes with the part: no color word.
+    wh: {label: 'Whips', none: 'None', list: [['56a93d06', 'Green lit whips, a pair (the RV park Sandking’s)'], ['b55c9762', 'Pink lit whip, one on the left (the ’86 Rancher’s)']], only: ["02e19879", "0443b4f4", "17b17bf8", "28b67aca", "2b7f9de3", "39dd8bb8", "3fc5d440", "49863e9c", "4e393796", "50a8bee2", "5255a737", "52db01e0", "62d848c4", "6f946279", "8ef5e388", "a4a4e453", "a5be6c3c", "ab092c04", "b802dd46", "b9ab1496", "ddc0337e", "f3a5f200", "f8c2e0e7", "fefd644f"]}};
   const lightWords = k => [...LIGHTS[k].list.map(x => x[0]), ...(LIGHTS[k].extra || [])];
+  // which LIGHTS rows a car gets: its model may be limited (only) or left out (not); a row that needs another (rc needs
+  // rl) shows only while that one is set
+  const lightShown = (file, v, k) => { const L = LIGHTS[k]; return (!L.only || L.only.includes(v.model)) && !(L.not || []).includes(v.model) && (!L.needs || !!lightNow(file, v, L.needs)); };
   function lightNow(file, v, k) {
     const x = draft(file).garage.swap[v.key]?.['light:' + k];
     if (x) return x.add[0] || x.keep || '';
@@ -2161,6 +2171,8 @@
     }
     if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key];
     saveDraft();
+    // RIM LIGHT COLOR: no rim lights, no color word (a row that needs this one is cleared with it)
+    if (!choice) for (const [k2, L2] of Object.entries(LIGHTS)) if (L2.needs === k && lightNow(file, v, k2)) lightSet(file, v, k2, '');
   }
   // ENGINE UPGRADE ON ANY CAR (PS5, Dec 11, test saves stock-vs-swap and full-build-race): an engine Stage word works as a
   // plain engine upgrade on any car, whatever engine type it comes from (Raiden + muscle Stage 4: 11.3 s vs 12.0 s stock;
@@ -3518,9 +3530,9 @@
             <select data-act="mx-engine" data-key="${esc(v.key)}" style="width:100%"><option value="">No engine upgrade</option>${L.map(([w], i) => `<option value="${w}" ${now === w ? 'selected' : ''}>Stage ${i + 1}</option>`).join('')}${now && !L.some(([w]) => w === now) ? `<option value="${now}" selected>Another engine type’s upgrade</option>` : ''}</select>
             <p class="muted small" style="margin:6px 0 0">Works on cars and trucks, even ones whose shop doesn’t sell engine upgrades (PS5, Dec 11: Raiden 12.0 s → 11.3 s, Sandking XT about a second faster). It upgrades the car’s own engine: the sound stays the same. For a full sleeper, add turbo and transmission in Garage → this car → Performance.</p></div>`; })()}`;
     const cardLights = () => `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Lights &amp; glass <span class="badge yellow">experimental</span></h4>
-            ${Object.entries(LIGHTS).filter(([, L]) => !L.only || L.only.includes(v.model)).map(([k, L]) => { const now = lightNow(s.file, v, k);
+            ${Object.entries(LIGHTS).filter(([k]) => lightShown(s.file, v, k)).map(([k, L]) => { const now = lightNow(s.file, v, k);
               return `<label class="small" style="display:block;margin:8px 0 4px">${esc(L.label)}</label><select data-act="mx-light" data-kind="${k}" data-key="${esc(v.key)}" style="width:100%"><option value="">${esc(L.none)}</option>${L.list.map(([w, n]) => `<option value="${w}" ${now === w ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`; }).join('')}
-            <p class="muted small" style="margin:6px 0 0">Headlights, sun strip and rim lights work on any car (tested on a PS5 on 11 cars, Dec 11), including cars whose shop doesn’t sell them. <b>Clears</b> under Tail lights turns red tail lights clear on any car (tested on a PS5, Dec 15). Tail light tint is sold on 45 models${(S.garage[s.file]?.mods?.models?.[v.model] || []).some(x => x.slot === 'light_tint_rear') ? ', this one included' : ': on this one it’s untested, put on the same way as headlight tint'}. Whips show on pickups only: on other cars they end up between the front seats.</p></div>`;
+            <p class="muted small" style="margin:6px 0 0">Headlights, sun strip and rim lights work on any car (tested on a PS5 on 11 cars, Dec 11), including cars whose shop doesn’t sell them. <b>Clears</b> under Tail lights turns red tail lights clear on any car (tested on a PS5, Dec 15). Tail light tint is sold on 45 models${(S.garage[s.file]?.mods?.models?.[v.model] || []).some(x => x.slot === 'light_tint_rear') ? ', this one included' : ': on this one it’s untested, put on the same way as headlight tint'}. Rim lights are white unless you pick <b>Pink</b> under Rim light color (tested on a PS5 on trucks and cars, Dec 18); the golf cart and mobility scooter can’t show rim lights. Whips show on pickups only: on other cars they end up between the front seats.</p></div>`;
     const cardRemove = () => `${(() => { const R = mxRemovable(s.file, v), named = R.list.filter(x => x.kind === 'part' || x.kind === 'lights' || x.kind === 'police' || x.kind === 'unnamed'), unknown = R.list.filter(x => x.kind === 'unknown');
             const row = x => `<div class="mx-rm"><span class="mx-rm-pic">${x.kind === 'unknown' ? '' : mxPic(x.w, v.model)}</span><span class="mx-rm-txt"><b>${esc(x.label)}</b><span class="muted small">${esc(x.name)}</span><code class="small">${x.w}</code></span><button class="btn small danger" data-act="mx-rm" data-w="${x.w}" data-label="${esc(x.label)}" data-name="${esc(x.name)}">Remove</button></div>`;
             return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Remove parts <span class="badge yellow">experimental</span></h4>
@@ -3535,7 +3547,7 @@
           ${cardTune()}${cardRimCol()}${cardEngine()}${cardLights()}${cardRemove()}`;
     const inCat = (name, c) => mxCatOf(name) === c && !MX_DUP.has(name);
     const catItems = c => ({own: own.filter(x => inCat(x.name, c)), more: more.filter(x => inCat(x.name, c)), shop: shopL.filter(x => inCat(x.slot, c))});
-    const catCount = c => { const z = catItems(c); return z.own.length + z.shop.length + (c === 'lights' ? Object.entries(LIGHTS).filter(([, L]) => !L.only || L.only.includes(v.model)).length : 0); };
+    const catCount = c => { const z = catItems(c); return z.own.length + z.shop.length + (c === 'lights' ? Object.keys(LIGHTS).filter(k => lightShown(s.file, v, k)).length : 0); };
     const mxCatBar = `<div class="mx-cats">${MX_CATS.map(([k, l]) => { const n = k === 'remove' ? null : catCount(k); return `<button class="mx-cat${mxMode === k ? ' on' : ''}" data-act="mx-cat" data-c="${k}">${esc(l)}${n ? ` <span>${n}</span>` : ''}</button>`; }).join('')}
       <button class="mx-cat classic${mxMode === 'classic' ? ' on' : ''}" data-act="mx-cat" data-c="classic">Classic all parts list</button></div>`;
     const mxCatView = () => {
@@ -5492,6 +5504,10 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.22', 'Dec 18, 2026', [
+      '<b>Pink rim lights</b>: Mod shop → Lights &amp; glass now has <b>Rim light color</b> under Rim lights, White or Pink. Tested on a PS5 on trucks (Yosemite 1500, Bobcat XL) and cars (’72 Picador, ’80 Impaler, Gauntlet Hellfire).',
+      '<b>Pink lit whip</b>: Whips now has the ’86 Rancher’s single pink lit whip (it sits on the left side) next to the pair of green ones.',
+      'Rim lights are no longer offered on the golf cart and the mobility scooter: they don’t show on them in the game.']],
     ['1.4.21', 'Dec 18, 2026', [
       '<b>Pictures of the people</b> in Character swap: the game’s other people now show as squares with a picture of each one’s face and hair, like the cars in Add a car. The looks at the top (Confirmed, Popular with players, More looks) have pictures too.',
       'The pictures are made from each person’s 3D model, so they show the face and hair, not their in-game clothes. A few people have no 3D model yet (some story characters and the extra faces like “#2”), so their square says No picture yet.',
