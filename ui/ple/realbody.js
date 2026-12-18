@@ -1,4 +1,4 @@
-// Predatuh’s Leoniduh Edituh, 1.4.2 (Dec 16 2026, Tanner: "Can we do the 3d model with the actual character that's
+// Predatuh’s Leoniduh Edituh, 1.4.2 (Dec 16 2026; 1.4.21: hair with no colour shown dark brown, tintHair), Tanner: "Can we do the 3d model with the actual character that's
 // selected instead of a doll?"): Character swap's body sliders on the REAL character in 3D, not body3d.js's doll.
 //
 // THE MODELS: Save Garage's 3D assets (the address GET /api/models3d names, as the Mod shop reads them), exported from the
@@ -68,6 +68,7 @@ class RealBody {
       await this.view.loadBase(s, {meshLayers: body.mesh_layers || {}});
       const h = this.src(hair);
       if (h) { try { await this.view.setSlot('hair', h); } catch { /* the body without its hair */ } }
+      this.tintHair();
       if (npc) this.matchSkin();
       await this.dress(who);
       this.key = key; this.who = who;
@@ -88,6 +89,19 @@ class RealBody {
     this.view.render?.();
   }
   async wdFull(who) { return (this.wdf ||= {})[who] ||= getJson(new URL(`wardrobe/${who}.json`, this.base).href).catch(() => null); }
+  // HAIR WITH NO COLOUR (1.4.21): many looks' hair is exported with every strand white (1,1,1): the game tints it in its
+  // own hair shader and the files don't say with what, so it showed white. Such hair (and its brows) gets the dark brown
+  // the view gives hair with no colours at all (viewer3d.js prepare(), 0x2a1a10); hair with its own colours keeps them.
+  tintHair() {
+    const lines = [];
+    this.view.root?.traverse(o => { if (o.isLineSegments2 && o.geometry?.attributes?.instanceColorStart) lines.push(o); });
+    if (!lines.length) return;
+    for (const o of lines) {
+      const a = o.geometry.attributes.instanceColorStart;
+      for (let i = 0; i < a.count; i += 5) if (a.getX(i) < 0.999 || a.getY(i) < 0.999 || a.getZ(i) < 0.999) return;
+    }
+    for (const o of lines) for (const m of [].concat(o.material)) { m.vertexColors = false; m.color?.set?.(0x2a1a10); m.needsUpdate = true; }
+  }
   // a look's model can carry a body skin with no picture, only a flat colour far paler than the rest of its skin: that
   // piece gets the average colour of the model's own textured skin (the export lost the picture, not the game)
   matchSkin() {

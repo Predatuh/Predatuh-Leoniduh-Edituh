@@ -78,10 +78,30 @@
   const pieceOnly = p => !!(p && !p.confirmed && p.pieces);
   const partName = (p, g) => g === 'outfit' && pieceOnly(p) ? p.pieces.label : PART_NAME[g];
   const firstParts = p => partsOf(p).filter(g => g !== 'outfit' || !pieceOnly(p));
+  // PEOPLE PICTURES (1.4.21, Tanner: "can we just list it like the cars? different squares?"): every look with a 3D model
+  // gets a head-and-neck picture, made once from that model in the app's own viewer on the car pictures' backdrop
+  // (tools/people_pics/render.py -> ui/art/people/<who>/<look id>.webp, index.json lists them). A look with no model in
+  // Save Garage's 3D assets (some story characters, a model's extra faces #2, #3 ...) shows "No picture yet".
+  const PICS = {wait: false, set: null};
+  function loadPics() {
+    if (PICS.set || PICS.wait) return;
+    PICS.wait = true;
+    fetch('art/people/index.json').then(r => r.ok ? r.json() : null).then(j => {
+      PICS.set = {};
+      for (const w of ['lucia', 'jason']) PICS.set[w] = new Set(Array.isArray(j?.looks?.[w]) ? j.looks[w] : []);
+      rerender();
+    }).catch(() => { PICS.set = {lucia: new Set(), jason: new Set()}; });
+  }
+  const SAFE_ID = /^[A-Za-z0-9_.-]{1,80}$/;
+  function lookPic(who, id) {
+    loadPics();
+    if (PICS.set?.[who]?.has(id) && SAFE_ID.test(id)) return `<div class="acpic cs-pic" style="background-image:url('art/people/${who}/${esc(id)}.webp')" role="img" aria-label="Picture of this look"></div>`;
+    return `<div class="acpic none cs-pic">${PICS.set ? 'No picture yet' : ''}</div>`;
+  }
   function lookCard(R, who, p, pick) {
     const on = pick?.preset === p.id, tone = TONE[who];
     const tag = p.confirmed ? badge('reported working on PS5 and Xbox', 'green') : p.featured ? badge('players use it · mixed reports', 'yellow') : p.src === 'community' ? badge('from a community save, not tested', 'orange') : badge('not tested yet', 'orange');
-    return `<div class="card cs-look${on ? ' on' : ''}"><div class="row" style="justify-content:space-between;align-items:baseline"><b class="neon ${tone} soft" style="font-size:18px">${esc(p.name)}</b>${tag}</div>
+    return `<div class="card cs-look${on ? ' on' : ''}">${lookPic(who, p.id)}<div class="row" style="justify-content:space-between;align-items:baseline"><b class="neon ${tone} soft" style="font-size:18px">${esc(p.name)}</b>${tag}</div>
       ${p.about || p.note || FEATURED_NOTE[p.id] ? `<p class="muted small" style="margin:4px 0 0">${esc(p.about || p.note || FEATURED_NOTE[p.id])}</p>` : ''}
       <p class="muted small" style="margin:4px 0 8px">Changes: ${esc(partsOf(p).map(g => partName(p, g).replace(' (the outfit she wears)', '')).join(', '))}${p.faceOnly ? ' · face only of its own' : ''}</p>
       ${on ? `<button class="btn small danger" data-act="cs-undo" data-who="${who}">Undo</button>` : `<button class="btn small ${p.confirmed ? 'go' : ''}" data-act="cs-pick" data-who="${who}" data-id="${esc(p.id)}">Use this look</button>`}</div>`;
@@ -133,9 +153,11 @@
     else if (G) {
       const qq = CS.q.trim().toLowerCase(), all2 = (G[who] || []).filter(p => !qq || `${p.name} ${p.model || ''}`.toLowerCase().includes(qq));
       gen = `<div class="row" style="margin:8px 0"><input type="search" id="cs-q" data-keep placeholder="Search ${nf.format((G[who] || []).length)} people" value="${esc(CS.q)}" style="flex:1"></div>
-        <div class="mo-list">${all2.slice(0, CS.n).map(p => `<div class="mo-row${pick?.preset === p.id ? ' on' : ''}"><div class="grow"><b>${esc(p.name)}</b> <span class="muted small">${esc(partsOf(p).map(g => g === 'outfit' && pieceOnly(p) ? p.pieces.label.split(',')[0] : g).join(', '))}${p.faceOnly ? ' · face only of its own' : ''}</span></div>
-          ${pick?.preset === p.id ? `<button class="btn small danger" data-act="cs-undo" data-who="${who}">Undo</button>` : `<button class="btn small" data-act="cs-pick" data-who="${who}" data-id="${esc(p.id)}">Use</button>`}</div>`).join('') || '<p class="empty">Nobody matches.</p>'}</div>
-        ${all2.length > CS.n ? '<button class="btn small" data-act="cs-moregen">Show more</button>' : ''}`;
+        <div class="acgrid cs-grid">${all2.slice(0, CS.n).map(p => { const on = pick?.preset === p.id;
+          return `<div class="accard ${tone}${on ? ' on' : ''}">${lookPic(who, p.id)}<div class="acbody"><div class="nm">${esc(p.name)}</div>
+            <div class="meta">Changes: ${esc(partsOf(p).map(g => g === 'outfit' && pieceOnly(p) ? p.pieces.label.split(',')[0] : g).join(', '))}${p.faceOnly ? ' · face only of its own' : ''}</div>
+            <div class="acacts">${on ? `<button class="btn small danger" data-act="cs-undo" data-who="${who}">Undo</button>` : `<button class="btn small" data-act="cs-pick" data-who="${who}" data-id="${esc(p.id)}">Use this look</button>`}</div></div></div>`; }).join('') || '<p class="empty">Nobody matches.</p>'}</div>
+        ${all2.length > CS.n ? `<div class="row" style="margin-top:12px"><button class="btn" data-act="cs-moregen">Show more (${nf.format(all2.length - CS.n)} left)</button></div>` : ''}`;
     }
     // ---- Advanced: the player model swap
     const MC = CS.mcOpen ? data('mmchar', f, '/api/mymods/char?file=' + q(f)) : null, mpick = X(f).mmChar?.model;

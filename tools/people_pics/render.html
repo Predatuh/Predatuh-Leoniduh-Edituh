@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- Predatuh's Leoniduh Edituh, 1.4.21 (Dec 18 2026): renders the Character swap card pictures (ui/art/people/).
+     Served from the repo root (tools/people_pics/render.py starts the server and drives it). Each look's own model,
+     from Save Garage's 3D assets (npc/index.json), in the app's own viewer (ui/ple/realbody.js), head and shoulders,
+     on the car pictures' light backdrop. window.shot(who, lookId) -> PNG data URL, or '' when the look has no model. -->
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports": {"three": "/ui/vendor/three/build/three.module.min.js", "three/addons/": "/ui/vendor/three/examples/jsm/"}}</script>
+<style>html,body{margin:0;background:transparent} #s{width:640px;height:360px}</style>
+</head><body><div id="s"></div>
+<script type="module">
+import * as THREE from 'three';
+import {create} from '/ui/ple/realbody.js';
+const base = new URLSearchParams(location.search).get('base') || 'https://savegarage.dev/assets3d/';
+const rb = await create(document.getElementById('s'), async () => ({assets: {base}}));
+const V = rb.view;
+V.setSimple?.(true);
+window.ready = true;
+window.shot = async (who, lookId) => {
+  let r;
+  try { r = await rb.show(who, lookId); } catch (e) { return ''; }
+  if (lookId !== 'own' && !r?.npc) return '';
+  // head and shoulders: the top of what is on show (hair included), seen from the front, a little to the left
+  const box = new THREE.Box3(), one = new THREE.Box3();
+  V.base.root.updateMatrixWorld(true);
+  V.base.root.traverseVisible(o => { if (o.isMesh && o.geometry) { one.makeEmpty(); one.expandByObject(o, true); box.union(one); } });
+  const c = box.getCenter(new THREE.Vector3()), top = box.max.y;
+  const tgt = new THREE.Vector3(c.x, top - 0.17, c.z);
+  const dir = new THREE.Vector3(0.28, 0.06, 1).normalize();
+  const fov = THREE.MathUtils.degToRad(V.camera.fov), dist = 0.2 / Math.tan(fov / 2);
+  V.controls.target.copy(tgt);
+  V.camera.position.copy(tgt).addScaledVector(dir, dist);
+  V.camera.near = 0.02; V.camera.far = 50; V.camera.updateProjectionMatrix();
+  V.controls.update();
+  if (V.ground) V.ground.visible = false;
+  for (let i = 0; i < 3; i++) { V.render?.(); await new Promise(q => requestAnimationFrame(q)); }
+  V.render?.();
+  return V.renderer.domElement.toDataURL('image/png');
+};
+window.__dump = () => { const out = []; V.root.traverse(o => { const g = o.geometry, a = g?.attributes?.instanceColorStart; if (!o.isLineSegments2 || !a) return;
+  let r = 0, gg = 0, b = 0, n = a.count; for (let i = 0; i < n; i++) { r += a.getX(i); gg += a.getY(i); b += a.getZ(i); }
+  out.push([o.name, n, +(r / n).toFixed(3), +(gg / n).toFixed(3), +(b / n).toFixed(3)]); }); return out; };
+// hair with no colour of its own: every strand exported as white (1,1,1): the game tints it in its own hair shader
+window.hairWhite = async (who, lookId) => {
+  const {GLTFLoader} = await import('three/addons/loaders/GLTFLoader.js');
+  const {MeshoptDecoder} = await import('/ui/vendor/meshoptimizer/meshopt_decoder_reference.js');
+  const j = (window.__idx ||= await (await fetch(new URL('npc/index.json', base))).json());
+  const h = j.looks?.[who]?.[lookId]?.hair; if (!h?.file) return null;
+  const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
+  const g = await L.loadAsync(new URL(h.file, base).href);
+  let any = false, white = true;
+  g.scene.traverse(o => { const c = o.geometry?.getAttribute?.('color'); if (!(o.isLine || o.isLineSegments) || !c) return; any = true;
+    for (let i = 0; i < c.count; i += 7) if (c.getX(i) < 0.999 || c.getY(i) < 0.999 || c.getZ(i) < 0.999) { white = false; return; } });
+  return any && white;
+};
+window.list = async () => { const j = await (await fetch(new URL('npc/index.json', base))).json(); return Object.fromEntries(Object.entries(j.looks).map(([w, L]) => [w, Object.keys(L)])); };
+</script></body></html>

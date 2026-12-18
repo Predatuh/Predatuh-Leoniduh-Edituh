@@ -5492,6 +5492,10 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.21', 'Dec 18, 2026', [
+      '<b>Pictures of the people</b> in Character swap: the game’s other people now show as squares with a picture of each one’s face and hair, like the cars in Add a car. The looks at the top (Confirmed, Popular with players, More looks) have pictures too.',
+      'The pictures are made from each person’s 3D model, so they show the face and hair, not their in-game clothes. A few people have no 3D model yet (some story characters and the extra faces like “#2”), so their square says No picture yet.',
+      'Hair the game colors itself (the files don’t say which color) now shows dark brown in the pictures and in the Character swap 3D view, not white. Its real color in game may be different.']],
     ['1.4.20', 'Dec 18, 2026', [
       '<b>Save details</b> in the save picker at the top: each save shows its slot (SARC0003, Autosave …), the mission, when it was saved, its money, and which one is <b>newest</b>, so saves with the same mission name are easy to tell apart.']],
     ['1.4.19', 'Dec 18, 2026', [

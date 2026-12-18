@@ -1027,6 +1027,11 @@ html[data-theme="flat-light"] .theme-pick.on, html[data-theme="flat-sand"] .them
 .cs-look { margin: 0; display: flex; flex-direction: column; }
 .cs-look .btn { align-self: flex-start; margin-top: auto; }
 .cs-look.on { border-color: var(--yellow); box-shadow: 0 0 8px rgb(255 207 51 / .45); }
+/* 1.4.21: pictures of the looks (ui/art/people), like the car cards */
+.cs-look .cs-pic { margin: -20px -20px 12px; border-radius: var(--r) var(--r) 0 0; }
+.cs-pic { background-size: cover; background-position: center 30%; }
+.cs-grid { margin-top: 4px; }
+.cs-grid .acacts { margin-top: auto; }
 
 /* 1.4.2: Body sliders, with the 3D figure beside them */
 .bs-wrap { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 14px; align-items: start; }
