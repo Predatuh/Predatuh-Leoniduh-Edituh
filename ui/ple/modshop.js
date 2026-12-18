@@ -21,7 +21,7 @@ let RIMS = null;
 const rimsLoad = () => (RIMS ||= fetch('ple/rimsizes.json').then(r => r.json()).then(j => j?.rim || {}).catch(() => ({})));
 
 const HEX = /^[0-9a-f]{8}$/;
-const SLOT_LABEL = {bumper_f: 'Front bumper', bumper_r: 'Rear bumper', spoiler: 'Spoiler', bonnet: 'Hood', exhaust: 'Exhaust',
+const SLOT_LABEL = {drag_chute: 'Drag parachute', wheelie_bars: 'Wheelie bars', bumper_f: 'Front bumper', bumper_r: 'Rear bumper', spoiler: 'Spoiler', bonnet: 'Hood', exhaust: 'Exhaust',
   skirts: 'Side skirts', splitter: 'Splitter', skirt_splitter: 'Side splitter', grill: 'Grille', roof: 'Roof',
   roof_attachments: 'Roof rack', roof_scoops: 'Roof scoop', roof_spoiler: 'Roof spoiler', aerials: 'Aerials', intakes: 'Intakes',
   body_kit: 'Body kit', bonnet_catches: 'Hood catches', chassis: 'Chassis', rims: 'Rims', rims_front: 'Front rims',
@@ -43,7 +43,12 @@ export const slotLabel = name => SLOT_LABEL[name] || (name ? name.replace(/_/g, 
 // slots whose parts many models share (a Riata's rims are listed under the Mesa): not another car's part on a car
 export const SHARED = new Set(['rims', 'rims_front', 'rims_rear', 'tyres', 'tyres_rear', 'calipers', 'calipers_front', 'calipers_rear',
   'brakediscs', 'brakediscs_rear', 'plate_base', 'livery', 'chassis', 'steering', 'lights_rims']);
-export const COMMON = ['rims', 'tyres', 'bumper_f', 'bumper_r', 'bullbars', 'skidplate', 'exhaust', 'roof_attachments', 'lights_roof',
+// DRAG STRIP PARTS (1.4.18, Tanner: the parachutes on the cars that spawn at the drag strip): two shop slots the assets
+// leave unnamed, found by where their parts sit and checked in renders: 11e06ead a chute pack on struts behind the rear
+// bumper (23 models; the game's drag configurations of the '56 Slamvan, '74 Vamos, '78 Tulip M-100, '95 Impaler SZ and
+// Gauntlet Hellfire fit it), 2012e970 wheelie bars (3 each on 21 of those models). [slot hash]: our name
+export const PLE_SLOT_NAMES = {'11e06ead': 'drag_chute', '2012e970': 'wheelie_bars'};
+export const COMMON = ['rims', 'tyres', 'bumper_f', 'bumper_r', 'bullbars', 'skidplate', 'exhaust', 'drag_chute', 'wheelie_bars', 'roof_attachments', 'lights_roof',
   'spoiler', 'bonnet', 'grill', 'skirts', 'sidesteps', 'truckbed', 'towing', 'snorkel', 'spare_wheels', 'mudflaps_f', 'mudflaps_r',
   'calipers', 'livery', 'windows'];
 
@@ -86,7 +91,7 @@ export async function catalogue(api) {
     const j = await r.json();
     setBackdrops(roomsOf(j, base));
     const garage = G3.readGarage(j, base);
-    const names = {};
+    const names = {...PLE_SLOT_NAMES};
     for (const [h, n] of Object.entries(j.mod_slots || {})) if (HEX.test(h) && typeof n === 'string') names[h] = n;
     const slots = {}, byPart = {}, models = {};
     for (const [mh, v] of Object.entries(garage)) {

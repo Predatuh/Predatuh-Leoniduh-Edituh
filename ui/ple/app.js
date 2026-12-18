@@ -3243,6 +3243,7 @@
     const C = M3S.ready(), gv = C.garage[v.model], seen = new Set(), out = [];
     for (const m of Object.values(gv?.mods || {})) { if (C.slots[m.slot] && !seen.has(m.slot)) { seen.add(m.slot); out.push(C.slots[m.slot]); } }
     for (const n of ['rims', 'tyres', 'rims_rear']) { const x = C.slotByName[n]; if (x && !seen.has(x.hash)) { seen.add(x.hash); out.push({...x, notOwn: true}); } }   // wheels on every car, the rear rim too (staggered: proven on 13 cars on a PS5, Dec 11). A rear TIRE only shows on cars that come with one (FR36, Sandking XL: no change), so Rear tires is only listed for those
+    for (const n of ['drag_chute', 'wheelie_bars']) { const x = C.slotByName[n]; if (x && !seen.has(x.hash)) { seen.add(x.hash); out.push({...x, notOwn: true}); } }   // 1.4.18: the drag strip parts, shown on every car (not folded away)
     const rank = n => { const i = M3S.COMMON.indexOf(n); return i < 0 ? 99 : i; };
     out.sort((a, b) => rank(a.name) - rank(b.name) || a.label.localeCompare(b.label));
     const more = M3S.COMMON.map(n => C.slotByName[n]).filter(x => x && !seen.has(x.hash));
@@ -5483,6 +5484,10 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.18', 'Dec 18, 2026', [
+      '<b>Drag parachutes</b> in the Mod shop (Body parts): the chute pack behind the rear bumper that the drag strip cars have. 23 cars come with one (Gauntlet Hellfire, ’56 Slamvan, ’74 Vamos, ’78 Tulip M-100, Dominators, ’77 Phoenix…), and you can try it on any car.',
+      '<b>Wheelie bars</b> too: 3 kinds on each of 21 muscle cars, also for any car.',
+      'On a car that doesn’t come with them they’re a part from another model: experimental, not tested on a PS5 yet.']],
     ['1.4.17', 'Dec 18, 2026', [
       '<b>Hood stacks</b> in the Mod shop: Exhaust now lists the hood exits first, named (Hood stack from the Yosemite 1500, Caracara 4x4, Dorado, Montagne XL and ’81 Walton, and the ’32 Hustler’s hood exit zoomies), with a <b>Hood exit only</b> filter.',
       'Picking an exhaust takes every exhaust part on the car off (side exit, rear or a factory one). Each hood exit from another truck also says whether it should hide your car’s <b>stock exhaust</b>, which is part of the car’s body: “hides your stock exhaust” or “part of your stock exhaust may stay” (from the game’s 3D data, not tested in the game yet).',
