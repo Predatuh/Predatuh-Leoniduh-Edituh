@@ -284,6 +284,36 @@ jobs:
           fi
           gh release create "v$V" "${files[@]}" --prerelease --target "${{ github.sha }}" --title "Predatuh's Leoniduh Edituh $V (TEST BUILD)" --notes "$notes"
 
+      # Dec 18 (Tanner: one link for alpha testers that never changes): every test build also puts its installers, with no
+      # version in the name, on ONE fixed pre-release tagged "alpha", so
+      #   .../releases/download/alpha/PredatuhLeoniduhEdituh-Alpha-Setup.exe (and -Alpha-macOS-AppleSilicon.dmg /
+      #   -Alpha-macOS-Intel.dmg) always get the newest test build. The tag "alpha" isn't a version, so the updater
+      # (pleupdate.parse) and tools/discord_release.py skip it; a copy installed from it joins the alpha channel by itself
+      # (its version is newer than the latest public one). A chip with no Mac build this time keeps its older copy.
+      - name: Update the permanent alpha link
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.version.outputs.version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/alpha"; up=()
+          for pair in "Setup.exe:Alpha-Setup.exe" "macOS-AppleSilicon.dmg:Alpha-macOS-AppleSilicon.dmg" "macOS-Intel.dmg:Alpha-macOS-Intel.dmg"; do
+            src="dist/PredatuhLeoniduhEdituh-$V-${pair%%:*}" dst="$RUNNER_TEMP/alpha/PredatuhLeoniduhEdituh-${pair##*:}"
+            [ -f "$src" ] && cp "$src" "$dst" && up+=("$dst")
+          done
+          [ -f dist/READ-ME-Mac.txt ] && up+=("dist/READ-ME-Mac.txt")
+          notes="The newest TEST BUILD for alpha testers: $V. This page and its download links never change; each new test build replaces the files here.
+
+          Windows: PredatuhLeoniduhEdituh-Alpha-Setup.exe. Mac: PredatuhLeoniduhEdituh-Alpha-macOS-AppleSilicon.dmg (Apple M1/M2/M3/M4) or -Alpha-macOS-Intel.dmg. A copy installed from here updates itself to every new test build (Settings -> Updates -> Alpha tester; untick it for public releases only). This build's own page: https://github.com/${{ github.repository }}/releases/tag/v$V"
+          if gh release view alpha >/dev/null 2>&1; then
+            gh api -X PATCH "repos/${{ github.repository }}/git/refs/tags/alpha" -f sha="${{ github.sha }}" -F force=true >/dev/null
+            gh release upload alpha "${up[@]}" --clobber
+            gh release edit alpha --prerelease --title "Alpha (newest test build: $V)" --notes "$notes"
+          else
+            gh release create alpha "${up[@]}" --prerelease --target "${{ github.sha }}" --title "Alpha (newest test build: $V)" --notes "$notes"
+          fi
+          echo "alpha -> $V: ${up[*]}"
+
       # posts the test build's What's new to #alpha-builds (repo secret DISCORD_ALPHA_WEBHOOK). Never fails the release.
       - name: Post the test build to Discord
         continue-on-error: true
