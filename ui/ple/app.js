@@ -4220,6 +4220,10 @@
   // themselves, as on the Special vehicles tab (ScooterBrothers lists those under their own names).
   const AIR_SUBS = [['plane', 'Jets & planes'], ['heli', 'Helicopters'], ['ground', 'Tanks & military']];
   const airType = c => c.model === 'b39b0ae6' || c.gameClass === 'VC_PLANE' ? 'plane' : c.gameClass === 'VC_HELICOPTER' ? 'heli' : 'ground';
+  // 1.5.5 (Dec 19, Tanner): the Guardian TX2 crashed the game on spawn on a PS5 (Dec 12, parked outside); in a garage it's
+  // untested. Its Add card has a red tag and adding it asks first.
+  const CRASH_LIKELY = new Set(['70cb15b3']);
+  const CRASH_LIKELY_TEXT = '<p><b class="neon red soft">99% chance it will crash your game.</b></p><p>The Guardian TX2 crashed the game as soon as it spawned on a PS5. Keep a backup of your save before you add it.</p>';
   const AIR_TESTED = new Set(['b39b0ae6']);         // P-996 LAZER: called and flown on a PS5
   const SLOT_FIRST = 'c1e908d2';                     // the Banshee: the road car the PS5 test used
   // the road cars a call can be listed under: one the save doesn't own and no other pick uses (else ScooterBrothers shows
@@ -4635,7 +4639,7 @@
         const grp = groupOf ? groupOf(c) : null, head = grp && grp !== last ? `<h3 class="acgroup">${esc(grp)} <span>${nf.format(items.filter(x => groupOf(x) === grp).length)}</span></h3>` : '';
         last = grp;
         return `${head}<div class="accard cyan${n ? ' on' : ''}">${acPic(G, 'model', c)}<div class="acbody"><div class="nm">${esc(c.label)}</div><div class="meta">${c.make ? `<b>${esc(c.make)}</b> · ` : ''}${esc(bodyOf(c)[1])}</div>
-          <div class="tags"><span class="badge ${c.tag === 'garage_seen' ? 'green' : 'yellow'}">${c.tag === 'garage_seen' ? 'the game parks these' : 'may not spawn'}</span>${has.has(c.model) ? '<span class="badge cyan">you have one</span>' : ''}${c.crashWarn ? '<span class="badge red">crash reports</span>' : ''}</div>
+          <div class="tags"><span class="badge ${c.tag === 'garage_seen' ? 'green' : 'yellow'}">${c.tag === 'garage_seen' ? 'the game parks these' : 'may not spawn'}</span>${has.has(c.model) ? '<span class="badge cyan">you have one</span>' : ''}${c.crashWarn ? '<span class="badge red">crash reports</span>' : ''}${CRASH_LIKELY.has(c.model) ? '<span class="badge red">99% crash</span>' : ''}</div>
           <div class="acacts">${btnAdd(`data-act="ac-add" data-model="${c.model}"`, n)}</div></div></div>`; }).join('');
     } else if (A.cat === 'police') {
       cards = items.map(x => { const n = pickedN(a => a.model === x.model && (x.policeSpec ? a.policeSpec : a.police && (a.variant || null) === (x.variant || null)));
@@ -5594,6 +5598,9 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    // 1.5.5 (Dec 19): crash warning on the Guardian TX2.
+    ['1.5.5', 'Dec 19, 2026', [
+      '<b>Guardian TX2 crash warning</b>: its Add a car card has a red “99% crash” tag, and adding it asks first: there’s a 99% chance it will crash your game (it crashed on spawn on a PS5).']],
     // 1.5.4 (Dec 19): hood stacks of another car sit on the hood in 3D; Mod shop groups without the "More slots" fold-out.
     ['1.5.4', 'Dec 19, 2026', [
       '<b>Hood stacks in 3D</b>: a hood stack from another car now sits on your car’s hood in the 3D view, in the same spot it has on its own car’s hood, instead of sinking into the body. The other car’s cut-out hood isn’t drawn any more, so your own hood stays. A rough placement, like the rest of the 3D.',
@@ -6069,6 +6076,7 @@
       case 'ac-add': { const g = draft(s.file).garage, x = b.dataset, a = {model: x.model}, GA = S.garage[s.file];
         if (x.police === 'spec') a.policeSpec = true; else if (x.police) { a.police = true; if (x.variant) a.variant = x.variant; }
         if (x.special) a.special = true;
+        if (CRASH_LIKELY.has(x.model) && await ask('Add the Guardian TX2?', CRASH_LIKELY_TEXT, [['yes', 'Add it anyway']]) !== 'yes') break;
         let via = null;                              // garages full: replace a car, or build it for My Builds
         if (!s.workbench && GA && !spotsLeft(GA, g)) { via = await fullAsk(s.file, catIndex(GA).get(x.model)?.label || 'car'); if (!via) break; }
         if (via?.replace) { const vic = carOf(s.file, via.replace); if (!vic?.spotId) break; a.spot = vic.spotId; a.replaces = via.replace; g.remove[via.replace] = true; delCleanup(g, via.replace); }
