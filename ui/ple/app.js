@@ -2138,12 +2138,14 @@
     tl: {label: 'Tail lights', none: 'No tint', list: [['46439b70', 'Clears'], ['ee04746f', 'Smoked 90%'], ['758f0146', 'Smoked 70%'], ['174ff8a9', 'Smoked 50%'], ['24de9186', 'Smoked 30%'],
       ['c92ebbd3', 'Yellow'], ['3da95474', 'Orange'], ['6d956233', 'Red'], ['85d43c26', 'Pink'], ['50bee929', 'Purple'], ['33003d0a', 'Blue'], ['aced1616', 'Cyan'], ['9ee476b4', 'Green']], extra: ['ef849027'], shopSlot: 'light_tint_rear'},
     ss: {label: 'Windshield sun strip', none: 'None', list: [['e36f64ed', 'Sun strip (the G35’s)'], ['552e8c3f', 'Sun strip, second style']]},
-    // RIM LIGHT COLOR (1.4.22, PS5 Dec 18, t88/t93): a car's rim lights are white unless the record also holds a color
-    // word. 867c933f (from a Bobcat XL whose wheel lights were bought pink in the game) turned them pink on a Yosemite 1500,
-    // the '72 Picador, '80 Impaler and Gauntlet Hellfire. The golf cart (Caddy) and mobility scooter showed no rim lights
-    // at all (t93), so neither is offered on them. The color word is written only while the car has rim lights.
+    // RIM LIGHTS (white only). 1.4.22's "Rim light color: Pink" (867c933f) was really a pink UNDERGLOW word: the game's rim
+    // lights only come in white (PS5 Dec 18, t97). The golf cart (Caddy) and mobility scooter showed no rim lights (t93).
     rl: {label: 'Rim lights', none: 'None', list: [['0f4ecfa1', 'Rim lights (the off-road trucks’)'], ['b5f23245', 'Rim lights (the ’67 Yosemite’s)']], not: ['44623884', 'a9cd7aa5']},
-    rc: {label: 'Rim light color', none: 'White', list: [['867c933f', 'Pink']], needs: 'rl', not: ['44623884', 'a9cd7aa5']},
+    // UNDERGLOW (1.4.23, PS5 Dec 18, t97): one word per position and color, from two NPC Outlaws (green / blue). Each word
+    // alone lit only its own spot on a Yosemite 1500; all three lit the whole car. Positions can mix colors.
+    ugf: {label: 'Underglow, front', none: 'None', list: [['d5457b3f', 'Green'], ['43ab09b5', 'Blue']]},
+    ugr: {label: 'Underglow, rear', none: 'None', list: [['e33799d5', 'Green'], ['175266e7', 'Blue']]},
+    ugs: {label: 'Underglow, sides', none: 'None', list: [['e811a2df', 'Green'], ['7de955b9', 'Blue']]},
     // The RV park Sandking XL's lit whips (part 56a93d06) mount on the truck bed: right on pickups with a bed (PS5, Dec 11:
     // 11 pickups incl. the Riata), between the front seats on SUVs and cars. So only pickups get it: models whose own
     // parts use the bed mount (mod_bed_attach) in the 3D catalogue, plus the Riata.
@@ -3532,7 +3534,7 @@
     const cardLights = () => `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Lights &amp; glass <span class="badge yellow">experimental</span></h4>
             ${Object.entries(LIGHTS).filter(([k]) => lightShown(s.file, v, k)).map(([k, L]) => { const now = lightNow(s.file, v, k);
               return `<label class="small" style="display:block;margin:8px 0 4px">${esc(L.label)}</label><select data-act="mx-light" data-kind="${k}" data-key="${esc(v.key)}" style="width:100%"><option value="">${esc(L.none)}</option>${L.list.map(([w, n]) => `<option value="${w}" ${now === w ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`; }).join('')}
-            <p class="muted small" style="margin:6px 0 0">Headlights, sun strip and rim lights work on any car (tested on a PS5 on 11 cars, Dec 11), including cars whose shop doesn’t sell them. <b>Clears</b> under Tail lights turns red tail lights clear on any car (tested on a PS5, Dec 15). Tail light tint is sold on 45 models${(S.garage[s.file]?.mods?.models?.[v.model] || []).some(x => x.slot === 'light_tint_rear') ? ', this one included' : ': on this one it’s untested, put on the same way as headlight tint'}. Rim lights are white unless you pick <b>Pink</b> under Rim light color (tested on a PS5 on trucks and cars, Dec 18); the golf cart and mobility scooter can’t show rim lights. Whips show on pickups only: on other cars they end up between the front seats.</p></div>`;
+            <p class="muted small" style="margin:6px 0 0">Headlights, sun strip and rim lights work on any car (tested on a PS5 on 11 cars, Dec 11), including cars whose shop doesn’t sell them. <b>Clears</b> under Tail lights turns red tail lights clear on any car (tested on a PS5, Dec 15). Tail light tint is sold on 45 models${(S.garage[s.file]?.mods?.models?.[v.model] || []).some(x => x.slot === 'light_tint_rear') ? ', this one included' : ': on this one it’s untested, put on the same way as headlight tint'}. <b>Underglow</b> goes under the front, the rear and the sides; pick a color for each, or mix them (tested on a PS5, Dec 18). Rim lights only come in white; the golf cart and mobility scooter can’t show them. Whips show on pickups only: on other cars they end up between the front seats.</p></div>`;
     const cardRemove = () => `${(() => { const R = mxRemovable(s.file, v), named = R.list.filter(x => x.kind === 'part' || x.kind === 'lights' || x.kind === 'police' || x.kind === 'unnamed'), unknown = R.list.filter(x => x.kind === 'unknown');
             const row = x => `<div class="mx-rm"><span class="mx-rm-pic">${x.kind === 'unknown' ? '' : mxPic(x.w, v.model)}</span><span class="mx-rm-txt"><b>${esc(x.label)}</b><span class="muted small">${esc(x.name)}</span><code class="small">${x.w}</code></span><button class="btn small danger" data-act="mx-rm" data-w="${x.w}" data-label="${esc(x.label)}" data-name="${esc(x.name)}">Remove</button></div>`;
             return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Remove parts <span class="badge yellow">experimental</span></h4>
@@ -5504,8 +5506,10 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.23', 'Dec 18, 2026', [
+      '<b>Underglow</b>: Mod shop → Lights &amp; glass now has <b>Underglow, front</b>, <b>Underglow, rear</b> and <b>Underglow, sides</b>, each <b>Green</b> or <b>Blue</b>. Light one spot or all three, or mix colors. Found on two NPC side-by-sides and tested on a PS5.',
+      'Rim lights stay white: that’s the only color the game has for them (the colored glow you see on some NPC cars is underglow).']],
     ['1.4.22', 'Dec 18, 2026', [
-      '<b>Pink rim lights</b>: Mod shop → Lights &amp; glass now has <b>Rim light color</b> under Rim lights, White or Pink. Tested on a PS5 on trucks (Yosemite 1500, Bobcat XL) and cars (’72 Picador, ’80 Impaler, Gauntlet Hellfire).',
       '<b>Pink lit whip</b>: Whips now has the ’86 Rancher’s single pink lit whip (it sits on the left side) next to the pair of green ones.',
       'Rim lights are no longer offered on the golf cart and the mobility scooter: they don’t show on them in the game.']],
     ['1.4.21', 'Dec 18, 2026', [
