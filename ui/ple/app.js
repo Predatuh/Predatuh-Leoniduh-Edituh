@@ -5604,26 +5604,17 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
-    // 1.5.6 (Dec 19): Use this on the part itself.
-    ['1.5.6', 'Dec 19, 2026', [
-      '<b>Use this is on the part now</b>: in the Mod shop, the part you click to preview says “Preview only: not on your car yet” and has its own <b>Use this</b> and <b>Cancel</b> buttons, right there instead of at the top of the list. A part that’s on your car says “✓ On your car”.']],
-    // 1.5.5 (Dec 19): crash warning on the Guardian TX2.
-    ['1.5.5', 'Dec 19, 2026', [
-      '<b>Guardian TX2 crash warning</b>: its Add a car card has a red “99% crash” tag, and adding it asks first: there’s a 99% chance it will crash your game (it crashed on spawn on a PS5).']],
-    // 1.5.4 (Dec 19): hood stacks of another car sit on the hood in 3D; Mod shop groups without the "More slots" fold-out.
-    ['1.5.4', 'Dec 19, 2026', [
-      '<b>Hood stacks in 3D</b>: a hood stack from another car now sits on your car’s hood in the 3D view, in the same spot it has on its own car’s hood, instead of sinking into the body. The other car’s cut-out hood isn’t drawn any more, so your own hood stays. A rough placement, like the rest of the 3D.',
-      '<b>Mod shop groups show everything</b>: the “More slots any car can try” fold-out is gone; those slots are listed right in each group, and every group’s button shows how many it has (Towing used to show no number and look empty).']],
-    // 1.5.3 (Dec 19): search boxes keep the cursor, the Guardian TX2 in Add a car, 3D wheel width and tire tread.
-    ['1.5.3', 'Dec 19, 2026', [
-      '<b>Search boxes work as you type</b>: the Add a car search (and every other box) no longer loses the cursor after a letter or when a list finishes loading.',
-      '<b>Guardian TX2</b> is in Add a car now, built as the game’s own first factory version of it. It’s a truck the game never parks in a garage, so it’s experimental: it may not spawn. After you add it, the Mod shop’s game configurations has all 10 factory versions.',
-      '<b>3D wheel width</b>: the Tuning page’s Tire / wheel width makes the tires and rims wider (or skinnier) in the 3D view, growing out from the car.',
-      '<b>Real tire tread in 3D</b>: mud tires, drag slicks, the Big Bison’s tire and other tires from another car show with their own tread and at your car’s size, including tires already on the car in your save (before, the 3D put the car’s factory street tire back on).']],
-    // 1.5.2 (Dec 19): Towing group + 5th wheel hitch (PS5 t100–t105).
-    ['1.5.2', 'Dec 19, 2026', [
+    // 1.6.0 (Dec 19): one release for the alpha builds 1.5.2 to 1.5.6 (Tanner: "push the latest updates as one big update").
+    ['1.6.0', 'Dec 19, 2026', [
       '<b>Towing</b> has its own group in the Mod shop now, with every hitch option for your vehicle.',
-      '<b>5th wheel hitch</b> (the Bison 3800’s gooseneck hitch) on the trucks it worked on in PS5 tests: Bison 3800, Yosemite 1500, Sandking XL, Bison 1800, ’95 Bison 900, Caracara 4x4, Riata, ’82 Crawler, ’70 Ganado, ’72 Picador, ’86 Rancher, Kamacho, Reclaimer and ’20 Marshall (its bed rack comes off with it). Most trucks’ rear has to be lowered to hook up a trailer easily.']],
+      '<b>5th wheel hitch</b> (the Bison 3800’s gooseneck hitch) on the trucks it worked on in PS5 tests: Bison 3800, Yosemite 1500, Sandking XL, Bison 1800, ’95 Bison 900, Caracara 4x4, Riata, ’82 Crawler, ’70 Ganado, ’72 Picador, ’86 Rancher, Kamacho, Reclaimer and ’20 Marshall (its bed rack comes off with it). Most trucks’ rear has to be lowered to hook up a trailer easily.',
+      '<b>Use this is on the part now</b>: in the Mod shop, the part you click to preview says “Preview only: not on your car yet” and has its own <b>Use this</b> and <b>Cancel</b> buttons, right there instead of at the top of the list. A part that’s on your car says “✓ On your car”.',
+      '<b>Mod shop groups show everything</b>: the “More slots any car can try” fold-out is gone; those slots are listed right in each group, and every group’s button shows how many it has (Towing used to show no number and look empty).',
+      '<b>Guardian TX2</b> is in Add a car now, built as the game’s own first factory version of it (the Mod shop’s game configurations has all 10). <b>99% chance it will crash your game</b>: it crashed on spawn on a PS5, so its card has a red “99% crash” tag and adding it asks first.',
+      '<b>Hood stacks in 3D</b>: a hood stack from another car now sits on your car’s hood in the 3D view, in the same spot it has on its own car’s hood, instead of sinking into the body. The other car’s cut-out hood isn’t drawn any more, so your own hood stays. A rough placement, like the rest of the 3D.',
+      '<b>3D wheel width</b>: the Tuning page’s Tire / wheel width makes the tires and rims wider (or skinnier) in the 3D view, growing out from the car.',
+      '<b>Real tire tread in 3D</b>: mud tires, drag slicks, the Big Bison’s tire and other tires from another car show with their own tread and at your car’s size, including tires already on the car in your save (before, the 3D put the car’s factory street tire back on).',
+      '<b>Search boxes work as you type</b>: the Add a car search (and every other box) no longer loses the cursor after a letter or when a list finishes loading.']],
     // 1.5.1 (Dec 18): the Tempesta widebody fender color only (PS5 t101).
     ['1.5.1', 'Dec 18, 2026', [
       '<b>Widebody fender color</b> on the Tempesta (Mod shop → More for your car): <b>Body color</b> paints the widebody fender flares to match the rest of the car instead of black, the way the game’s red factory widebody Tempesta comes. Tested on a PS5.']],
