@@ -4253,7 +4253,7 @@
   // BROWSE BY (1.4.15, Tanner: "make these be by like brand and clean it up. have a few options, like Make, body style,
   // emergency etc"): the road cars two ways, By make (engine/ple_makes.json: each catalogue entry's 'make') and By body
   // style (the game's 16 classes in 10 plain groups); "All" in either shows the cars under a heading per make / style.
-  const AC_CATS = [['ready', '★ Builds', 'pink'], ['make', 'By make', 'cyan'], ['body', 'By body style', 'cyan'], ['police', 'Police & emergency', 'purple'],
+  const AC_CATS = [['ready', '★ Builds', 'pink'], ['make', 'By make', 'cyan'], ['body', 'By body style', 'cyan'], ['tow', 'Tow trucks', 'orange'], ['police', 'Police & emergency', 'purple'],
     ['standouts', 'Standouts', 'yellow'], ['air', 'Aircraft & military', 'red'], ['special', 'Special vehicles', 'orange']];
   const AC_BODY = [['sport', 'Sports & supercars', ['Sports', 'Supercars']], ['muscle', 'Muscle cars', ['Muscle Cars']],
     ['car', 'Coupes & sedans', ['Coupes', 'Sedans']], ['suv', 'SUVs', ['SUVs']], ['truck', 'Pickups & off-road', ['Pickups', 'Off-Road Vehicles']],
@@ -4623,7 +4623,12 @@
     const special = (G.special || []).map(x => ({...cat.get(x.model), ...x})).filter(x => x.label && match(x.label, x.class));
     const air = (G.catalogue || []).filter(c => c.callable && !c.edition && match(c.label, c.name, c.class, AIR_SUBS.find(t => t[0] === airType(c))?.[1]))
       .map(c => ({...c, ...(G.special || []).find(x => x.model === c.model), isSpecial: !!c.special}));
-    const counts = {ready: ready.length, make: road.length, body: road.length, police: police.length, standouts: standouts.length, air: air.length, special: special.length};
+    // 1.6.7 (Dec 19, Tanner: "add the premade tow trucks to the add vehicle lists ... tow trucks and all variants under
+    // there"): every work truck the '80 Yankee's backs fit (TOW_OK, PS5 t106) in each back, ready made
+    const tows = Object.keys(TOW_OK).map(mh => cat.get(mh)).filter(c => c && !c.noRecord && !c.edition)
+      .flatMap(c => TOW_BEDS.map(([w, l, d]) => ({...c, back: w, backLabel: l, backDesc: d, tested: c.model === YANKEE || w === '1f527e9a'})))
+      .filter(x => match(x.label, x.make, x.backLabel, 'tow truck', x.model === YANKEE ? '' : 'wrecker flatbed'));
+    const counts = {ready: ready.length, make: road.length, body: road.length, tow: tows.length, police: police.length, standouts: standouts.length, air: air.length, special: special.length};
     if (!counts[A.cat] && q) A.cat = Object.keys(counts).find(k => counts[k]) || A.cat;
     const chips = AC_CATS.map(([k, l, t]) => `<button class="acchip ${t}${A.cat === k ? ' on' : ''}" data-act="ac-cat" data-cat="${k}">${esc(l)} <span>${nf.format(counts[k])}</span></button>`).join('');
     let subs = [], items = [], makeSel = '', groupOf = null;
@@ -4651,6 +4656,10 @@
     } else if (A.cat === 'air') {
       subs = AIR_SUBS.map(([k, l]) => [k, l, air.filter(c => airType(c) === k).length]).filter(x => x[2]);
       items = air.filter(c => !A.sub || airType(c) === A.sub).sort((a, b) => AIR_SUBS.findIndex(t => t[0] === airType(a)) - AIR_SUBS.findIndex(t => t[0] === airType(b)) || a.label.localeCompare(b.label));
+    } else if (A.cat === 'tow') {
+      subs = TOW_BEDS.map(([w, l]) => [w, l, tows.filter(x => x.back === w).length]).filter(x => x[2]);
+      items = tows.filter(x => !A.sub || x.back === A.sub);
+      if (!A.sub) groupOf = x => x.label;
     } else if (A.cat === 'special') items = special;
     else {
       if (S.cs?.url) { if (S.com && (S.com.q || '') !== A.q.trim()) { S.com.q = A.q.trim(); loadCom(true); } else { S.com ||= {sort: 'top', q: A.q.trim()}; loadCom(); } loadComFavs(); }
@@ -4698,6 +4707,16 @@
         return `<div class="accard purple${n ? ' on' : ''}">${acPic(G, 'police', x)}<div class="acbody"><div class="nm">${esc(x.label)}</div><div class="meta">Base model: ${esc(x.modelLabel)}${cfg ? ' · ' + cfg : ''}</div>
           <div class="tags">${x.policeSpec ? '<span class="badge purple">Police spec</span>' : x.unmarked ? '<span class="badge purple">Unmarked</span>' : x.slicktop ? '<span class="badge purple">Slicktop</span>' : x.roofBar?.length ? '<span class="badge purple">Roof light bar</span>' : ''}${x.kind === 'ambulance' ? '<span class="badge">Ambulance</span>' : x.kind === 'fire' ? '<span class="badge">Fire truck</span>' : ''}${x.experimental ? '<span class="badge yellow">experimental</span>' : ''}${x.tested ? '<span class="badge green">Tested on a PS5</span>' : '<span class="badge">Not tested yet</span>'}</div>
           <div class="acacts">${btnAdd(`data-act="ac-add" data-model="${x.model}" data-police="${x.policeSpec ? 'spec' : '1'}" data-variant="${esc(x.variant || '')}"`, n)}</div></div></div>`; }).join('');
+    } else if (A.cat === 'tow') {
+      const ready3 = !!(M3() && S.donors); if (!M3()) m3Load(); if (!S.donors) loadDonors();
+      cardsTop = `<div class="note small">Work trucks with the <b>’80 Yankee’s backs</b> already on: the wrecker (boom and hook), the flatbed or the box body. A wrecker or flatbed also takes the truck’s cargo out (the Iota’s boxes). Change the back later in <b>Mod shop → Tow truck</b>. The game doesn’t park these trucks itself, so they go in as experimental: keep a backup of your save.</div>`;
+      let last = null;
+      cards = items.map(x => { const n = pickedN(a => a.model === x.model && a.tow === x.back);
+        const grp = groupOf ? groupOf(x) : null, head = grp && grp !== last ? `<h3 class="acgroup">${esc(grp)} <span>${nf.format(items.filter(y => groupOf(y) === grp).length)}</span></h3>` : '';
+        last = grp;
+        return `${head}<div class="accard orange${n ? ' on' : ''}">${acPic(G, 'model', x)}<div class="acbody"><div class="nm">${esc(x.label)} · ${esc(x.backLabel)}</div><div class="meta">${x.make ? `<b>${esc(x.make)}</b> · ` : ''}Tow truck: ${esc(x.backDesc)}</div>
+          <div class="tags">${x.tested ? '<span class="badge green">Tested on a PS5</span>' : '<span class="badge">This back not tested on it yet</span>'}<span class="badge yellow">experimental</span>${has.has(x.model) ? '<span class="badge cyan">you have one</span>' : ''}</div>
+          <div class="acacts">${ready3 ? btnAdd(`data-act="ac-add" data-model="${x.model}" data-tow="${x.back}"`, n) : '<span class="muted small"><span class="spin"></span> Loading the truck parts…</span>'}</div></div></div>`; }).join('');
     } else if (A.cat === 'air') {
       const noSlot = !airSlots(G, g, null).length;
       cardsTop = `<div class="note yellow small"><b>Experimental: keep a backup of your save.</b> Planes, jets, helicopters and military vehicles can’t be parked like a car. Each one takes a free garage spot under a <b>road car’s name</b>. In the game, open <b>ScooterBrothers</b> on the phone, pick that road car, and the aircraft is delivered. <b>Call it outside, in an open area.</b> <b>Don’t open the garage door</b> where it’s parked: it clips and explodes. A P-996 LAZER called this way flew on a PS5; most of the others haven’t been tested yet. On an <b>Xbox</b>, a called LAZER crashed the game.${noSlot ? ' <b>You own every road car a call can be listed under</b>, so these can’t be added to this save.' : ''}</div>`;
@@ -4718,7 +4737,8 @@
           <div class="acacts">${btnAdd(`data-act="ac-add" data-model="${x.model}" data-special="1"`, n)}</div></div></div>`; }).join('');
     }
     // your picks: every car going in, with its phone name and plate
-    const label = a => a.standout ? (G.standouts || []).find(x => x.preset === a.standout)?.name || 'Standout' : a.police || a.policeSpec ? (G.policeLooks || []).find(x => x.model === a.model && (a.policeSpec ? x.policeSpec : (x.variant || null) === (a.variant || null) && !x.policeSpec))?.label || 'Police car' : cat.get(a.model)?.label || a.model;
+    const towName = a => a.tow && TOW_BEDS.find(t => t[0] === a.tow) ? ` · ${TOW_BEDS.find(t => t[0] === a.tow)[1]} tow truck` : '';
+    const label = a => (a.tow ? (catIndex(G).get(a.model)?.label || a.model) + towName(a) : '') || (a.standout ? (G.standouts || []).find(x => x.preset === a.standout)?.name || 'Standout' : a.police || a.policeSpec ? (G.policeLooks || []).find(x => x.model === a.model && (a.policeSpec ? x.policeSpec : (x.variant || null) === (a.variant || null) && !x.policeSpec))?.label || 'Police car' : cat.get(a.model)?.label || a.model);
     const callAs = a => !a.slotModel ? '' : ` · <label class="small">listed in ScooterBrothers as <select data-act="ac-slot" data-uid="${esc(a.uid || '')}">${airSlots(G, g, a).map(c => `<option value="${c.model}"${c.model === a.slotModel ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select></label> <span class="badge yellow">call it outside · don’t open its garage door</span>`;
     const picks = [...g.add.map((a, i) => acPickRow(G, g, 'a' + i, label(a), (a.spot ? `spot ${esc(a.spot)}` : 'first free garage spot') + callAs(a))),
       ...g.shared.map((x, i) => acPickRow(G, g, 's' + i, '★ ' + x.label, x.replace ? `in place of your ${esc((G.vehicles || []).find(v => v.key === x.replace)?.label || 'car')}` : 'first free garage spot'))];
@@ -5649,6 +5669,9 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    // 1.6.7 (Dec 19): premade tow trucks in Add a car.
+    ['1.6.7', 'Dec 19, 2026', [
+      '<b>Tow trucks in Add a car</b>: a new Tow trucks tab with every work truck the ’80 Yankee’s backs fit (’97 Benson, Biff, Tipper, Iota, MB2-10, Mule, Rubble and the Yankee), each ready made as a wrecker, a flatbed or a box body. Pick a back with the buttons at the top or browse them all by truck. A wrecker or flatbed also takes the truck’s cargo out. Change the back later in Mod shop → Tow truck.']],
     // 1.6.6 (Dec 19): delete buttons show an X instead of a trash can.
     ['1.6.6', 'Dec 19, 2026', [
       '<b>Delete buttons</b> show a red <b>X</b> in a circle instead of a trash can (the delete button on your Garage cars, and every delete / remove button in the classic editor).']],
@@ -6139,6 +6162,7 @@
       case 'ac-add': { const g = draft(s.file).garage, x = b.dataset, a = {model: x.model}, GA = S.garage[s.file];
         if (x.police === 'spec') a.policeSpec = true; else if (x.police) { a.police = true; if (x.variant) a.variant = x.variant; }
         if (x.special) a.special = true;
+        if (x.tow) a.tow = x.tow;
         if (CRASH_LIKELY.has(x.model) && await ask('Add the Guardian TX2?', CRASH_LIKELY_TEXT, [['yes', 'Add it anyway']]) !== 'yes') break;
         let via = null;                              // garages full: replace a car, or build it for My Builds
         if (!s.workbench && GA && !spotsLeft(GA, g)) { via = await fullAsk(s.file, catIndex(GA).get(x.model)?.label || 'car'); if (!via) break; }
@@ -6146,6 +6170,7 @@
         if (via?.build) a.buildOnly = true;
         if (x.air) { const sl = airSlots(S.garage[s.file] || {}, g, a)[0]; if (!sl) { toast('No road car name left for ScooterBrothers to list it under.', 'red'); break; } a.slotModel = sl.model; a.record = 'donor'; }
         a.uid = newUid(); g.add.push(a); saveDraft();
+        if (x.tow) { const v = carOf(s.file, 'new:' + a.uid); if (v && M3S?.ready?.()) towSet(s.file, v, x.tow); else { g.add.pop(); saveDraft(); toast('The truck parts are still loading. Try again in a moment.', 'yellow'); break; } }
         if (x.air) { render(true); toast(`Added. In ScooterBrothers it’s listed as the ${(S.garage[s.file]?.catalogue || []).find(c => c.model === a.slotModel)?.label || 'road car'} you pick in Your picks.`, 'green', 7000); break; }
         if (x.edit || a.buildOnly) { (S.mx ||= {key: null, slot: null, q: '', prev: null, n: 60, only3d: true}).key = 'new:' + a.uid; S.mx.slot = null; S.tnTab = 'wheels'; location.hash = '#/tune';
           toast(a.buildOnly ? 'Build it here and in the Mod shop, then press Save to My Builds. It isn’t going in your save.' : 'Picked. Tune it here: it goes in with everything you set when you save.', 'green', 7000); break; }
