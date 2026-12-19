@@ -3292,11 +3292,46 @@
     return [...base.filter(w => !rm.has(w)), ...add.filter(w => !rm.has(w))];
   }
   // the slots to show: the car's own model's, then the common bolt-ons any car can take
+  // ---- 5TH WHEEL HITCH (1.5.2; PS5 t100–t105, Dec 18–19 2026). c1ec445a is the Bison 3800's fifth wheel hitch (towing
+  // slot, skinned to the bed's mount bone). It is offered ONLY on the trucks it showed up on in a PS5 test; everywhere else
+  // the Towing group has just the normal hitch options. Didn't work: '56 Slamvan, '73 Injection, '70 Riata (no hitch), Mesa
+  // (hidden under its top). The Marshall's bed rack 1bca6488 is in the way of hooking up, so it comes off with the hitch.
+  const FIFTH_HITCH = 'c1ec445a', MARSHALL_RACK = '1bca6488';
+  const FIFTH_OK = {'50a8bee2': 'Bison 3800', '8ef5e388': 'Yosemite 1500', 'ddc0337e': 'Sandking XL', '17b17bf8': 'Bison 1800',
+    'ab092c04': "'95 Bison 900", 'f3a5f200': 'Caracara 4x4', 'a4a4e453': 'Riata', 'cf37bcc3': "'82 Crawler", 'cb84df29': "'70 Ganado",
+    '59e0fbf3': "'72 Picador", '52db01e0': "'86 Rancher", 'f8c2e0e7': 'Kamacho', '39dd8bb8': 'Reclaimer', '49863e9c': "'20 Marshall"};
+  const PART_LABEL = {[FIFTH_HITCH]: '5th wheel hitch'};
+  const fifthOk = v => !!FIFTH_OK[String(v?.model || '').toLowerCase()];
+  function fifthOn(file, v) {
+    const C = M3S.ready(), tow = C.slotByName.towing; if (!tow) return false;
+    const sw = draft(file).garage.swap[v.key]?.[tow.hash];
+    return sw ? sw.part === FIFTH_HITCH : (v.partWords || v.mods?.words || []).includes(FIFTH_HITCH);
+  }
+  function fifthSet(file, v, on) {
+    const C = M3S.ready(), tow = C.slotByName.towing; if (!tow) return;
+    const words = v.partWords || v.mods?.words || [], g = draft(file).garage;
+    if (on) mxUse(file, v, tow.hash, FIFTH_HITCH);
+    else if (words.includes(FIFTH_HITCH)) mxUse(file, v, tow.hash, null);
+    else { if (g.swap[v.key]) { delete g.swap[v.key][tow.hash]; if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key]; } }
+    if (String(v.model).toLowerCase() === '49863e9c' && words.includes(MARSHALL_RACK)) {
+      if (on) (g.swap[v.key] ||= {})['rm:' + MARSHALL_RACK] = {part: null, add: [], remove: [MARSHALL_RACK], slot: 'remove', label: 'Truck bed rack', name: 'the Marshall’s bed rack (' + MARSHALL_RACK + ')'};
+      else if (g.swap[v.key]) { delete g.swap[v.key]['rm:' + MARSHALL_RACK]; if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key]; }
+    }
+    saveDraft();
+  }
+  function fifthPopup(v) {
+    const marshall = String(v?.model || '').toLowerCase() === '49863e9c';
+    modal(`<div class="box tube yellow" style="width:min(520px,94vw)"><h2 class="neon yellow soft" style="margin-top:0">5th wheel hitch added</h2>
+      <p><b>Most trucks’ rear will have to be lowered in order to attach a trailer easily.</b> Lower the back on Tuning (ride height, rear) before you try to hook up.</p>
+      ${marshall ? '<p class="muted small">On the Marshall the bed rack is taken off too: with it on, the trailer can’t hook up.</p>' : ''}
+      <div class="row end" style="margin-top:14px"><a class="btn small" href="#/tune" data-act="modal-close">Open Tuning</a><button class="btn small primary lit" data-act="modal-close">Got it</button></div></div>`);
+  }
   function mxSlots(v) {
     const C = M3S.ready(), gv = C.garage[v.model], seen = new Set(), out = [];
     for (const m of Object.values(gv?.mods || {})) { if (C.slots[m.slot] && !seen.has(m.slot)) { seen.add(m.slot); out.push(C.slots[m.slot]); } }
     for (const n of ['rims', 'tyres', 'rims_rear']) { const x = C.slotByName[n]; if (x && !seen.has(x.hash)) { seen.add(x.hash); out.push({...x, notOwn: true}); } }   // wheels on every car, the rear rim too (staggered: proven on 13 cars on a PS5, Dec 11). A rear TIRE only shows on cars that come with one (FR36, Sandking XL: no change), so Rear tires is only listed for those
     for (const n of ['drag_chute', 'wheelie_bars']) { const x = C.slotByName[n]; if (x && !seen.has(x.hash)) { seen.add(x.hash); out.push({...x, notOwn: true}); } }   // 1.4.18: the drag strip parts, shown on every car (not folded away)
+    if (fifthOk(v)) { const x = C.slotByName.towing; if (x && !seen.has(x.hash)) { seen.add(x.hash); out.push({...x, notOwn: true}); } }   // 1.5.2: the 5th wheel hitch trucks
     const rank = n => { const i = M3S.COMMON.indexOf(n); return i < 0 ? 99 : i; };
     out.sort((a, b) => rank(a.name) - rank(b.name) || a.label.localeCompare(b.label));
     const more = M3S.COMMON.map(n => C.slotByName[n]).filter(x => x && !seen.has(x.hash));
@@ -3366,7 +3401,7 @@
   }
   const shopName = part => part ? S.garage[slot()?.file]?.mods?.names?.[part] || null : null;   // the game's own name (Save Garage 1.56)
   const mxName = (part, model) => { const C = M3S?.ready?.(); if (!C || !part) return part ? shopName(part) || part : 'Nothing'; const i = C.byPart[part] || [];
-    const own = i.find(x => x.model === model), lab = NOTE(part)?.label || shopName(part);
+    const own = i.find(x => x.model === model), lab = PART_LABEL[part] || NOTE(part)?.label || shopName(part);
     const homes = [...new Set(i.map(x => x.model))];
     return lab || (own ? `${C.models[model]}’s own (${part})` : homes.length > 1 ? `shared: ${C.models[homes[0]]} +${homes.length - 1} (${part})` : homes.length ? `${C.models[homes[0]]} (${part})` : part); };
   // REMOVE PARTS (Predatuh): every part on the car that can come off, the ones no slot list shows included (a police
@@ -3400,8 +3435,9 @@
       row?.scrollIntoView({block: 'nearest'});
     });
   }
-  const MX_CATS = [['wheels', 'Wheels'], ['body', 'Body parts'], ['lights', 'Head & tail lights'], ['finish', 'Paint & finishes'], ['interior', 'Interior'], ['engine', 'Engine & exhaust'], ['remove', 'Remove parts']];
+  const MX_CATS = [['wheels', 'Wheels'], ['body', 'Body parts'], ['lights', 'Head & tail lights'], ['finish', 'Paint & finishes'], ['interior', 'Interior'], ['engine', 'Engine & exhaust'], ['towing', 'Towing'], ['remove', 'Remove parts']];
   function mxCatOf(n) {
+    if (/^towing/.test(n)) return 'towing';                       // 1.5.2: hitches have their own Towing group
     if (/^(rims|tyres|spare_wheels|brakediscs|calipers|arch_covers)|^respray_wheel/.test(n)) return 'wheels';
     if (/^(headlights|lights_|light_tint|searchlight|sirens|windows)/.test(n)) return 'lights';
     if (/^respray_int|^(interior|seat|seats|steering|doorcard)/.test(n)) return 'interior';
@@ -3438,6 +3474,7 @@
       const engineOpts = new Set((G.mods?.models?.[v.model] || []).find(x => x.hash === sl.hash || x.slot === sl.name)?.options || []);
       let list = sl.parts.filter(p => (!X.only3d || NO3D() || p.pieces) && (!q || p.modelName.toLowerCase().includes(q) || p.part.includes(q) || (NOTE(p.part)?.label || '').toLowerCase().includes(q) || (M3S.hoodLabel(p.part) || '').toLowerCase().includes(q)));
       const seen = new Set(); list = list.filter(p => !seen.has(p.part) && seen.add(p.part));
+      if (sl.name === 'towing' && !fifthOk(v)) list = list.filter(p => p.part !== FIFTH_HITCH);   // 1.5.2: only on the tested trucks
       if (['rims', 'rims_rear'].includes(sl.name)) rimSizes();
       if (sl.name === 'rims' && isDually(v.model) && X.dually !== false) list = list.filter(p => duallyRim(p.part));
       // RIM TYPE (Save Garage 1.56's rim groups: the shop's own sections, donk, off-road, lowrider…)
@@ -3460,7 +3497,7 @@
         return !c.known ? '<span class="badge">can’t tell about your stock exhaust</span>' : c.all ? '<span class="badge green">hides your stock exhaust</span>' : `<span class="badge orange">${c.left.length === c.total ? 'your stock exhaust may stay' : 'part of your stock exhaust may stay'}</span>`; };
       const pctOf = w => (RIMSZ?.rim?.[w]?.r ?? 0);
       if (X.big && ['rims', 'rims_rear'].includes(sl.name)) list.sort((a, b) => (pctOf(b.part) >= .97 ? 0 : pctOf(b.part)) - (pctOf(a.part) >= .97 ? 0 : pctOf(a.part)));
-      else list.sort((a, b) => (b.model === v.model) - (a.model === v.model) || (isExh ? !!M3S.HOOD_EXHAUST[b.part] - !!M3S.HOOD_EXHAUST[a.part] : 0) || a.modelName.localeCompare(b.modelName));
+      else list.sort((a, b) => (b.part === FIFTH_HITCH) - (a.part === FIFTH_HITCH) || (b.model === v.model) - (a.model === v.model) || (isExh ? !!M3S.HOOD_EXHAUST[b.part] - !!M3S.HOOD_EXHAUST[a.part] : 0) || a.modelName.localeCompare(b.modelName));
       const shown = list.slice(0, X.n);
       // FROM YOUR CARS (Predatuh): this slot's part on every other car in the save, to put on this one with “Use this”
       const mineBy = new Map();
@@ -3499,7 +3536,7 @@
         <div class="mx-parts">
           <button class="mxp ${!now.part ? 'cur' : ''}" data-act="mx-none"><b>Nothing</b><span class="muted small">take the part off</span></button>
           ${shown.map(p => `<button class="mxp ${p.part === now.part ? 'cur' : ''} ${p.part === X.prev ? 'prev' : ''}" data-act="mx-prev" data-part="${p.part}">
-            ${mxPic(p.part, p.model)}<b>${esc(NOTE(p.part)?.label || M3S.hoodLabel(p.part) || shopName(p.part) || p.modelName)}</b>${shopName(p.part) && !NOTE(p.part)?.label && !M3S.hoodLabel(p.part) ? `<span class="muted small">${esc(p.modelName)}</span>` : ''}${pipeBadge(p)}<span class="muted small">${p.model === v.model ? '<span class="badge green">fits this model</span>' : `from the ${esc(p.modelName)}`}${engineOpts.has(p.part) ? ' · <span class="badge green">in this car’s shop</span>' : ''}${sizeBadge(p.part, v.model, sl.name, tnSizes(s.file, v))}</span>
+            ${mxPic(p.part, p.model)}<b>${esc(PART_LABEL[p.part] || NOTE(p.part)?.label || M3S.hoodLabel(p.part) || shopName(p.part) || p.modelName)}</b>${shopName(p.part) && !NOTE(p.part)?.label && !M3S.hoodLabel(p.part) ? `<span class="muted small">${esc(p.modelName)}</span>` : ''}${pipeBadge(p)}<span class="muted small">${p.model === v.model ? '<span class="badge green">fits this model</span>' : `from the ${esc(p.modelName)}`}${engineOpts.has(p.part) ? ' · <span class="badge green">in this car’s shop</span>' : ''}${sizeBadge(p.part, v.model, sl.name, tnSizes(s.file, v))}</span>
             <code class="small">${p.part}</code>${p.pieces ? '' : '<span class="badge">no 3D</span>'}</button>`).join('')}
         </div>${list.length > shown.length ? `<div class="row" style="margin-top:10px"><button class="btn small" data-act="mx-more">Show ${Math.min(60, list.length - shown.length)} more</button></div>` : ''}
         <p class="muted small" style="margin-top:8px">Click a part to see it on the car. “Use this” puts it in your edits. A part from another model sits where it sits on that car (a bumper may float, as in the game); wheels go on this car’s hubs.</p></div>`;
@@ -3580,14 +3617,21 @@
           ${cardTune()}${cardRimCol()}${cardEngine()}${cardLights()}${cardRemove()}`;
     const inCat = (name, c) => mxCatOf(name) === c && !MX_DUP.has(name);
     const catItems = c => ({own: own.filter(x => inCat(x.name, c)), more: more.filter(x => inCat(x.name, c)), shop: shopL.filter(x => inCat(x.slot, c))});
-    const catCount = c => { const z = catItems(c); return z.own.length + z.shop.length + (c === 'lights' ? Object.keys(LIGHTS).filter(k => lightShown(s.file, v, k)).length : 0); };
+    const catCount = c => { const z = catItems(c); return z.own.length + z.shop.length + (c === 'lights' ? Object.keys(LIGHTS).filter(k => lightShown(s.file, v, k)).length : 0) + (c === 'towing' && fifthOk(v) ? 1 : 0); };
+    const cardFifth = () => { if (!fifthOk(v)) return `<p class="muted small" style="margin:12px 0 0">The <b>5th wheel hitch</b> is only offered on the trucks it’s been tested on in the game. Your ${esc(v.appName || v.label)} has its normal hitch options above.</p>`;
+      const on = fifthOn(s.file, v);
+      return `<div class="card${on ? ' edited' : ''}" style="margin:0 0 12px;padding:14px"><div class="row"><h4 style="margin:0">5th wheel hitch</h4><span class="badge green">tested on a PS5</span></div>
+        <div class="row" style="margin:10px 0 0;gap:12px;align-items:center">${mxPic(FIFTH_HITCH, '50a8bee2')}<div style="flex:1"><p class="small" style="margin:0">The Bison 3800’s gooseneck / fifth wheel hitch in the bed, so your ${esc(v.appName || v.label)} can pull a gooseneck trailer. It takes the place of the truck’s own hitch.</p>
+        <p class="muted small" style="margin:6px 0 0">Most trucks’ rear has to be lowered to hook up a trailer easily (Tuning → ride height).</p></div></div>
+        <div class="row" style="margin-top:10px">${on ? `<button class="btn small" data-act="mx-fifth" data-on="0">Take it off</button>` : `<button class="btn small primary lit" data-act="mx-fifth" data-on="1">Put on the 5th wheel hitch</button>`}</div></div>`; };
     const mxCatBar = `<div class="mx-cats">${MX_CATS.map(([k, l]) => { const n = k === 'remove' ? null : catCount(k); return `<button class="mx-cat${mxMode === k ? ' on' : ''}" data-act="mx-cat" data-c="${k}">${esc(l)}${n ? ` <span>${n}</span>` : ''}</button>`; }).join('')}
       <button class="mx-cat classic${mxMode === 'classic' ? ' on' : ''}" data-act="mx-cat" data-c="classic">Classic all parts list</button></div>`;
     const mxCatView = () => {
       if (mxMode === 'remove') return cardRemove();
-      const z = catItems(mxMode), rows = z.own.map(slotRow).join('') + z.shop.map(shopRow).join('') + moreRows(z.more);
+      const z = catItems(mxMode), rows = (mxMode === 'towing' && fifthOk(v) ? cardFifth() : '') + z.own.map(slotRow).join('') + z.shop.map(shopRow).join('') + moreRows(z.more);
       const extra = mxMode === 'wheels' ? cardTune() + cardRimCol()
         : mxMode === 'lights' ? cardLights()
+        : mxMode === 'towing' && !fifthOk(v) ? cardFifth()
         : mxMode === 'engine' ? `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Engine, turbo &amp; transmission</h4><p class="muted small" style="margin:0 0 8px">Engine stages, turbo or supercharger, transmission and roll coal are on Tuning → Upgrades, with the car’s stats.</p><button class="btn small primary lit" data-act="mx-go-up">Open Tuning → Upgrades</button></div>`
         : mxMode === 'finish' ? `<p class="muted small" style="margin:12px 0 0">Paint finish, full carbon, bulletproof, police gear and presets are under <b>More for your ${esc(v.appName || v.label)}</b> below.</p>`
         : '';
@@ -5537,6 +5581,10 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    // 1.5.2 (Dec 19): Towing group + 5th wheel hitch (PS5 t100–t105).
+    ['1.5.2', 'Dec 19, 2026', [
+      '<b>Towing</b> has its own group in the Mod shop now, with every hitch option for your vehicle.',
+      '<b>5th wheel hitch</b> (the Bison 3800’s gooseneck hitch) on the trucks it worked on in PS5 tests: Bison 3800, Yosemite 1500, Sandking XL, Bison 1800, ’95 Bison 900, Caracara 4x4, Riata, ’82 Crawler, ’70 Ganado, ’72 Picador, ’86 Rancher, Kamacho, Reclaimer and ’20 Marshall (its bed rack comes off with it). Most trucks’ rear has to be lowered to hook up a trailer easily.']],
     // 1.5.1 (Dec 18): the Tempesta widebody fender color only (PS5 t101).
     ['1.5.1', 'Dec 18, 2026', [
       '<b>Widebody fender color</b> on the Tempesta (Mod shop → More for your car): <b>Body color</b> paints the widebody fender flares to match the rest of the car instead of black, the way the game’s red factory widebody Tempesta comes. Tested on a PS5.']],
@@ -6300,6 +6348,7 @@
       case 'bad-unforce': { delete draft(b.dataset.file).garage.force[b.dataset.key]; saveDraft(); render(true); break; }
       case 'mx-prev': S.mx.prev = b.dataset.part; render(); break;
       case 'mx-unprev': S.mx.prev = null; render(); break;
+      case 'mx-fifth': { const v = carOf(s.file, S.mx.key); if (!v || !fifthOk(v)) break; const on = b.dataset.on === '1'; fifthSet(s.file, v, on); M3SIG = ''; render(true); if (on) fifthPopup(v); break; }
       case 'mx-use': case 'mx-none': { const v = carOf(s.file, S.mx.key);
         const part = a === 'mx-none' ? null : b.dataset.part, tn = v && draft(s.file).garage.swap[v.key]?.['tune:tire'], sln = v && S.mx.slot && M3().ready().slots[S.mx.slot]?.name;
         if (tn && MX_TIRE_SLOTS.includes(sln) && part !== tn.keep) { tireAsk({kind: 'mx', file: s.file, key: v.key, slot: S.mx.slot, part}, tn.name, 'Tuning', tireName(part, v.model)); break; }
@@ -6309,6 +6358,7 @@
             const c = M3S.stockPipeCover(C, v.model, part, from), gone = (draft(s.file).garage.swap[v.key]?.[S.mx.slot]?.remove || []).length;
             toast(`${M3S.hoodLabel(part)} added.${gone ? ` Your ${v.label}’s other exhaust part${gone > 1 ? 's come' : ' comes'} off.` : ''} ${c.known ? (c.all ? 'It should hide the stock exhaust too.' : 'Some of the stock exhaust may stay: it’s part of the body.') : ''} Save it on Save & download.`, c.known && !c.all ? 'orange' : 'green', 9000);
           } else toast('Added to your edits. Save it on Save & download.', 'green');
+          if (part === FIFTH_HITCH && fifthOk(v)) { fifthSet(s.file, v, true); M3SIG = ''; render(); fifthPopup(v); break; }
           render(); } break; }
       case 'mx-kit': { const G = S.garage[s.file], v = carOf(s.file, b.dataset.key), id = b.dataset.id; if (!v || !ADDONS[id]) break;
         const on = addonOn(s.file, v, id), by = on ? null : addonBlockedBy(s.file, v, id);
