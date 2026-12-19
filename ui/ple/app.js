@@ -5510,41 +5510,17 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
-    ['1.4.25', 'Dec 18, 2026', [
-      'Mint underglow now goes on the front and rear too. Every underglow color and spot has been checked on a PS5.']],
-    ['1.4.24', 'Dec 18, 2026', [
-      '<b>Underglow in all the tuner shop’s colors</b>: Blue, Cyan, Gold, Green, Hot Pink, Mint, Orange, Purple, Red, White and Yellow, for the front, rear and sides.']],
-    ['1.4.23', 'Dec 18, 2026', [
-      '<b>Underglow</b>: Mod shop → Lights &amp; glass now has <b>Underglow, front</b>, <b>Underglow, rear</b> and <b>Underglow, sides</b>, each <b>Green</b> or <b>Blue</b>. Light one spot or all three, or mix colors. Found on two NPC side-by-sides and tested on a PS5.',
-      'Rim lights stay white: that’s the only color the game has for them (the colored glow you see on some NPC cars is underglow).']],
-    ['1.4.22', 'Dec 18, 2026', [
-      '<b>Pink lit whip</b>: Whips now has the ’86 Rancher’s single pink lit whip (it sits on the left side) next to the pair of green ones.',
-      'Rim lights are no longer offered on the golf cart and the mobility scooter: they don’t show on them in the game.']],
-    ['1.4.21', 'Dec 18, 2026', [
-      '<b>Pictures of the people</b> in Character swap: the game’s other people now show as squares with a picture of each one’s face and hair, like the cars in Add a car. The looks at the top (Confirmed, Popular with players, More looks) have pictures too.',
-      'The pictures are made from each person’s 3D model, so they show the face and hair, not their in-game clothes. A few people have no 3D model yet (some story characters and the extra faces like “#2”), so their square says No picture yet.',
-      'Hair the game colors itself (the files don’t say which color) now shows dark brown in the pictures and in the Character swap 3D view, not white. Its real color in game may be different.']],
-    ['1.4.20', 'Dec 18, 2026', [
-      '<b>Save details</b> in the save picker at the top: each save shows its slot (SARC0003, Autosave …), the mission, when it was saved, its money, and which one is <b>newest</b>, so saves with the same mission name are easy to tell apart.']],
-    ['1.4.19', 'Dec 18, 2026', [
-      '<b>Mix looks</b> in Character swap: pick a look, then <b>Mix in parts from other looks</b>. Take one person’s face and body with another’s hairstyle, hair color, brows, beard, head or skin tone, and pieces like Kodak’s chain. For example Cal’s face and body with Kodak’s hair and chain.',
-      'Picking a hairstyle brings that person’s hair color with it and ticks Hair on the base look, so your barber style isn’t drawn over it.',
-      'The body (build, hands, feet) always comes from the base look. Mixes are experimental: not tested on a PS5 yet.']],
-    ['1.4.18', 'Dec 18, 2026', [
-      '<b>Drag parachutes</b> in the Mod shop (Body parts): the chute pack behind the rear bumper that the drag strip cars have. 23 cars come with one (Gauntlet Hellfire, ’56 Slamvan, ’74 Vamos, ’78 Tulip M-100, Dominators, ’77 Phoenix…), and you can try it on any car.',
-      '<b>Wheelie bars</b> too: 3 kinds on each of 21 muscle cars, also for any car.',
-      'On a car that doesn’t come with them they’re a part from another model: experimental, not tested on a PS5 yet.']],
-    ['1.4.17', 'Dec 18, 2026', [
-      '<b>Hood stacks</b> in the Mod shop: Exhaust now lists the hood exits first, named (Hood stack from the Yosemite 1500, Caracara 4x4, Dorado, Montagne XL and ’81 Walton, and the ’32 Hustler’s hood exit zoomies), with a <b>Hood exit only</b> filter.',
-      'Picking an exhaust takes every exhaust part on the car off (side exit, rear or a factory one). Each hood exit from another truck also says whether it should hide your car’s <b>stock exhaust</b>, which is part of the car’s body: “hides your stock exhaust” or “part of your stock exhaust may stay” (from the game’s 3D data, not tested in the game yet).',
-      '<b>By make</b> now uses the game’s own make names: 228 of 229 road vehicles have one (FCR 1000 is an Übermacht, Furia a Piccia, BMX a Tuff…).']],
-    ['1.4.16', 'Dec 17, 2026', [
-      '<b>Installing an update no longer stops on “DeleteFile failed; code 5. Access is denied.”</b> Setup now closes every copy of the app that is still running first, including one left in the background (in your browser, or after a crash), and waits until it’s gone. Run by hand, it asks before closing it. Only one Setup runs at a time.',
-      'If Windows still won’t let Setup replace a file (usually your antivirus checking it), the error now says what to do: close the app in Task Manager, allow it in Windows Security → Protection history, then Try again.']],
-    ['1.4.15', 'Dec 17, 2026', [
-      '<b>Add a car is easier to browse</b>: pick <b>By make</b> (Bravado, Declasse, Vapid and 55 more, with the biggest as buttons and every make in the list next to them) or <b>By body style</b> (10 plain groups in place of the game’s 16 classes). On All, the cars sit under a heading per make or style.',
-      'Every car card shows its make, and search finds cars by make too (type Bravado).',
-      '<b>Standouts</b> (was Standouts &amp; game looks): One-off customs and Widebody &amp; factory looks, each with its make.']],
+    // 1.5.0 (Dec 18): one release to everyone for every test build since 1.4.14 (1.4.15 to 1.4.25 were alpha only).
+    ['1.5.0', 'Dec 18, 2026', [
+      '<b>Underglow</b> in the Mod shop → Lights &amp; glass: <b>Underglow, front</b>, <b>rear</b> and <b>sides</b>, each in any of the tuner shop’s 11 colors (Blue, Cyan, Gold, Green, Hot Pink, Mint, Orange, Purple, Red, White, Yellow). Light one spot or all three, or mix colors. Every color and spot was checked on a PS5. (Rim lights stay white: that’s the only color the game has for them.)',
+      '<b>Pink lit whip</b>: Whips now has the ’86 Rancher’s single pink lit whip (on the left side) next to the pair of green ones. Rim lights are no longer offered on the golf cart and the mobility scooter, where they don’t show.',
+      '<b>Hood stacks</b>: Exhaust lists the hood exits first, named (Yosemite 1500, Caracara 4x4, Dorado, Montagne XL, ’81 Walton and the ’32 Hustler’s zoomies), with a <b>Hood exit only</b> filter. Picking an exhaust takes the car’s other exhaust parts off, and each hood exit says whether it should hide your car’s stock exhaust.',
+      '<b>Drag parachutes</b> (the drag strip cars’ chute pack behind the rear bumper) and <b>wheelie bars</b> in the Mod shop → Body parts, on any car. On a car that doesn’t come with them they’re experimental.',
+      '<b>Add a car is easier to browse</b>: <b>By make</b> (the game’s own make names, the biggest as buttons) or <b>By body style</b> (10 plain groups), with headings on All. Every car card shows its make, and search finds cars by make.',
+      '<b>Mix looks</b> in Character swap: take one person’s face and body with another’s hairstyle, hair color, brows, beard, head, skin tone or pieces like Kodak’s chain (for example Cal’s face and body with Kodak’s hair and chain). Experimental.',
+      '<b>Pictures of the people</b> in Character swap: the game’s other people show as squares with a picture of their face and hair, like the cars in Add a car (a few with no 3D model yet say No picture yet).',
+      '<b>Save details</b> in the save picker: each save shows its slot (SARC0003, Autosave …), the mission, when it was saved, its money, and which one is <b>newest</b>.',
+      '<b>Updates install cleanly</b>: Setup closes any copy of the app still running first, so it no longer stops on “DeleteFile failed; code 5. Access is denied.” If your antivirus still blocks a file, the error says what to do.']],
     ['1.4.14', 'Dec 17, 2026', [
       '<b>Kodak</b> is on Jason’s main list in Character swap, under <b>Popular with players</b>. No more searching the game’s people for him.',
       '<b>Loaded in as plain Jason or Lucia?</b> Character swap and the Send back screen now say how to load a look: Load Game and the save you edited (not Continue), load that same save again if the old look shows (some players need 2 to 4 loads), then make a manual save in the game.',
