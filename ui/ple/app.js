@@ -2145,9 +2145,10 @@
     // game: Green and Blue at all three spots (two NPC Outlaws, t97); the shop purchases on Dec 18 7:39 pm gave Cyan sides,
     // Gold rear, Hot Pink front, Mint sides, Orange rear, Purple sides, Red rear, White front, Yellow sides. Each color's
     // other two words come from the game's own car setups, where a color's three words always sit together in the order
-    // rear, front, sides (true of every tested word); t99 checks them. Mint's front / rear word is not known yet.
-    ugf: {label: 'Underglow, front', none: 'None', list: [['43ab09b5', 'Blue'], ['c2ae7761', 'Cyan'], ['ab153b59', 'Gold'], ['d5457b3f', 'Green'], ['785f13e4', 'Hot Pink'], ['c93e3450', 'Orange'], ['3526364f', 'Purple'], ['4b582ef5', 'Red'], ['2a18a730', 'White'], ['eab7c4e7', 'Yellow']]},
-    ugr: {label: 'Underglow, rear', none: 'None', list: [['175266e7', 'Blue'], ['d680a1a0', 'Cyan'], ['a1b65bc9', 'Gold'], ['e33799d5', 'Green'], ['36ab438a', 'Hot Pink'], ['81764a1e', 'Orange'], ['2ec0e71f', 'Purple'], ['3ff528df', 'Red'], ['6ca7e944', 'White'], ['adf26b77', 'Yellow']]},
+    // rear, front, sides (true of every tested word). t99 (PS5, Dec 18 8 pm): every worked-out word lit the right color in
+    // the right spot; febad218 alone lit Mint at the front, so Mint's rear is the set's last word, 592e305f.
+    ugf: {label: 'Underglow, front', none: 'None', list: [['43ab09b5', 'Blue'], ['c2ae7761', 'Cyan'], ['ab153b59', 'Gold'], ['d5457b3f', 'Green'], ['785f13e4', 'Hot Pink'], ['febad218', 'Mint'], ['c93e3450', 'Orange'], ['3526364f', 'Purple'], ['4b582ef5', 'Red'], ['2a18a730', 'White'], ['eab7c4e7', 'Yellow']]},
+    ugr: {label: 'Underglow, rear', none: 'None', list: [['175266e7', 'Blue'], ['d680a1a0', 'Cyan'], ['a1b65bc9', 'Gold'], ['e33799d5', 'Green'], ['36ab438a', 'Hot Pink'], ['592e305f', 'Mint'], ['81764a1e', 'Orange'], ['2ec0e71f', 'Purple'], ['3ff528df', 'Red'], ['6ca7e944', 'White'], ['adf26b77', 'Yellow']]},
     ugs: {label: 'Underglow, sides', none: 'None', list: [['7de955b9', 'Blue'], ['0e175337', 'Cyan'], ['7da1fd65', 'Gold'], ['e811a2df', 'Green'], ['7ea2cfd7', 'Hot Pink'], ['c95f128b', 'Mint'], ['0e648f6f', 'Orange'], ['924557af', 'Purple'], ['7f011fa7', 'Red'], ['469fdd01', 'White'], ['677c080c', 'Yellow']]},
     // The RV park Sandking XL's lit whips (part 56a93d06) mount on the truck bed: right on pickups with a bed (PS5, Dec 11:
     // 11 pickups incl. the Riata), between the front seats on SUVs and cars. So only pickups get it: models whose own
@@ -5509,8 +5510,10 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.25', 'Dec 18, 2026', [
+      'Mint underglow now goes on the front and rear too. Every underglow color and spot has been checked on a PS5.']],
     ['1.4.24', 'Dec 18, 2026', [
-      '<b>Underglow in all the tuner shop’s colors</b>: Blue, Cyan, Gold, Green, Hot Pink, Mint, Orange, Purple, Red, White and Yellow, for the front, rear and sides (Mint is sides only for now).']],
+      '<b>Underglow in all the tuner shop’s colors</b>: Blue, Cyan, Gold, Green, Hot Pink, Mint, Orange, Purple, Red, White and Yellow, for the front, rear and sides.']],
     ['1.4.23', 'Dec 18, 2026', [
       '<b>Underglow</b>: Mod shop → Lights &amp; glass now has <b>Underglow, front</b>, <b>Underglow, rear</b> and <b>Underglow, sides</b>, each <b>Green</b> or <b>Blue</b>. Light one spot or all three, or mix colors. Found on two NPC side-by-sides and tested on a PS5.',
       'Rim lights stay white: that’s the only color the game has for them (the colored glow you see on some NPC cars is underglow).']],
