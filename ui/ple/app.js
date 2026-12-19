@@ -1415,6 +1415,32 @@
     return best;
   }
   const cxSlotNow = (g, v, slotName) => slotName in (g.mods[v.key] || {}) ? g.mods[v.key][slotName] : v.mods?.slots?.[slotName]?.part ?? null;
+  // ---- WIDEBODY FENDER COLOR (1.5.1; PS5 t101, Dec 18 2026: "swift racer was paint matched"). The Tempesta's widebody is
+  // its arch_covers part f224f1a0; with no arch paint word the flares come out black. 78013cf5 (the respray_ext_arch_covers
+  // word the game's red factory widebody Tempesta, config 15, carries) paints them the car's body color. Its shop list
+  // doesn't offer that slot, so the word is written on its own (a swap entry, like the rim colour). 2e06ffd7 did nothing.
+  const FLARE_PAINT = '78013cf5', TEMPESTA_WIDE = 'f224f1a0', FLARE_MODELS = new Set(['1044926f']);
+  function cxFlares(file, G, v, g) {
+    if (!v.key || !FLARE_MODELS.has(String(v.model || '').toLowerCase())) return '';
+    const words = v.partWords || v.mods?.words || [], sw = draft(file).garage.swap?.[v.key]?.flares;
+    const base = words.includes(FLARE_PAINT), cur = sw ? sw.add.includes(FLARE_PAINT) : base;
+    const wide = words.includes(TEMPESTA_WIDE) || Object.values(g.mods?.[v.key] || {}).includes(TEMPESTA_WIDE);
+    const seg = (on, t) => `<button class="tn-seg${cur === on ? ' on' : ''}" data-act="cx-flares" data-key="${esc(v.key)}" data-v="${on ? 1 : 0}">${t}</button>`;
+    return `<div class="card${sw ? ' edited' : ''}"><div class="row"><h3 style="margin:0">Widebody fender color</h3><span class="badge green">tested on a PS5</span>${sw ? `<button class="btn small" data-act="cx-flares" data-key="${esc(v.key)}" data-v="undo" style="margin-left:auto">Undo</button>` : ''}</div>
+      <div class="tn-segs" style="margin-top:10px">${seg(false, 'Black (factory)')}${seg(true, 'Body color')}</div>
+      <p class="muted small" style="margin:8px 0 0">Paints the widebody fender flares to match the rest of the car instead of black, the way the game’s red factory widebody Tempesta comes.${wide ? '' : ' This Tempesta doesn’t have the widebody on yet: put it on under Body parts → Arch covers.'}</p></div>`;
+  }
+  function cxFlaresSet(file, v, val) {
+    const g = draft(file).garage, words = v.partWords || v.mods?.words || [];
+    (g.swap[v.key] ||= {});
+    delete g.swap[v.key].flares;
+    if (val !== 'undo') {
+      const on = val === '1', has = words.includes(FLARE_PAINT);
+      if (on !== has) g.swap[v.key].flares = {part: null, slot: 'flarepaint', label: 'Widebody fender color', name: on ? 'Body color' : 'Black (factory)', add: on ? [FLARE_PAINT] : [], remove: on ? [] : [FLARE_PAINT]};
+    }
+    if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key];
+    saveDraft();
+  }
   function cxCarbon(file, G, v, g) {
     if (!v.key || !v.modEdit) return '';
     const sls = cxCarbonSlots(G, v);
@@ -1666,7 +1692,7 @@
   }
   // every extra card of a car, in the car's page
   function cxCards(file, G, v, d) {   // the Mod shop, under the 3D view (1.2.2, Tanner: "those should be under mod shop not garage")
-    const parts = [cxFinish(file, G, v, d), cxBulletproof(file, v, d), cxCarbon(file, G, v, d), cxPolice(file, G, v, d), cxOwner(v, d), cxTrunk(file, G, v, d), cxCondition(v, d), cxPresets(file, G, v, d)].filter(Boolean);
+    const parts = [cxFinish(file, G, v, d), cxFlares(file, G, v, d), cxBulletproof(file, v, d), cxCarbon(file, G, v, d), cxPolice(file, G, v, d), cxOwner(v, d), cxTrunk(file, G, v, d), cxCondition(v, d), cxPresets(file, G, v, d)].filter(Boolean);
     return parts.length ? `<div class="card tube pink" style="margin-top:16px"><h2 class="neon pink soft" style="margin:0 0 4px">More for your ${esc(v.appName || v.label)}</h2><p class="muted small" style="margin:0 0 12px">Armor, paint finish, carbon, police gear, who it’s registered to, the trunk, and presets. Plate designs are under Shop options → Plate design above.</p><div class="cx-grid">${parts.join('')}</div></div>` : '';
   }
   // the clicks
@@ -1676,6 +1702,7 @@
       case 'cx-bp': { if (!v) return true; const val = b.dataset.v, now = cxBpNow(v);
         if (!val || val === now) delete g.bp[v.key]; else g.bp[v.key] = val === 'stack' ? 'stack' : val === 'on';
         saveDraft(); render(true); return true; }
+      case 'cx-flares': { if (!v) return true; cxFlaresSet(file, v, b.dataset.v); M3SIG = ''; render(true); return true; }
       case 'cx-finish': { if (!v) return true; const it = b.dataset.item;
         if (!it || it === v.paintFinish?.item) delete g.finish[v.key]; else g.finish[v.key] = it; saveDraft(); render(true); return true; }
       case 'cx-carbon': { if (!v) return true; const n = cxCarbonSet(file, v, b.dataset.c);
@@ -5510,6 +5537,9 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    // 1.5.1 (Dec 18): the Tempesta widebody fender color only (PS5 t101).
+    ['1.5.1', 'Dec 18, 2026', [
+      '<b>Widebody fender color</b> on the Tempesta (Mod shop → More for your car): <b>Body color</b> paints the widebody fender flares to match the rest of the car instead of black, the way the game’s red factory widebody Tempesta comes. Tested on a PS5.']],
     // 1.5.0 (Dec 18): one release to everyone for every test build since 1.4.14 (1.4.15 to 1.4.25 were alpha only).
     ['1.5.0', 'Dec 18, 2026', [
       '<b>Underglow</b> in the Mod shop → Lights &amp; glass: <b>Underglow, front</b>, <b>rear</b> and <b>sides</b>, each in any of the tuner shop’s 11 colors (Blue, Cyan, Gold, Green, Hot Pink, Mint, Orange, Purple, Red, White, Yellow). Light one spot or all three, or mix colors. Every color and spot was checked on a PS5. (Rim lights stay white: that’s the only color the game has for them.)',
