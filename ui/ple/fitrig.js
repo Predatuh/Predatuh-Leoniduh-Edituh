@@ -22,7 +22,8 @@ import * as THREE from 'three';
 
 export const CAMBER_DEG = 1.7;          // degrees a camber step
 export const RIDE_M = 0.01;             // metres a ride height step (rough)
-export const SPACING_M = 0.003;         // metres an offset step. 1.6.2 (Dec 19): measured from Tanner's PS5 photo of his Yosemite 1500
+export const SPACING_M = 0.008;         // metres an offset step. 1.6.3 (Dec 19, Tanner: in the photo they "stick out about 3 more
+                                        // inches" than 1.6.2 drew: +15 now pushes 12 cm instead of 4.5 cm; outer side ≈ 1.08 m). 1.6.2 (Dec 19): measured from Tanner's PS5 photo of his Yosemite 1500
                                         // (Road Pickup: wheel size 27 = rim 17 + wheel +10, width +7 rear, offset +15, ride +20 / −20) by
                                         // fitting the photo's camera to the tailgate, bumper and cab corners: the rear tire's outer side
                                         // sits ≈ 0.985 m from the middle (±6 cm), about where a stock tire's does, so offset +15 moved it

@@ -5606,6 +5606,9 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    // 1.6.3 (Dec 19): offset in 3D pushes the wheels out a bit more.
+    ['1.6.3', 'Dec 19, 2026', [
+      '<b>Wheel offset in 3D</b>: pushes the wheels out a little more (about 3 more inches at +15), matched to the in-game photo.']],
     // 1.6.2 (Dec 19): 3D wheels measured again from the same PS5 photo, properly this time.
     ['1.6.2', 'Dec 19, 2026', [
       '<b>3D wheels now match the game much better</b>: measured from an in-game photo by lining the 3D truck up with it. Bigger wheel sizes grow the tire about half as much as before (the 3D drew tires far too tall), a wider tire grows on both sides instead of only outward, and offset moves the wheels out only a little, as it did in the game. The 1.6.1 change went the wrong way and is replaced.']],
