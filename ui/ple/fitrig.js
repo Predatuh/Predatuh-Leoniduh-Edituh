@@ -22,7 +22,9 @@ import * as THREE from 'three';
 
 export const CAMBER_DEG = 1.7;          // degrees a camber step
 export const RIDE_M = 0.01;             // metres a ride height step (rough)
-export const SPACING_M = 0.02;          // metres an offset step (rough: app.js TN.spacing, 10 ≈ the off-road lift's ~8" push)
+export const SPACING_M = 0.017;         // metres an offset step. 1.5.6+ (Dec 19): matched to Tanner's PS5 photo of a Yosemite 1500 with
+                                        // the highest lift, wheel size 42, width +7 rear, offset +15: the rear tire's outer side ~0.16 of
+                                        // the bed's width outside the bed (≈1.26 m from the middle). Was 0.02 (from the old ~8" guess)
 export const RIM_STEP = 0.0125;         // a rim's share of the tire a Sizing step (app.js RIM_EST.perRim, rough)
 export const WIDTH_STEP = 0.05;         // 1.5.3: how much wider the tire and rim get a Tire / wheel width step (rough: 10 ≈ +50%)
 
@@ -171,9 +173,11 @@ export function rigWheels(car, parts, {fit = {}, rimShare = {}, tireR = 0} = {})
     // 1.5.3 (Tanner: "make the wheel width in the 3d view actually get wider"): the Tire / wheel width slider makes the
     // tire and rim wider along the axle (WIDTH_STEP a step, rough), growing outward: the inner side stays where it was,
     // so a wide tire pokes out of the fender as it does in game instead of sinking into the body
+    // 1.5.7 (same photo): a bigger Wheel size makes the wheel TALLER only, as in the game, not wider too (the 3D drew a
+    // size-42 tire about 0.49 m wide where the game's is about 0.3 m); width comes from the width slider alone
     const kw = Math.max(0.5, Math.min(2.2, 1 + (+f.width || 0) * WIDTH_STEP));
-    K.pivot.scale.set(grow * kw, grow, grow);
-    const tw = K.tire.length ? (tb.max.x - tb.min.x) * grow : 0, push = side * tw * (kw - 1) / 2;
+    K.pivot.scale.set(kw, grow, grow);
+    const tw = K.tire.length ? (tb.max.x - tb.min.x) : 0, push = side * tw * (kw - 1) / 2;
     K.widthInches = tw * kw / 0.0254;
     R *= grow;
     K.tireInches = R * 2 / 0.0254;

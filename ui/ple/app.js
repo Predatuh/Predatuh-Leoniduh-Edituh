@@ -5604,6 +5604,9 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    // 1.6.1 (Dec 19): 3D wheel offset and width matched to a PS5 photo.
+    ['1.6.1', 'Dec 19, 2026', [
+      '<b>More accurate wheels in 3D on lifted trucks</b>: matched to an in-game photo of a Yosemite 1500 with the highest lift, wheel size 42, width +7 and offset +15. A bigger wheel size now makes the tire taller only, not wider (the 3D was drawing big wheels about 60% too wide), and wheel offset pushes the wheels out a little less a step, so the poke looks the way it does in the game.']],
     // 1.6.0 (Dec 19): one release for the alpha builds 1.5.2 to 1.5.6 (Tanner: "push the latest updates as one big update").
     ['1.6.0', 'Dec 19, 2026', [
       '<b>Towing</b> has its own group in the Mod shop now, with every hitch option for your vehicle.',
