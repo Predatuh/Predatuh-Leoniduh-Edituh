@@ -24,6 +24,7 @@ export const CAMBER_DEG = 1.7;          // degrees a camber step
 export const RIDE_M = 0.01;             // metres a ride height step (rough)
 export const SPACING_M = 0.02;          // metres an offset step (rough: app.js TN.spacing, 10 ≈ the off-road lift's ~8" push)
 export const RIM_STEP = 0.0125;         // a rim's share of the tire a Sizing step (app.js RIM_EST.perRim, rough)
+export const WIDTH_STEP = 0.05;         // 1.5.3: how much wider the tire and rim get a Tire / wheel width step (rough: 10 ≈ +50%)
 
 const HUB = /^wheel_(lf|rf|lr|rr|lm\d?|rm\d?)$/;
 const CORNER = /wheel_(lf|rf|lr|rr|lm\d?|rm\d?)/;
@@ -75,10 +76,11 @@ const radiusOf = b => Math.max(b.max.y - b.min.y, b.max.z - b.min.z) / 2;
 
 // parts: [{obj, kind: 'tire' | 'rim' | 'brake' | 'wheel', share?}] — the car's wheel files as loaded (kind 'wheel': tire
 // or rim not known, the bigger one per corner is the tire). share: for a rim of another car, its share of the tire's
-// height (rimsizes.json r). fit: {f: {ride, camber, spacing, rimSteps, grow}, r: {…}} in the Tuning page's steps
-// (grow: how much bigger the whole wheel is). rimShare: {f, r}
+// height (rimsizes.json r). fit: {f: {ride, camber, spacing, rimSteps, grow, width}, r: {…}} in the Tuning page's steps
+// (grow: how much bigger the whole wheel is; width: the Tire / wheel width steps). tireR: this car's own tire radius (m,
+// rimsizes.json tyre / 2), so a tire of another car (mud, drag slick...) is drawn this car's size. rimShare: {f, r}
 // overrides a rim's share (the Wheel / Rim Size slider). Answers {corners, tilt} or null when the car has no hubs.
-export function rigWheels(car, parts, {fit = {}, rimShare = {}} = {}) {
+export function rigWheels(car, parts, {fit = {}, rimShare = {}, tireR = 0} = {}) {
   car.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(car.matrixWorld).invert();
   // this car's hubs: from its own (not swapped) wheel files, else from the body
@@ -121,6 +123,14 @@ export function rigWheels(car, parts, {fit = {}, rimShare = {}} = {}) {
     }
     const side = Math.abs(K.hub.x) < 0.02 ? 0 : Math.sign(K.hub.x), ax = axleOf(K.c), f = fit[ax] || {};
     for (const m of [...K.tire, ...K.rim, ...K.brake]) K.pivot.add(m);
+    // 1.5.3 (Tanner: the tires "all show up as street tread when some are mud"): a tire of another car (mud, a drag slick,
+    // the Big Bison's) is drawn with its own tread, sized the way the game sizes it: this car's tire height, its own
+    // proportions, centred where this car's tire sits
+    const forTire = K.tire.filter(m => m.userData.fitForeign);
+    if (forTire.length && forTire.length === K.tire.length && tireR > 0.1) {
+      const fb = boxOf(forTire), k = tireR / Math.max(0.05, radiusOf(fb)), fcx = (fb.min.x + fb.max.x) / 2;
+      for (const m of forTire) { m.geometry = m.geometry.clone(); m.geometry.translate(-fcx, 0, 0); m.geometry.scale(k, k, k); m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere(); }
+    }
     const tb = boxOf(K.tire);
     let R = K.tire.length ? radiusOf(tb) : 0;
     // the tire's inner edge (where the rim it was made for meets it): its nearest point to the axle
@@ -157,11 +167,18 @@ export function rigWheels(car, parts, {fit = {}, rimShare = {}} = {}) {
     } else if (K.rim.length) K.rimInches = 2 * radiusOf(boxOf(K.rim)) / 0.0254;
     // a bigger wheel (Wheel / Rim Size past 27): the whole wheel grows about its hub, rim keeping its share
     const grow = Math.max(0.5, Math.min(2, +f.grow || 1));
-    if (grow !== 1) { K.pivot.scale.setScalar(grow); K.rimInches = (K.rimInches || 0) * grow; }
+    if (grow !== 1) K.rimInches = (K.rimInches || 0) * grow;
+    // 1.5.3 (Tanner: "make the wheel width in the 3d view actually get wider"): the Tire / wheel width slider makes the
+    // tire and rim wider along the axle (WIDTH_STEP a step, rough), growing outward: the inner side stays where it was,
+    // so a wide tire pokes out of the fender as it does in game instead of sinking into the body
+    const kw = Math.max(0.5, Math.min(2.2, 1 + (+f.width || 0) * WIDTH_STEP));
+    K.pivot.scale.set(grow * kw, grow, grow);
+    const tw = K.tire.length ? (tb.max.x - tb.min.x) * grow : 0, push = side * tw * (kw - 1) / 2;
+    K.widthInches = tw * kw / 0.0254;
     R *= grow;
     K.tireInches = R * 2 / 0.0254;
     // ride height, offset, camber
-    K.pivot.position.copy(K.hub).add(new THREE.Vector3(side * (+f.spacing || 0) * SPACING_M, -(+f.ride || 0) * RIDE_M, 0));
+    K.pivot.position.copy(K.hub).add(new THREE.Vector3(side * (+f.spacing || 0) * SPACING_M + push, -(+f.ride || 0) * RIDE_M, 0));
     K.pivot.rotation.z = side * (-(+f.camber || 0)) * THREE.MathUtils.degToRad(CAMBER_DEG);
     K.pivot.name = `fitrig_${K.c}`;
     rig.add(K.pivot);

@@ -43,6 +43,8 @@ def record_of(b, key):
     return g._record_raw(hit[0]) if len(hit) == 1 else None
 
 
+TX2 = 0x70cb15b3                                # Vapid Guardian TX2 (Predatuh 1.5.3)
+
 class TheData(unittest.TestCase):
     def test_hardtop_and_looks(self):
         r = gvar.LOOKS[COMET7, HARDTOP]
@@ -76,10 +78,20 @@ class TheData(unittest.TestCase):
             self.assertNotIn(mh, gs.STOCK)
             self.assertNotIn(mh, gd.DONORS)
             self.assertEqual((d['spec'], d['source']), (J(m['name'] + '_base_spec'), 'gamedata'))
-            self.assertNotIn(m['class'], ('Watercraft', 'Trains', 'Trailers', 'Unclassified', 'Industrial', 'Trucks'))
+            # Predatuh 1.5.3: the Guardian TX2 (Trucks) has its game configuration 0 by hand (garagevariants.py)
+            self.assertNotIn(m['class'], ('Watercraft', 'Trains', 'Trailers', 'Unclassified', 'Industrial') + (() if mh == TX2 else ('Trucks',)))
             self.assertNotIn(m['name'], ('wheelchair', 'crane', 'dzy200', 'dzy80'))
             words = struct.unpack('<%dI' % (len(bytes.fromhex(d['parts_hex'])) // 4), bytes.fromhex(d['parts_hex']))
             self.assertFalse(g.OMITTED_PARTS.intersection(words) or standout.TRACKER_PARTS.intersection(words))
+
+    def test_guardian_tx2_record(self):
+        # Predatuh 1.5.3: the TX2 is offered (no longer noRecord) with the game's configuration 0, untracked, no marker
+        d = gvar.GAME_STOCK[TX2]
+        words = struct.unpack('<%dI' % d['words'], bytes.fromhex(d['parts_hex']))
+        self.assertEqual((d['words'], d['configNumber'], d['source']), (137, 0, 'gamedata'))
+        self.assertNotIn(0x41c9fac3, words)
+        self.assertNotIn(0x3a402c7e, words)
+        self.assertEqual(g._record_mode({'model': TX2, 'edition': False, 'record': 'auto'}), 'donor')
 
     def test_police_spec_table(self):
         self.assertEqual(g.POLICE_SPEC[BISON], 0x70612be3)                # bison1800_police_spec (#155)

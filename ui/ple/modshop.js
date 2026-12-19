@@ -18,7 +18,9 @@ let CAT = null, LOADING = null;
 // each rim's share of its tire's height (ple/rimsizes.json r, measured from the 3D models): how the rig sizes a rim
 // from another car on this car's tire, as the game does
 let RIMS = null;
-const rimsLoad = () => (RIMS ||= fetch('ple/rimsizes.json').then(r => r.json()).then(j => j?.rim || {}).catch(() => ({})));
+const RIMSJ = () => (RIMS ||= fetch('ple/rimsizes.json').then(r => r.json()).catch(() => ({})));
+const rimsLoad = () => RIMSJ().then(j => j?.rim || {});
+const tyresLoad = () => RIMSJ().then(j => j?.tyre || {});      // 1.5.3: each model's own tire diameter (m)
 
 const HEX = /^[0-9a-f]{8}$/;
 const SLOT_LABEL = {drag_chute: 'Drag parachute', wheelie_bars: 'Wheelie bars', bumper_f: 'Front bumper', bumper_r: 'Rear bumper', spoiler: 'Spoiler', bonnet: 'Hood', exhaust: 'Exhaust',
@@ -244,13 +246,13 @@ export class Mod3D {
   // GARAGE THEMES (1.4.0): this view's own background (a build's, GARAGE_THEMES key) or null for the player's pick
   setTheme(k) { this.view.setTheme(k); }
   // show a car (assembleCar's answer for it); onProgress(got, total)
-  // fit (the Tuning page's numbers, app.js m3Fit): {f: {ride, camber, spacing, rimSteps, grow}, r: {…}}
+  // fit (the Tuning page's numbers, app.js m3Fit): {f: {ride, camber, spacing, rimSteps, grow, width}, r: {…}}
   async show(car, swaps, {onProgress, keepView = false, fit = null} = {}) {
     const a = assembleCar(car, swaps, this.tier);
     if (!a) throw Object.assign(new Error('no model'), {code: 'no_model'});
     this.ctl?.abort();
     const ctl = this.ctl = new AbortController();
-    const shares = await rimsLoad();
+    const shares = await rimsLoad(), tyreD = (await tyresLoad())[car.model] || 0;
     const files = a.files.map(f => ({src: f.src, siren: f.siren, role: f.role}));
     const root = await this.view.loadAssembly({files, hidden: a.hidden, paint: a.paint}, {onProgress, signal: ctl.signal, keepView});
     const kids = root.children, ownWheels = [], moving = [], parts = [];
@@ -265,9 +267,9 @@ export class Mod3D {
     // THE FITMENT RIG (Dec 14): every wheel on this car's hubs, another car's rims sized to this car's tire, and the
     // Tuning page's ride height, camber and offset on them. If it can't (no hubs found), the old snap
     let rig = null;
-    try { rig = parts.length ? rigWheels(root, parts, {fit: fit || {}}) : null; } catch (e) { console.warn('fitment rig', e); rig = null; }
+    try { rig = parts.length ? rigWheels(root, parts, {fit: fit || {}, tireR: tyreD / 2}) : null; } catch (e) { console.warn('fitment rig', e); rig = null; }
     if (!rig) { for (const p of parts) p.obj.visible = true; if (moving.length && ownWheels.length) snapWheels(ownWheels, moving); }
-    a.rig = rig ? Object.fromEntries(Object.entries(rig.corners).map(([c, K]) => [c, {rimIn: K.rimInches || null, tireIn: K.tireInches}])) : null;
+    a.rig = rig ? Object.fromEntries(Object.entries(rig.corners).map(([c, K]) => [c, {rimIn: K.rimInches || null, tireIn: K.tireInches, widthIn: K.widthInches || null}])) : null;
     this.view.stage?.();
     if (rig && !keepView) this.view.frame?.();      // framed on the car as the rig left it (lifted, squatted)
     this.view.render?.();

@@ -280,12 +280,19 @@
       // the page keeps its place (and so do the lists that scroll on their own, such as the parts lists) unless it's a
       // different page: a tick, a pick or a save no longer jumps to the top
       const newPage = S.route !== lastRoute; lastRoute = S.route;
+      const typed = !newPage && a && v.contains(a) && a.matches('input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]), textarea') ? {id: a.id,
+        sel: !a.id && a.dataset.act ? `[data-act="${CSS.escape(a.dataset.act)}"]${a.dataset.key ? `[data-key="${CSS.escape(a.dataset.key)}"]` : ''}` : '',
+        s: (() => { try { return a.selectionStart; } catch { return null; } })(), e: (() => { try { return a.selectionEnd; } catch { return null; } })()} : null;
       const y = v.scrollTop, inner = newPage ? [] : [...v.querySelectorAll(SCROLLERS)].map(e => [e.scrollTop, e.scrollLeft]);
       v.innerHTML = html; lastHtml = html; v.scrollTop = newPage ? 0 : y;
       if (!newPage) [...v.querySelectorAll(SCROLLERS)].forEach((e, i) => { if (inner[i]) { e.scrollTop = inner[i][0]; e.scrollLeft = inner[i][1]; } });
       m3Attach();
       M3S?.observePics?.(v);
-      if (a?.id && !force) { const n = document.getElementById(a.id); if (n) { n.focus(); if (n.setSelectionRange && a.selectionStart != null) try { n.setSelectionRange(a.selectionStart, a.selectionEnd); } catch {} } }
+      // 1.5.3 (Dec 19, Tanner: the Add a car search "unselects the text box ... for every letter"): a forced redraw (a
+      // list that loaded in the background, such as Community builds) used to drop the box being typed in. Whatever
+      // field had the cursor gets it back, with its caret, whether the redraw was forced or not
+      if (typed) { const n = typed.id ? document.getElementById(typed.id) : typed.sel ? v.querySelector(typed.sel) : null;
+        if (n && n.matches('input, textarea, select')) { try { n.focus({preventScroll: true}); } catch { n.focus(); } if (n.setSelectionRange && typed.s != null) try { n.setSelectionRange(typed.s, typed.e); } catch {} } }
     }
   }
   function renderSide() {
@@ -3697,10 +3704,11 @@
   // axle, and the Wheel / Rim Size slider as rim steps from the game's default (7) and how much bigger the wheel is past 27
   function m3Fit(file, v) {
     const n = f => { try { return tnNow(file, v, f) || {}; } catch { return {}; } };
-    const H = n('height'), C = n('camber'), P = n('spacing'), Rm = n('rim'), Wh = n('wheel');
+    const H = n('height'), C = n('camber'), P = n('spacing'), Rm = n('rim'), Wh = n('wheel'), Wd = n('width');
     const ax = k => {
       const N = Rm[k] == null ? RIM_EST.base : Rm[k], W = Math.max(-15, Math.min(15, +Wh[k] || 0));
-      return {ride: +H[k] || 0, camber: +C[k] || 0, spacing: +P[k] || 0, rimSteps: N - RIM_EST.base, grow: +(1 + RIM_EST.perWheel * W).toFixed(4)};
+      return {ride: +H[k] || 0, camber: +C[k] || 0, spacing: +P[k] || 0, rimSteps: N - RIM_EST.base, grow: +(1 + RIM_EST.perWheel * W).toFixed(4),
+        width: Math.max(-3, Math.min(15, +Wd[k] || 0))};   // 1.5.3: Tire / wheel width in the 3D view
     };
     return {f: ax('F'), r: ax('R')};
   }
@@ -3752,6 +3760,9 @@
     if (!v || !M3V) return;
     m3Finish();
     const C = M3().ready(), g = draft(s.file).garage, swaps = {};
+    // 1.5.3: the tires and rims of another car already on the car (written in its record: mud tires, a drag slick, the
+    // Buffalo rim...) are drawn too; before, the 3D put the car's own factory street tire back on. Picks made here win
+    try { Object.assign(swaps, M3S?.wheelSwaps?.({model: v.model, words: carWords(s.file, v)}) || {}); } catch {}
     for (const [n, p] of Object.entries(g.mods[v.key] || {})) { const sl = C.slotByName[n]; if (sl) swaps[sl.hash] = p; }
     for (const [h, x] of Object.entries(g.swap[v.key] || {})) swaps[h] = x.part;
     if (X.slot && X.prev) swaps[X.slot] = X.prev;
@@ -5581,6 +5592,12 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    // 1.5.3 (Dec 19): search boxes keep the cursor, the Guardian TX2 in Add a car, 3D wheel width and tire tread.
+    ['1.5.3', 'Dec 19, 2026', [
+      '<b>Search boxes work as you type</b>: the Add a car search (and every other box) no longer loses the cursor after a letter or when a list finishes loading.',
+      '<b>Guardian TX2</b> is in Add a car now, built as the game’s own first factory version of it. It’s a truck the game never parks in a garage, so it’s experimental: it may not spawn. After you add it, the Mod shop’s game configurations has all 10 factory versions.',
+      '<b>3D wheel width</b>: the Tuning page’s Tire / wheel width makes the tires and rims wider (or skinnier) in the 3D view, growing out from the car.',
+      '<b>Real tire tread in 3D</b>: mud tires, drag slicks, the Big Bison’s tire and other tires from another car show with their own tread and at your car’s size, including tires already on the car in your save (before, the 3D put the car’s factory street tire back on).']],
     // 1.5.2 (Dec 19): Towing group + 5th wheel hitch (PS5 t100–t105).
     ['1.5.2', 'Dec 19, 2026', [
       '<b>Towing</b> has its own group in the Mod shop now, with every hitch option for your vehicle.',
@@ -6522,10 +6539,10 @@
   document.addEventListener('input', e => {
     if (MORE().input && MORE().input(e.target, e)) return;
     if (slot() && cxChange(e.target, slot(), true)) return;
-    if (e.target.id === 'ac-rimq') { (S.acRim ||= {t: '', q: ''}).q = e.target.value; clearTimeout(S.acRT); S.acRT = setTimeout(() => render(), 250); }
-    if (e.target.id === 'acq') { (S.ac ||= {cat: 'ready', sub: '', q: ''}).q = e.target.value; clearTimeout(S.acT); S.acT = setTimeout(() => render(), 250); }
+    if (e.target.id === 'ac-rimq') { (S.acRim ||= {t: '', q: ''}).q = e.target.value; clearTimeout(S.acRT); S.acRT = setTimeout(() => render(true), 250); }
+    if (e.target.id === 'acq') { (S.ac ||= {cat: 'ready', sub: '', q: ''}).q = e.target.value; clearTimeout(S.acT); S.acT = setTimeout(() => render(true), 250); }
     if (e.target.id === 'ip') S.ip = e.target.value;
-    if (e.target.id === 'cp-find') { S.cp.find = e.target.value; clearTimeout(S.cpT); S.cpT = setTimeout(() => render(), 250); }
+    if (e.target.id === 'cp-find') { S.cp.find = e.target.value; clearTimeout(S.cpT); S.cpT = setTimeout(() => render(true), 250); }
     if (e.target.dataset?.act === 'tn-kitx') { const t = e.target, n = +t.value, row = t.closest('.tn-kitrow'), out = row?.querySelector('.tn-val'), tot = row?.querySelector('.tn-kittot');
       if (out) { out.textContent = '+' + n; out.className = 'tn-val test'; }
       if (tot) tot.innerHTML = `Ride height: lift kit +20${n ? ` + extra +${n}` : ''} = <b>+${20 + n}</b> front and rear.`;

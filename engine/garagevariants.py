@@ -582,6 +582,33 @@ GAME_STOCK = {
 }
 for _d in GAME_STOCK.values():
     _d['parts_hex'] = ''.join(_d['parts_hex'])
+
+# PREDATUH 1.5.3 (Dec 19 2026, by hand; tools/gen_garagevariants.py leaves the Trucks class out): the Vapid Guardian TX2
+# (guardiantx2 70cb15b3, Trucks, garage_unseen) had no record, so Add a car hid it (noRecord). Its record is the game's
+# configuration 0, taken from Save Garage's 3D manifest (vehicles['70cb15b3'].configurations['0'].parts, 139 parts), less
+# the marker 41c9fac3 and the tracker word 3a402c7e. The 3D manifest's configuration lists were checked against all 23
+# generated GAME_STOCK builds above: every one equal part for part. EXPERIMENTAL, not tested on a PS5 in a garage (one
+# parked OUTSIDE crashed the game on spawn, as outside spots do).
+GAME_STOCK[0x70cb15b3] = {
+    'kind': 'stock', 'model': 0x70cb15b3, 'spec': 0x019b0403, 'config': 0, 'preset': 0, 'source': 'gamedata',
+    'words': 137, 'bytes': 622, 'upgrades': (), 'note': "the game's configuration 0 of the model (Save Garage 3D data)",
+    'configNumber': 0,
+    'parts_hex': (
+        'a96cc1a4381103717707bf9d1d336f0fcf06a380bb86a678f97a5d786bfb7bc30241e5198e04992acd51f1bca81a4d67'
+        'b38af88950557b5e7a56711705a4df1350e52a58e4529ebc8d3db5e4710ff505f13915a3e746c0447a5974310a75938c'
+        '349e7ae2e7bf8d4c22256811ca682a64819a2fde9d665e9852278a0d3f2b4597c747ef1ab5dea38303c32c17b32e5bf9'
+        'a4e8ccaa01bc7911fcad87c3cc491b4f42b7f8ebea589b3aaa62acc553ca0b311176cee3eb7688700883caeb083bd567'
+        'b14349d2958ea6c4143e0df28ebfafbf40569322bbe577cc2a1adc86f0996c8f956f4b0d6274028799d75b567ad1f469'
+        '8fcba0f53b0470dc613c27f8326d2866e4f99d6e9d958ea917a61e8b77552ee9668b22f3d133af0bbb70c2f930d69612'
+        'f381dd94bcb4b494674cd3009561a6cc708c7d523ae25816523448cdd8ce63d06d16727d9053c626e243b482589935d9'
+        '120a96eca9f828526174f183b66d6cde0c9c1d952b5b6b3dcddf64a3385376f87b9bf419ed646fe307707ca41a95110d'
+        '84e6e8c0e8b27e85a61845182dc5d0941786e55a36898ca110259ff3e60684d64d8f24b708ce38948b9b3152beaec576'
+        '948a5943fbc180015ca04d5b6ed96ca5829612645d6cf199fbe7486ed422be5d88f6a09a8ae62b23a8a7bfb2f223071a'
+        '3e5bd42889e3f66baf7d066d267d7b05c23d79d1d4c4162adde83f0594323be0e29688636b478397445197f4e69f6ab3'
+        '4efc1ea028470cbe352ac984b49c7c0f24e84aff'
+    ),
+}
+GAME_STOCK[0x70cb15b3]['parts_hex'] = ''.join(GAME_STOCK[0x70cb15b3]['parts_hex'])
 LOOKS = {
     (0x440851d8, 0x25fd8a86): {
         'name': 'Comet S2 hardtop (configuration 4)',
