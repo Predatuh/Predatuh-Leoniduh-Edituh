@@ -3609,7 +3609,10 @@
     // already covers are left out of the categories (MX_DUP). Classic all parts = the old one long list (opening in place
     // too, and without the Sizing list: Rim size and Wheel size are Tuning sliders).
     if (S.mxCat == null) { try { S.mxCat = localStorage.getItem('ple-mxcat') || 'wheels'; } catch { S.mxCat = 'wheels'; } }
-    const mxMode = MX_CATS.some(([k]) => k === S.mxCat) || S.mxCat === 'classic' ? S.mxCat : 'wheels';
+    // 1.6.5 (Tanner: "make tow truck its own tab when a usable vehicle is selected"): a Tow truck tab, only on the trucks
+    // the Yankee's backs worked on, with the Tow truck backs card and the truck's Truck bed row
+    const CATS = towOk(v) ? MX_CATS.flatMap(c => c[0] === 'towing' ? [c, ['tow', 'Tow truck']] : [c]) : MX_CATS;
+    const mxMode = CATS.some(([k]) => k === S.mxCat) || S.mxCat === 'classic' ? S.mxCat : 'wheels';
     const shopL = shopSlots(s.file, v).filter(x => x.slot !== 'wheel_rim_size');
     const inl = open => open && browser ? `<div class="mx-inline">${browser}</div>` : '';
     const shopRow = x => { const now = shopNow(s.file, v, x);
@@ -3664,9 +3667,9 @@
           ${moreRows(more)}
           ${shopL.length ? `<div class="mo-sec" style="margin-top:12px">Shop options <span class="muted small">(plates, finishes, colors)</span></div>${shopL.map(shopRow).join('')}` : ''}
           ${cardTune()}${cardRimCol()}${cardEngine()}${cardLights()}${cardRemove()}`;
-    const inCat = (name, c) => mxCatOf(name) === c && !MX_DUP.has(name);
+    const inCat = (name, c) => (towOk(v) && name === 'truckbed' ? 'tow' : mxCatOf(name)) === c && !MX_DUP.has(name);
     const catItems = c => ({own: own.filter(x => inCat(x.name, c)), more: more.filter(x => inCat(x.name, c)), shop: shopL.filter(x => inCat(x.slot, c))});
-    const catCount = c => { const z = catItems(c); return z.own.length + z.more.length + z.shop.length + (c === 'lights' ? Object.keys(LIGHTS).filter(k => lightShown(s.file, v, k)).length : 0) + (c === 'towing' && fifthOk(v) ? 1 : 0) + (c === 'body' && towOk(v) ? 1 : 0); };
+    const catCount = c => { const z = catItems(c); return z.own.length + z.more.length + z.shop.length + (c === 'lights' ? Object.keys(LIGHTS).filter(k => lightShown(s.file, v, k)).length : 0) + (c === 'towing' && fifthOk(v) ? 1 : 0) + (c === 'tow' && towOk(v) ? 1 : 0); };
     const cardFifth = () => { if (!fifthOk(v)) return `<p class="muted small" style="margin:12px 0 0">The <b>5th wheel hitch</b> is only offered on the trucks it’s been tested on in the game. Your ${esc(v.appName || v.label)} has its normal hitch options above.</p>`;
       const on = fifthOn(s.file, v);
       return `<div class="card${on ? ' edited' : ''}" style="margin:0 0 12px;padding:14px"><div class="row"><h4 style="margin:0">5th wheel hitch</h4><span class="badge green">tested on a PS5</span></div>
@@ -3679,11 +3682,11 @@
         <div class="mx-parts mx-tows">${TOW_BEDS.map(([w, l, d]) => `<div class="mxp${now === w ? ' cur' : ''}" style="cursor:default">${mxPic(w, YANKEE)}<b>${esc(l)}</b><span class="muted small">${esc(d)}</span>
           ${now === w ? '<span class="mxp-state on">✓ On your truck</span>' : `<div class="mxp-acts"><button class="btn small primary lit" data-act="mx-tow" data-part="${w}">Use this</button></div>`}</div>`).join('')}</div>
         ${pend ? '<div class="row" style="margin-top:10px"><button class="btn small" data-act="mx-tow" data-part="">Undo: keep its back as it is</button></div>' : ''}</div>`; };
-    const mxCatBar = `<div class="mx-cats">${MX_CATS.map(([k, l]) => { const n = k === 'remove' ? null : catCount(k); return `<button class="mx-cat${mxMode === k ? ' on' : ''}" data-act="mx-cat" data-c="${k}">${esc(l)}${n ? ` <span>${n}</span>` : ''}</button>`; }).join('')}
+    const mxCatBar = `<div class="mx-cats">${CATS.map(([k, l]) => { const n = k === 'remove' ? null : catCount(k); return `<button class="mx-cat${k === 'tow' ? ' tow' : ''}${mxMode === k ? ' on' : ''}" data-act="mx-cat" data-c="${k}">${esc(l)}${n ? ` <span>${n}</span>` : ''}</button>`; }).join('')}
       <button class="mx-cat classic${mxMode === 'classic' ? ' on' : ''}" data-act="mx-cat" data-c="classic">Classic all parts list</button></div>`;
     const mxCatView = () => {
       if (mxMode === 'remove') return cardRemove();
-      const z = catItems(mxMode), rows = (mxMode === 'towing' && fifthOk(v) ? cardFifth() : '') + (mxMode === 'body' ? cardTow() : '') + z.own.map(slotRow).join('') + z.shop.map(shopRow).join('') + moreRows(z.more);
+      const z = catItems(mxMode), rows = (mxMode === 'towing' && fifthOk(v) ? cardFifth() : '') + (mxMode === 'tow' ? cardTow() : '') + z.own.map(slotRow).join('') + z.shop.map(shopRow).join('') + moreRows(z.more);
       const extra = mxMode === 'wheels' ? cardTune() + cardRimCol()
         : mxMode === 'lights' ? cardLights()
         : mxMode === 'towing' && !fifthOk(v) ? cardFifth()
@@ -5646,9 +5649,12 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    // 1.6.5 (Dec 19): Tow truck has its own Mod shop tab.
+    ['1.6.5', 'Dec 19, 2026', [
+      '<b>Tow truck tab</b>: on the trucks the tow truck backs fit (’80 Yankee, ’97 Benson, Biff, D7700, Iota, MB2-10, Mule, Rubble), the Mod shop has its own <b>Tow truck</b> tab with the wrecker, flatbed and box body and the truck’s Truck bed list, instead of them being under Body parts.']],
     // 1.6.4 (Dec 19): the '80 Yankee's backs on the work trucks they worked on (PS5 t106).
     ['1.6.4', 'Dec 19, 2026', [
-      '<b>Tow truck backs</b>: the ’80 Yankee’s wrecker (boom and hook), flatbed and box body can go on the ’97 Benson, Biff, D7700, Iota, MB2-10, Mule and Rubble (Mod shop → Body parts → Tow truck backs). Tested on a PS5. On the Iota the cargo boxes come out with a wrecker or flatbed. Not offered on pickups: there the back spawned inside the cab.']],
+      '<b>Tow truck backs</b>: the ’80 Yankee’s wrecker (boom and hook), flatbed and box body can go on the ’97 Benson, Biff, D7700, Iota, MB2-10, Mule and Rubble (Mod shop → Tow truck). Tested on a PS5. On the Iota the cargo boxes come out with a wrecker or flatbed. Not offered on pickups: there the back spawned inside the cab.']],
     // 1.6.3 (Dec 19): offset in 3D pushes the wheels out a bit more.
     ['1.6.3', 'Dec 19, 2026', [
       '<b>Wheel offset in 3D</b>: pushes the wheels out a little more (about 3 more inches at +15), matched to the in-game photo.']],
