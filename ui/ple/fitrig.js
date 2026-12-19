@@ -22,9 +22,11 @@ import * as THREE from 'three';
 
 export const CAMBER_DEG = 1.7;          // degrees a camber step
 export const RIDE_M = 0.01;             // metres a ride height step (rough)
-export const SPACING_M = 0.017;         // metres an offset step. 1.5.6+ (Dec 19): matched to Tanner's PS5 photo of a Yosemite 1500 with
-                                        // the highest lift, wheel size 42, width +7 rear, offset +15: the rear tire's outer side ~0.16 of
-                                        // the bed's width outside the bed (≈1.26 m from the middle). Was 0.02 (from the old ~8" guess)
+export const SPACING_M = 0.003;         // metres an offset step. 1.6.2 (Dec 19): measured from Tanner's PS5 photo of his Yosemite 1500
+                                        // (Road Pickup: wheel size 27 = rim 17 + wheel +10, width +7 rear, offset +15, ride +20 / −20) by
+                                        // fitting the photo's camera to the tailgate, bumper and cab corners: the rear tire's outer side
+                                        // sits ≈ 0.985 m from the middle (±6 cm), about where a stock tire's does, so offset +15 moved it
+                                        // only a few cm. Was 0.02, then 0.017 in 1.6.1 (a misread of the same photo)
 export const RIM_STEP = 0.0125;         // a rim's share of the tire a Sizing step (app.js RIM_EST.perRim, rough)
 export const WIDTH_STEP = 0.05;         // 1.5.3: how much wider the tire and rim get a Tire / wheel width step (rough: 10 ≈ +50%)
 
@@ -171,13 +173,13 @@ export function rigWheels(car, parts, {fit = {}, rimShare = {}, tireR = 0} = {})
     const grow = Math.max(0.5, Math.min(2, +f.grow || 1));
     if (grow !== 1) K.rimInches = (K.rimInches || 0) * grow;
     // 1.5.3 (Tanner: "make the wheel width in the 3d view actually get wider"): the Tire / wheel width slider makes the
-    // tire and rim wider along the axle (WIDTH_STEP a step, rough), growing outward: the inner side stays where it was,
-    // so a wide tire pokes out of the fender as it does in game instead of sinking into the body
+    // tire and rim wider along the axle (WIDTH_STEP a step, rough), about the tire's middle (1.6.2; it grew outward before)
     // 1.5.7 (same photo): a bigger Wheel size makes the wheel TALLER only, as in the game, not wider too (the 3D drew a
     // size-42 tire about 0.49 m wide where the game's is about 0.3 m); width comes from the width slider alone
     const kw = Math.max(0.5, Math.min(2.2, 1 + (+f.width || 0) * WIDTH_STEP));
+    // 1.6.2: a wider tire grows on both sides of its middle (the photo shows no extra poke from width +7), so no push
     K.pivot.scale.set(kw, grow, grow);
-    const tw = K.tire.length ? (tb.max.x - tb.min.x) : 0, push = side * tw * (kw - 1) / 2;
+    const tw = K.tire.length ? (tb.max.x - tb.min.x) : 0, push = 0;
     K.widthInches = tw * kw / 0.0254;
     R *= grow;
     K.tireInches = R * 2 / 0.0254;

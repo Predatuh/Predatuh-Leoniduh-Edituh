@@ -3807,7 +3807,9 @@
   // slider. Sizing N (1-27; 7 = the game's default) moves the rim's share by RIM_EST.perRim a step (27 = the thin-tire
   // look); past 27, wheel size W (1-15) makes the whole wheel RIM_EST.perWheel bigger a step, the rim keeping its share.
   // Both rates are guesses to tune against the game (an in-game photo next to a known size).
-  const RIM_EST = {base: 7, perRim: 0.0125, perWheel: 0.04, minFill: 0.2, maxFill: 0.95};
+  // 1.6.2 (Dec 19): perWheel 0.04 → 0.02, measured from Tanner's PS5 photo of his Yosemite (Road Pickup, rim 17 + wheel +10:
+  // tire ≈ 0.88 m in the game; the Yosemite's own tire is 0.73 m, so ≈ 2% a wheel step)
+  const RIM_EST = {base: 7, perRim: 0.0125, perWheel: 0.02, minFill: 0.2, maxFill: 0.95};
   function rimSize(part, model, z = null) {
     const R = RIMSZ?.rim?.[part]; if (!R || R.r == null) return null;
     const tyre = RIMSZ.tyre?.[model], whole = R.r >= 0.97, F = z;
@@ -5604,6 +5606,9 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    // 1.6.2 (Dec 19): 3D wheels measured again from the same PS5 photo, properly this time.
+    ['1.6.2', 'Dec 19, 2026', [
+      '<b>3D wheels now match the game much better</b>: measured from an in-game photo by lining the 3D truck up with it. Bigger wheel sizes grow the tire about half as much as before (the 3D drew tires far too tall), a wider tire grows on both sides instead of only outward, and offset moves the wheels out only a little, as it did in the game. The 1.6.1 change went the wrong way and is replaced.']],
     // 1.6.1 (Dec 19): 3D wheel offset and width matched to a PS5 photo.
     ['1.6.1', 'Dec 19, 2026', [
       '<b>More accurate wheels in 3D on lifted trucks</b>: matched to an in-game photo of a Yosemite 1500 with the highest lift, wheel size 42, width +7 and offset +15. A bigger wheel size now makes the tire taller only, not wider (the 3D was drawing big wheels about 60% too wide), and wheel offset pushes the wheels out a little less a step, so the poke looks the way it does in the game.']],
