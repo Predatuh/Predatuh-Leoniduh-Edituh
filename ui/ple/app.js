@@ -2141,11 +2141,14 @@
     // RIM LIGHTS (white only). 1.4.22's "Rim light color: Pink" (867c933f) was really a pink UNDERGLOW word: the game's rim
     // lights only come in white (PS5 Dec 18, t97). The golf cart (Caddy) and mobility scooter showed no rim lights (t93).
     rl: {label: 'Rim lights', none: 'None', list: [['0f4ecfa1', 'Rim lights (the off-road trucks’)'], ['b5f23245', 'Rim lights (the ’67 Yosemite’s)']], not: ['44623884', 'a9cd7aa5']},
-    // UNDERGLOW (1.4.23, PS5 Dec 18, t97): one word per position and color, from two NPC Outlaws (green / blue). Each word
-    // alone lit only its own spot on a Yosemite 1500; all three lit the whole car. Positions can mix colors.
-    ugf: {label: 'Underglow, front', none: 'None', list: [['d5457b3f', 'Green'], ['43ab09b5', 'Blue']]},
-    ugr: {label: 'Underglow, rear', none: 'None', list: [['e33799d5', 'Green'], ['175266e7', 'Blue']]},
-    ugs: {label: 'Underglow, sides', none: 'None', list: [['e811a2df', 'Green'], ['7de955b9', 'Blue']]},
+    // UNDERGLOW (1.4.23 / 1.4.24, PS5 Dec 18): one word per position and color, the tuner shop's 11 colors. Tested in the
+    // game: Green and Blue at all three spots (two NPC Outlaws, t97); the shop purchases on Dec 18 7:39 pm gave Cyan sides,
+    // Gold rear, Hot Pink front, Mint sides, Orange rear, Purple sides, Red rear, White front, Yellow sides. Each color's
+    // other two words come from the game's own car setups, where a color's three words always sit together in the order
+    // rear, front, sides (true of every tested word); t99 checks them. Mint's front / rear word is not known yet.
+    ugf: {label: 'Underglow, front', none: 'None', list: [['43ab09b5', 'Blue'], ['c2ae7761', 'Cyan'], ['ab153b59', 'Gold'], ['d5457b3f', 'Green'], ['785f13e4', 'Hot Pink'], ['c93e3450', 'Orange'], ['3526364f', 'Purple'], ['4b582ef5', 'Red'], ['2a18a730', 'White'], ['eab7c4e7', 'Yellow']]},
+    ugr: {label: 'Underglow, rear', none: 'None', list: [['175266e7', 'Blue'], ['d680a1a0', 'Cyan'], ['a1b65bc9', 'Gold'], ['e33799d5', 'Green'], ['36ab438a', 'Hot Pink'], ['81764a1e', 'Orange'], ['2ec0e71f', 'Purple'], ['3ff528df', 'Red'], ['6ca7e944', 'White'], ['adf26b77', 'Yellow']]},
+    ugs: {label: 'Underglow, sides', none: 'None', list: [['7de955b9', 'Blue'], ['0e175337', 'Cyan'], ['7da1fd65', 'Gold'], ['e811a2df', 'Green'], ['7ea2cfd7', 'Hot Pink'], ['c95f128b', 'Mint'], ['0e648f6f', 'Orange'], ['924557af', 'Purple'], ['7f011fa7', 'Red'], ['469fdd01', 'White'], ['677c080c', 'Yellow']]},
     // The RV park Sandking XL's lit whips (part 56a93d06) mount on the truck bed: right on pickups with a bed (PS5, Dec 11:
     // 11 pickups incl. the Riata), between the front seats on SUVs and cars. So only pickups get it: models whose own
     // parts use the bed mount (mod_bed_attach) in the 3D catalogue, plus the Riata.
@@ -3534,7 +3537,7 @@
     const cardLights = () => `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Lights &amp; glass <span class="badge yellow">experimental</span></h4>
             ${Object.entries(LIGHTS).filter(([k]) => lightShown(s.file, v, k)).map(([k, L]) => { const now = lightNow(s.file, v, k);
               return `<label class="small" style="display:block;margin:8px 0 4px">${esc(L.label)}</label><select data-act="mx-light" data-kind="${k}" data-key="${esc(v.key)}" style="width:100%"><option value="">${esc(L.none)}</option>${L.list.map(([w, n]) => `<option value="${w}" ${now === w ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`; }).join('')}
-            <p class="muted small" style="margin:6px 0 0">Headlights, sun strip and rim lights work on any car (tested on a PS5 on 11 cars, Dec 11), including cars whose shop doesn’t sell them. <b>Clears</b> under Tail lights turns red tail lights clear on any car (tested on a PS5, Dec 15). Tail light tint is sold on 45 models${(S.garage[s.file]?.mods?.models?.[v.model] || []).some(x => x.slot === 'light_tint_rear') ? ', this one included' : ': on this one it’s untested, put on the same way as headlight tint'}. <b>Underglow</b> goes under the front, the rear and the sides; pick a color for each, or mix them (tested on a PS5, Dec 18). Rim lights only come in white; the golf cart and mobility scooter can’t show them. Whips show on pickups only: on other cars they end up between the front seats.</p></div>`;
+            <p class="muted small" style="margin:6px 0 0">Headlights, sun strip and rim lights work on any car (tested on a PS5 on 11 cars, Dec 11), including cars whose shop doesn’t sell them. <b>Clears</b> under Tail lights turns red tail lights clear on any car (tested on a PS5, Dec 15). Tail light tint is sold on 45 models${(S.garage[s.file]?.mods?.models?.[v.model] || []).some(x => x.slot === 'light_tint_rear') ? ', this one included' : ': on this one it’s untested, put on the same way as headlight tint'}. <b>Underglow</b> goes under the front, the rear and the sides; pick any of the tuner shop’s 11 colors for each, or mix them (PS5, Dec 18). Rim lights only come in white; the golf cart and mobility scooter can’t show them. Whips show on pickups only: on other cars they end up between the front seats.</p></div>`;
     const cardRemove = () => `${(() => { const R = mxRemovable(s.file, v), named = R.list.filter(x => x.kind === 'part' || x.kind === 'lights' || x.kind === 'police' || x.kind === 'unnamed'), unknown = R.list.filter(x => x.kind === 'unknown');
             const row = x => `<div class="mx-rm"><span class="mx-rm-pic">${x.kind === 'unknown' ? '' : mxPic(x.w, v.model)}</span><span class="mx-rm-txt"><b>${esc(x.label)}</b><span class="muted small">${esc(x.name)}</span><code class="small">${x.w}</code></span><button class="btn small danger" data-act="mx-rm" data-w="${x.w}" data-label="${esc(x.label)}" data-name="${esc(x.name)}">Remove</button></div>`;
             return `<div class="card" style="margin:14px 0 0;padding:14px"><h4 style="margin:0 0 6px">Remove parts <span class="badge yellow">experimental</span></h4>
@@ -5506,6 +5509,8 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    ['1.4.24', 'Dec 18, 2026', [
+      '<b>Underglow in all the tuner shop’s colors</b>: Blue, Cyan, Gold, Green, Hot Pink, Mint, Orange, Purple, Red, White and Yellow, for the front, rear and sides (Mint is sides only for now).']],
     ['1.4.23', 'Dec 18, 2026', [
       '<b>Underglow</b>: Mod shop → Lights &amp; glass now has <b>Underglow, front</b>, <b>Underglow, rear</b> and <b>Underglow, sides</b>, each <b>Green</b> or <b>Blue</b>. Light one spot or all three, or mix colors. Found on two NPC side-by-sides and tested on a PS5.',
       'Rim lights stay white: that’s the only color the game has for them (the colored glow you see on some NPC cars is underglow).']],
