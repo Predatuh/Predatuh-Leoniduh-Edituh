@@ -68,7 +68,9 @@
     return j;
   }
   // a detail the engine wrote out for the player says more than the code's stock line (Predatuh: enc_no_export's reasons)
-  const errText = e => (e?.code === 'enc_no_export' && e?.detail && e.detail.length > 30 ? e.detail : null) || (e?.code && (ERR[e.code] || XBOX_ERR[e.code])) || e?.detail || e?.message || String(e);
+  const errText0 = e => (e?.code === 'enc_no_export' && e?.detail && e.detail.length > 30 ? e.detail : null) || (e?.code && (ERR[e.code] || XBOX_ERR[e.code])) || e?.detail || e?.message || String(e);
+  // SPOT REFUSALS NAME THE CAR (1.6.8): the engine's detail says which car and which garage ("'74 Vamos → Paradise Garage, spot 2: …")
+  const errText = e => { const t = errText0(e); return e?.spot && e?.detail && t !== e.detail ? `${t} ${e.detail}.` : t; };
   // XBOX (1.2.0): the classic Xbox page's own error lines (ui/xbox-download.js, LotteWS's Xbox cloud workflow, GPL v3)
   const XBOX_ERR = {
     xbox_windows_required:'Xbox cloud saves need Windows and the Xbox app.',
@@ -493,7 +495,7 @@
     // which edit the engine refused and why (job.error.part / field), so a refusal names the page to fix (Predatuh)
     const PART_PAGE = {charLooks: 'Character swap', mmChar: 'Character swap (Advanced)', garage: 'Garage / Copy parts / Garage extras', completion: '100% completion', world: 'Lucia & Jason / World / Teleport', items: 'Wardrobe extras', outfitEditor: 'Wardrobe', equip: 'Wardrobe', naked: 'Wardrobe', guns: 'Weapons & gear', stats: 'Stats', raw: 'Save data'};
     const where = j.error?.part ? `<div class="muted small" style="margin-top:6px">Refused in: <b>${esc(j.error.part)}</b>${PART_PAGE[String(j.error.part).split('.')[0]] ? ` (${esc(PART_PAGE[String(j.error.part).split('.')[0]])})` : ''}${j.error.field ? ` · ${esc(j.error.field)}` : ''}</div>` : '';
-    const err = pairFailed(j) ? pairFailCard(j.error) : j.status === 'error' ? gsBlame(j.error, '', GS_WHAT[j.kind]) || `<div class="note red"><b>That didn’t work.</b> ${esc(errText(j.error))}${j.error?.code ? ` <span class="muted small">(${esc(j.error.code)})</span>` : ''}${where}</div>${modErrHtml(j.error)}` : '';
+    const err = pairFailed(j) ? pairFailCard(j.error) : j.status === 'error' ? gsBlame(j.error, '', GS_WHAT[j.kind]) || `<div class="note red"><b>That didn’t work.</b> ${esc(errText(j.error))}${j.error?.code ? ` <span class="muted small">(${esc(j.error.code)})</span>` : ''}${where}</div>${modErrHtml(j.error)}${spotErrHtml(j.error)}` : '';
     const wait = j.wait ? `<span class="muted small">Trying again in ${nf.format(j.wait)} s</span>` : '';
     return `<div class="job card tube ${j.status === 'error' ? 'red' : j.status === 'done' ? 'green' : 'pink'}">
       <div class="row"><h3 style="margin:0">${j.status === 'running' ? '<span class="spin"></span> ' : ''}${esc(STAGE[j.stage] || XBOX_STAGE[j.stage] || (j.status === 'done' ? 'Done' : XBOX_WORK[j.kind] || 'Working'))}</h3>${wait}
@@ -1301,8 +1303,9 @@
     const L = (G.looseRecords || []).filter(x => x.cloneable);
     if (!L.length) return '';
     const spotLabel = id => { const sp = (G.spots || []).find(x => x.id === id); return sp ? `${sp.label}, spot ${sp.index + 1}` : id; };
-    const free = (G.spots || []).filter(x => x.free && !x.experimental);
-    const taken = (G.vehicles || []).filter(v => v.spotId && v.where === 'garage' && v.key);
+    // 1.6.8: a copy goes only in a standard garage you own (the engine refuses edition, never-on-sale and safehouse spots)
+    const free = (G.spots || []).filter(x => x.free && !x.experimental && !x.ambient && strictSpotOk(G, x));
+    const taken = (G.vehicles || []).filter(v => v.spotId && v.where === 'garage' && v.key && strictSpotOk(G, (G.spots || []).find(x => x.id === v.spotId)));
     return `<div class="card tube pink"><h2 class="neon pink soft">Cars you drove but don’t own</h2>
       <p class="sub">The save remembers these, but no garage has them: like a car the game won’t let you park or register. You can put your own copy of one in a garage spot: same parts and plate, written like a car you bought. <span class="badge yellow">experimental · untested on a PS5</span></p>
       ${L.map(x => { const o = d.own[x.key];
@@ -2255,6 +2258,71 @@
   const delFreed = (G, g) => { const sp = new Map((G?.spots || []).map(x => [x.id, x]));
     return (G?.vehicles || []).filter(v => g.remove?.[v.key] && v.spotId && sp.get(v.spotId) && !sp.get(v.spotId).ambient && !g.shared.some(x => x.replace === v.key)); };
   const spotPicks = g => (g.add || []).filter(a => !a.buildOnly);
+  // SPOT PROBLEMS (1.6.8, Tanner Dec 19: "That spot isn't one a car can go in" named no car). Standouts and Make It Yours
+  // copies go only in an indoor spot of a standard garage you own (engine STANDOUT VEHICLES); no car goes outside, in an
+  // impound lot or in a spot the save doesn't have. Checked before saving, named on Save & download with a fix.
+  const SPOT_WHY = {edition: 'it’s an edition garage', safehouse: 'it’s a story safehouse', story: 'it’s a story property', unavailable: 'it’s a garage the game never sells', impound: 'it’s an impound lot'};
+  const propOf = (G, sp) => sp ? (G?.properties || []).find(p => p.id === sp.property) : null;
+  const strictSpotOk = (G, sp) => !!sp && !sp.ambient && propOf(G, sp)?.kind === 'garage';
+  function spotWhy(G, id, strict) {
+    const sp = (G?.spots || []).find(x => x.id === id); if (!sp) return 'the save has no such garage spot';
+    if (sp.ambient) return 'it’s outside parking';
+    const k = propOf(G, sp)?.kind; if (k === 'impound') return SPOT_WHY.impound;
+    if (strict && k !== 'garage') return SPOT_WHY[k] || 'it isn’t a standard garage';
+    return null;
+  }
+  function spotProblems(file) {
+    const G = S.garage[file]; if (!G) return [];
+    const g = draft(file).garage, out = [], lbl = m => catIndex(G).get(m)?.label || m;
+    spotPicks(g).forEach(a => { if (!a.spot || a.edition) return; const why = spotWhy(G, a.spot, !!a.standout);
+      if (why) out.push({type: 'add', uid: a.uid, car: (a.standout ? 'Standout ' : '') + lbl(a.model), spot: a.spot, why, strict: !!a.standout}); });
+    for (const [k, o] of Object.entries(g.own || {})) { const why = spotWhy(G, o.spot, true);
+      if (why) out.push({type: 'own', key: k, car: 'Your copy of the ' + (o.label || lbl(o.model)), spot: o.spot, why, strict: true}); }
+    return out;
+  }
+  // a free spot a problem car can move to: free (or freed by a car you're deleting), indoors, not picked already
+  function spotFor(file, strict) {
+    const G = S.garage[file], g = draft(file).garage, plan = planSpots(G, g);
+    const used = new Set([...spotPicks(g).map(a => a.spot), ...plan.values(), ...Object.values(g.own || {}).map(o => o.spot)].filter(Boolean));
+    const freed = new Set(delFreed(G, g).map(v => v.spotId));
+    return (G?.spots || []).find(sp => (sp.free || freed.has(sp.id)) && !sp.ambient && !sp.experimental && !used.has(sp.id) && propOf(G, sp)?.kind !== 'impound' && (!strict || strictSpotOk(G, sp))) || null;
+  }
+  // the problem a job's spot refusal (error.spot) is about: its add number is the order patchBody sent (picks, then copies)
+  function spotErrPick(file, e) {
+    const n = e?.spot?.add; if (!file || !Number.isInteger(n)) return null;
+    const g = draft(file).garage, adds = spotPicks(g), own = Object.entries(g.own || {});
+    if (n < adds.length) { const a = adds[n]; return {type: 'add', uid: a.uid, strict: !!a.standout}; }
+    const o = own[n - adds.length]; return o ? {type: 'own', key: o[0], strict: true} : null;
+  }
+  // move a problem car to another spot (a plain pick: wherever the page places it), or take it out
+  function spotFix(file, p, how) {
+    const g = draft(file).garage;
+    if (p.type === 'add') { const i = g.add.findIndex(a => a.uid === p.uid); if (i < 0) return false;
+      if (how === 'out') { const [gone] = g.add.splice(i, 1); pendingDrop(g, gone); }
+      else { const a = g.add[i]; if (a.replaces) { delete g.remove[a.replaces]; delete a.replaces; }
+        if (p.strict || a.standout) { const sp = spotFor(file, true); if (!sp) return false; a.spot = sp.id; } else delete a.spot; } }
+    else { const o = g.own[p.key]; if (!o) return false;
+      if (how === 'out') delete g.own[p.key];
+      else { const sp = spotFor(file, true); if (!sp) return false; o.spot = sp.id; o.replace = null; } }
+    saveDraft(); return true;
+  }
+  function spotProblemsCard(file) {
+    const L = spotProblems(file); if (!L.length) return '';
+    const G = S.garage[file], name = id => { const sp = (G?.spots || []).find(x => x.id === id); return sp ? `${sp.label}${sp.ambient ? ' (outside parking)' : ''}, spot ${sp.index + 1}` : id; };
+    const row = p => { const to = spotFor(file, p.strict), ref = p.type === 'add' ? `data-uid="${esc(p.uid)}"` : `data-key="${esc(p.key)}"`;
+      return `<li style="display:block"><div><b>${esc(p.car)}</b> → ${esc(name(p.spot))}</div><div class="muted small" style="margin-top:2px">It can’t go there: ${esc(p.why)}.${p.strict ? ' Standouts and copies go only in a standard garage you own.' : ''}</div>
+        <span class="row" style="gap:6px;margin-top:8px">${to || !p.strict ? `<button class="btn small primary" data-act="spot-move" data-file="${esc(file)}" data-type="${p.type}" ${ref}>Move it to ${esc(to ? name(to.id) : 'a free spot')}</button>` : '<span class="muted small">No free spot in a standard garage: free one or take it out.</span>'}<button class="btn small danger" data-act="spot-out" data-file="${esc(file)}" data-type="${p.type}" ${ref}>Don’t add it</button></span></li>`; };
+    return `<div class="card tube red" style="margin-top:12px"><h3 style="margin:0">${L.length === 1 ? 'A car that can’t go in its spot' : `${L.length} cars that can’t go in their spots`}</h3>
+      <p class="muted small" style="margin:6px 0 0">The save refuses these, so saving stops and nothing is written. Move each one or take it out.</p>
+      <ul class="list" style="margin-top:8px">${L.map(row).join('')}</ul></div>`;
+  }
+  // the job card's buttons for a spot refusal the engine made (error.spot)
+  function spotErrHtml(e) {
+    const m = e?.spot; if (!m) return '';
+    const file = S.lastJob?.file || slots()[0]?.file, p = spotErrPick(file, e), ref = p ? (p.type === 'add' ? `data-uid="${esc(p.uid)}"` : `data-key="${esc(p.key)}"`) : '';
+    return `<div class="note red" style="margin-top:8px">Car: <b>${esc(m.car || 'a car')}</b>${m.garage ? ` · Garage: <b>${esc(m.garage)}${m.ambient ? ' (outside parking)' : ''}${m.spot ? ', spot ' + m.spot : ''}</b>` : ''}${m.why ? `<div class="muted small" style="margin-top:2px">${esc(m.why)}</div>` : ''}
+      ${p ? `<div class="row" style="margin-top:8px"><button class="btn small primary" data-act="spot-move" data-file="${esc(file)}" data-type="${p.type}" ${ref} data-again="1">Move it and save again</button><button class="btn small danger" data-act="spot-out" data-file="${esc(file)}" data-type="${p.type}" ${ref} data-again="1">Take it out and save again</button></div>` : ''}</div>`;
+  }
   const freeNow = (G, g) => (G?.freeSpots || 0) + delFreed(G, g).length;
   const spotsLeft = (G, g) => Math.max(0, freeNow(G, g) - spotPicks(g).length - g.shared.filter(x => !x.replace).length);
   const canDelete = v => !!(v && v.key && v.spotId && !v.virtual);
@@ -4672,7 +4740,7 @@
     if (A.cat === 'make' && !A.sub) makeSel = makeSel.replace(' selected', '');
     const subsShown = A.cat === 'ready' ? subs : subs;
     const subRow = subs.length ? `<div class="acsubs"><button class="acsub${!A.sub ? ' on' : ''}" data-act="ac-sub" data-sub="">All <span>${nf.format(subs.total ?? subs.reduce((n, x) => n + x[2], 0))}</span></button>${subs.map(([k, l, n]) => `<button class="acsub${A.sub === k ? ' on' : ''}" data-act="ac-sub" data-sub="${esc(k)}">${esc(l)} <span>${nf.format(n)}</span></button>`).join('')}${makeSel}</div>` : '';
-    const freeIn = (G.spots || []).filter(sp => sp.free && !sp.ambient && !sp.experimental);
+    const freeIn = (G.spots || []).filter(sp => sp.free && !sp.ambient && !sp.experimental && strictSpotOk(G, sp));   // 1.6.8: standard garages only
     const pickedN = (pred) => g.add.filter(pred).length;
     const btnAdd = (attrs, n) => `<button class="btn small ${n ? '' : 'primary lit'}" ${attrs} ${left ? '' : 'title="Garages full: replace a car, or build it for My Builds"'}>${n ? `+ Add another (${n} picked)` : '+ Add'}</button>`
       // EDIT IT STRAIGHT AWAY (Dec 12): the wrench picks the car and opens it in Tuning, before anything is saved
@@ -4838,7 +4906,7 @@
     let pendingMM = false;
     const addP = spotPicks(g);                    // build-only picks never go in the save
     if (addP.length) garage.add = addP.map(a => { const o = Object.fromEntries(ADD_KEYS.filter(k => a[k] !== undefined && a[k] !== null && a[k] !== '').map(k => [k, a[k]]));
-      if (!o.spot && !a.edition && !a.standout && plan.get(a.uid)) o.spot = plan.get(a.uid);
+      if (!o.spot && !a.edition && !a.standout && plan.get(a.uid)) { o.spot = plan.get(a.uid); o.spotAuto = true; }   // 1.6.8: the page's own pick, never a refusal
       const w = !a.standout && custWords(a), pe = pendingEdits(g, 'new:' + a.uid);       // + what was tuned before it's in
       if (w || pe.add.length || pe.remove.length) { const A = [...new Set([...(w?.add || []), ...pe.add])], rmv = new Set([...(w?.remove || []), ...pe.remove]);
         o.words = {add: A, remove: [...rmv].filter(x => !A.includes(x))}; }
@@ -5047,7 +5115,7 @@
       const lines = draftLines(s.file), dirty = isDirty(s.file);
       return `<div class="card tube ${dirty ? 'yellow' : lines.length ? 'green' : 'purple dim'}"><div class="row"><h3 style="margin:0">${esc(slotName(s))}</h3>${dirty ? '<span class="badge yellow">unsaved changes</span>' : lines.length ? '<span class="badge green">saved</span>' : ''}</div>
         ${lines.length ? `<p class="muted small" style="margin:8px 0 0">Your edits to this save. Saving writes all of them into the save as downloaded, so the list stays here: change it and save again any time.</p><ul class="list" style="margin-top:10px">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : '<p class="muted" style="margin:8px 0 0">No edits.</p>'}
-        ${dirty ? badPicksCard(s.file) : ''}
+        ${dirty ? badPicksCard(s.file) + spotProblemsCard(s.file) : ''}
         ${dirty ? `<div class="row" style="margin-top:12px">${lines.length ? `<button class="btn primary lit" data-act="patch" data-file="${esc(s.file)}" ${busy ? 'disabled' : ''}>Save these edits</button>` : `<button class="btn primary lit" data-act="restore" ${busy ? 'disabled' : ''}>Put the original back</button>`}<button class="btn small danger" data-act="draft-drop" data-file="${esc(s.file)}">Throw the changes away</button></div>` : ''}
         ${!ST.localEdit ? `<div class="row" style="margin-top:12px">${s.exportReady ? `<button class="btn go lit" data-act="exp-open" data-file="${esc(s.file)}">⬇ Download this save (encrypted)</button>` : ''}<button class="btn small" data-act="exp-open" data-file="${esc(s.file)}">${s.exportReady ? 'More download options' : 'Download options'}</button></div>` : ''}
         ${s.modified && !dirty ? `<div class="note cyan" style="margin-top:12px"><b>Edit what you just added?</b> Cars you added (and anything else just saved) can only be edited once they’re in the save that’s open. <b>Keep editing</b> opens this saved result as the save to edit, here on this PC, with no trip through the PS5. Your edit list starts empty because everything in it is already in the save.
@@ -5669,6 +5737,11 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    // 1.6.8 (Dec 19, Tanner: a tester's save failed with "That spot isn't one a car can go in" and no word on which car).
+    ['1.6.8', 'Dec 19, 2026', [
+      '<b>Spot errors name the car</b>: when a new car can’t go in the spot it was given, the message now says which car and which garage, and why. Buttons on the error <b>move it</b> to a free spot or <b>take it out</b>, then save again.',
+      '<b>Checked before saving</b>: a standout or a Make it mine copy only goes in a standard garage you own, so edition garages, never-on-sale garages and story safehouses are no longer offered for them. A car already picked for one of those spots is listed on Save &amp; download with a fix.',
+      '<b>New cars never fail over their spot</b>: a car the app placed for you goes to another free spot if the one shown can’t take it.']],
     // 1.6.7 (Dec 19): premade tow trucks in Add a car.
     ['1.6.7', 'Dec 19, 2026', [
       '<b>Tow trucks in Add a car</b>: a new Tow trucks tab with every work truck the ’80 Yankee’s backs fit (’97 Benson, Biff, Tipper, Iota, MB2-10, Mule, Rubble and the Yankee), each ready made as a wrecker, a flatbed or a box body. Pick a back with the buttons at the top or browse them all by truck. A wrecker or flatbed also takes the truck’s cargo out. Change the back later in Mod shop → Tow truck.']],
@@ -6536,7 +6609,14 @@
       case 'patch': { const bad = wheelProblems(b.dataset.file); if (bad.length) { toast(`Not saved: these cars would be left without a wheel part. Pick a rim or tire for them first. ${bad.join(' · ')}`, 'red'); break; }
         const bp = badPicks(b.dataset.file).filter(x => !x.forced);
         if (bp.length) { if (location.hash !== '#/save') location.hash = '#/save'; render(true); toast(`Not saved: ${bp.length === 1 ? 'a pick isn’t' : `${bp.length} picks aren’t`} on the car’s parts list (${bp.map(x => `${x.car}, ${x.label}`).join(' · ')}). Take it out or write it anyway on Save & download.`, 'red', 12000); break; } }
+        const sp = spotProblems(b.dataset.file);   // 1.6.8: a car the save would refuse for its spot, named before anything goes
+        if (sp.length) { if (location.hash !== '#/save') location.hash = '#/save'; render(true); toast(`Not saved: ${sp.length === 1 ? 'a car can’t' : `${sp.length} cars can’t`} go in the spot picked (${sp.map(x => `${x.car}: ${x.why}`).join(' · ')}). Move it or take it out on Save & download.`, 'red', 12000); break; }
         S.lastJob = {kind: 'patch', file: b.dataset.file, sig: sigOf(b.dataset.file), snap: plainDraft(b.dataset.file)}; await act(() => api('/api/patch', {body: patchBody(b.dataset.file)})); break;
+      case 'spot-move': case 'spot-out': { const f = b.dataset.file, p = b.dataset.type === 'own' ? {type: 'own', key: b.dataset.key, strict: true} : {type: 'add', uid: b.dataset.uid, strict: !!draft(f).garage.add.find(a => a.uid === b.dataset.uid)?.standout};
+        if (!spotFix(f, p, b.dataset.act === 'spot-out' ? 'out' : 'move')) { toast(b.dataset.act === 'spot-out' ? 'That car isn’t in your edit list any more.' : 'No free spot in a standard garage you own. Free one, or take the car out.', 'yellow', 9000); render(true); break; }
+        toast(b.dataset.act === 'spot-out' ? 'Taken out of your edits.' : 'Moved. It goes in the new spot when you save.', 'green'); render(true);
+        if (b.dataset.again && !jobRunning() && !spotProblems(f).length) { S.lastJob = {kind: 'patch', file: f, sig: sigOf(f), snap: plainDraft(f)}; await act(() => api('/api/patch', {body: patchBody(f)})); }
+        break; }
       case 'draft-drop': if (await ask('Throw the unsaved changes away?', '<p class="muted">The list goes back to what you saved last. Nothing in the save changes.</p>', [['yes', 'Throw away']])) { const d = DRAFT[b.dataset.file]; if (d?._savedDraft) DRAFT[b.dataset.file] = Object.assign(JSON.parse(JSON.stringify(d._savedDraft)), {_saved: d._saved, _savedDraft: d._savedDraft}); else clearDraft(b.dataset.file); saveDraft(); render(true); } break;
       case 'restore': if (await ask('Undo all saved edits?', '<p class="muted">The saves go back to how they were downloaded.</p>', [['yes', 'Undo all']])) { const r = await act(() => api('/api/restore', {body: {selectionId: ST.selectionId}})); if (r && !r.job) { DRAFT = {}; saveDraft(); toast('The original is back.', 'green'); render(true); } } break;
       case 'u-save': { const token = $('#u-token')?.value || '', al = $('#u-alpha'); const r = await DESK().update_settings($('#u-repo')?.value || '', token ? token : null, $('#u-auto')?.checked, al ? al.checked : null);

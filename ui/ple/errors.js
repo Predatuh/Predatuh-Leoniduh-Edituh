@@ -169,7 +169,7 @@ window.PLE_ERRORS = {
 "save_mod_no_record": "A car added without a record has no parts to change. Pick the car record for it.",
 "save_vehicle_active": "That car is the one the game has a character driving, and the only one it tracks, so Predatuh’s Leoniduh Edituh leaves it. Switch to another car in the game and save, then try again.",
 "save_remove_unsupported": "That car has parts Predatuh’s Leoniduh Edituh doesn’t recognise, so it won’t remove it rather than risk the save. Reload the page and try again.",
-"save_bad_spot": "That spot isn’t one a car can go in. Reload the page and try again.",
+"save_bad_spot": "A new car can’t go in the garage spot it was given. Move it to another spot or take it out, then save again.",
 "save_bad_plate": "A plate needs 1 to 3 letters or numbers left of the state emblem, and takes up to 3 right of it.",
 "save_plate_too_long": "A plate takes up to 3 letters or numbers on each side of the state emblem.",
 "save_plate_characters": "A plate takes only the letters A to Z and the numbers 0 to 9.",

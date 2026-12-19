@@ -2442,6 +2442,10 @@ def start_job(kind, fn, slots=None, target=None):
             error['mod'] = {k: (v if isinstance(v, (int, bool)) else str(v)[:80]) for k, v in info['mod'].items()
                             if k in ('key', 'model', 'modelName', 'slot', 'slotLabel', 'part', 'partName', 'where', 'add',
                                      'stock', 'twice') and v is not None}
+        if info and isinstance(info.get('spot'), dict):  # PLE 1.6.8: which added car a spot refusal is about, and where
+            error['spot'] = {k: (v if isinstance(v, (int, bool)) else str(v)[:160]) for k, v in info['spot'].items()
+                             if k in ('add', 'model', 'car', 'kind', 'code', 'property', 'garage', 'ambient', 'garageKind',
+                                      'spot', 'why') and v is not None}
         if code == 'console_settings_ticked' and info:  # consettings-161: whether save files went across before
             error['afterFiles'] = bool(info.get('afterFiles'))
             error.update({k: info[k] for k in ('files', 'total') if isinstance(info.get(k), int)})
@@ -6318,7 +6322,7 @@ def patch_prepare(slot_file, edits):
             detail = item_limit_groups(orig, detail)
         raise Fail('save_' + str(e), detail,
                    getattr(e, 'part', None), getattr(e, 'field', None),
-                   info={'mod': e.mod} if isinstance(getattr(e, 'mod', None), dict) else None)
+                   info={k: getattr(e, k) for k in ('mod', 'spot') if isinstance(getattr(e, k, None), dict)} or None)
     for x in plog:                                   # picks left out (a saved outfit no longer offered): in the job's log too
         if x.get('skippedPicks'):
             log('Skipped: %s' % x['label'])

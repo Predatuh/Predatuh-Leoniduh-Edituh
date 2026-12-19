@@ -129,19 +129,20 @@ class Engine(unittest.TestCase):
     def test_edition_garage_named(self):
         opts = {'experimental': True}
         owned, _ = g.apply(self.base, dict(opts, properties={'give': ['6b73f22b']}))
-        self.assertEqual(self.refusal(owned, dict(opts, add=[dict(self.pick(*ts.GOLD), spot='6b73f22b:0')])),
-                         "Port Gellhorn Station Garage can't take a standout: it's an edition garage. "
-                         'A standout goes only in an indoor spot of a standard garage you own.')
+        # PLE 1.6.8: the detail starts with the car and the spot ("Standout <car> → <garage>, spot <n>: <why>")
+        self.assertTrue(self.refusal(owned, dict(opts, add=[dict(self.pick(*ts.GOLD), spot='6b73f22b:0')])).endswith(
+                         ": Port Gellhorn Station Garage can't take a standout: it's an edition garage. "
+                         'A standout goes only in an indoor spot of a standard garage you own.'))
 
     def test_given_in_the_same_edit_named(self):
         ordinary = next(p for p in self.garage['properties'] if p['kind'] == 'garage' and not p['owned'] and p['label'] == 'Ocean Beach garage')
         detail = self.refusal(self.base, {'experimental': True, 'properties': {'give': [ordinary['id']]},
                                           'add': [dict(self.pick(*ts.GOLD), spot=ordinary['id'] + ':0')]})
-        self.assertTrue(detail.startswith("Ocean Beach garage can't take a standout: it's given in this edit"), detail)
+        self.assertIn(": Ocean Beach garage can't take a standout: it's given in this edit", detail)
 
     def test_parking_named(self):
         detail = self.refusal(self.base, {'experimental': True, 'add': [dict(self.pick(*ts.GOLD), spot='82398b06:ambient:0')]})
-        self.assertTrue(detail.startswith("Shore Court Garage can't take a standout: it's a spot in the parking outside"), detail)
+        self.assertIn(": Shore Court Garage can't take a standout: it's a spot in the parking outside", detail)
 
     @unittest.skipUnless(tt.HAVE_BACKUP, 'the owner\'s 24 Nov 2026 backup is not on this machine')
     def test_backup_with_the_reporters_layout(self):
@@ -152,7 +153,7 @@ class Engine(unittest.TestCase):
         self.assertEqual(free, ['6b73f22b:0'])                      # no standard garage spot: only the edition garage's
         self.assertEqual(kinds['6b73f22b'], 'edition')
         detail = self.refusal(save, {'experimental': True, 'add': [dict(self.pick(*ts.GOLD), spot='6b73f22b:0')]})
-        self.assertTrue(detail.startswith("Port Gellhorn Station Garage can't take a standout: it's an edition garage."), detail)
+        self.assertIn(": Port Gellhorn Station Garage can't take a standout: it's an edition garage.", detail)
 
 
 if __name__ == '__main__':

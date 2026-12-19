@@ -3686,6 +3686,60 @@ def _standout_spot_why(pid, ambient=False, given=False):
     return "%s can't take a standout: %s. A standout goes only in an indoor spot of a standard garage you own." % (name, why)
 
 
+# SPOT REFUSALS NAME THE CAR (PLE 1.6.8, Tanner Dec 19: a tester got "That spot isn't one a car can go in" with no
+# word on which car or garage). A spot refusal of an add carries e.spot {add: its index in the request's add list,
+# model, car, kind (car | standout | copy), garage, property, ambient, spot (1-based), why}, and its detail says
+# "<car> → <garage>, spot <n>: <why>", which the page shows with the message.
+SPOT_CODES = frozenset(('bad_spot', 'spot_taken', 'parking_blocked', 'not_owned', 'garage_layout', 'parking_only',
+                        'no_free_spot', 'experimental_only'))
+
+
+def _tag_spot_error(e, a, n):
+    """Name the car and the garage on a spot refusal of add number n (SPOT REFUSALS NAME THE CAR)."""
+    code = str(e)
+    if code not in SPOT_CODES or not isinstance(a, dict) or isinstance(getattr(e, 'spot', None), dict):
+        return
+    if code == 'experimental_only' and a.get('spot') is None:
+        return                                          # not about a spot
+    try:
+        m = a.get('model')
+        mh = m if isinstance(m, int) else int(m, 16) if isinstance(m, str) and re.fullmatch(r'[0-9a-fA-F]{1,8}', m) else None
+        car = model_label(mh) if mh in MODELS else 'A car'
+        spot = a.get('spot')
+        if isinstance(spot, str):
+            sm = _SPOT.fullmatch(spot)
+            spot = (int(sm.group(1), 16), bool(sm.group(2)), None if sm.group(3) is None else int(sm.group(3))) if sm else None
+        if not isinstance(spot, tuple) and isinstance(a.get('garage'), dict):
+            spot = (a['garage']['pid'], a['garage']['ambient'], a.get('k'))
+        kind = 'copy' if '_clone' in a else 'standout' if a.get('standout') else 'car'
+        if kind == 'standout' and isinstance(a.get('standout'), dict) and 'preset' not in a['standout']:
+            kind = 'copy'                               # a Make It Yours copy carries its build as the standout
+        why = str(getattr(e, 'detail', '') or '')
+        info = {'add': n, 'model': fl.hexid(mh) if mh is not None else None, 'car': car, 'kind': kind, 'code': code}
+        where = None
+        if isinstance(spot, tuple):
+            pid, ambient, k = spot
+            p = PROPERTIES.get(pid)
+            info.update(property=fl.hexid(pid), garage=property_label(pid), ambient=bool(ambient),
+                        garageKind=p['kind'] if p else None, spot=None if k is None else k + 1)
+            where = property_label(pid) + (' (outside parking)' if ambient else '') + ('' if k is None else ', spot %d' % (k + 1))
+        if not why:
+            p = PROPERTIES.get(spot[0]) if isinstance(spot, tuple) else None
+            if code == 'bad_spot' and kind != 'car' and p and p['kind'] != 'garage':
+                why = "%s can't take one: %s" % ('a Make It Yours copy' if kind == 'copy' else 'a standout',
+                                                 STANDOUT_SPOT_WHY.get(p['kind'], "it isn't a standard garage"))
+            elif code == 'bad_spot' and p and p['kind'] == 'impound':
+                why = "it's an impound lot"
+            elif code == 'bad_spot' and isinstance(spot, tuple) and p is None:
+                why = "the save has no such garage"
+        info['why'] = why
+        e.spot = info
+        e.detail = '%s%s → %s%s' % ('' if kind == 'car' else ('Make It Yours copy of the ' if kind == 'copy' else 'Standout '),
+                                    car, where or 'no spot', ': ' + why if why else '')
+    except Exception:                                   # naming the car must never hide the refusal itself
+        pass
+
+
 def _move_spot_ok(r, g):
     """A standout look goes in an indoor spot of a standard garage only, as an add of one does (STANDOUT VEHICLES)."""
     return (r['cols'][V_PRESET] & M32) not in standout.BY_PRESET or (g['kind'] == 'garage' and not g['ambient'])
@@ -5015,212 +5069,216 @@ def _choice(choice):
     if unown and not exp:
         raise fl.FeatureError('experimental_only')
     out = []
-    for add_i, a in enumerate(adds):
-        if not isinstance(a, dict):
-            raise fl.FeatureError('bad_request')
-        if set(a) & UPGRADE_KEYS_ADD:
-            raise fl.FeatureError('not_supported_yet')
-        if 'model' not in a or set(a) - {'model', 'spot', 'record', 'edition', 'trunk', 'plate', 'police', 'variant', 'standout', 'mods', 'siren', 'owner', 'slotModel', 'policeSpec', 'armed', 'trunkEdit', 'mmswap', '_clone', 'name', 'words', 'spotAuto', 'bulletproof'}:
-            raise fl.FeatureError('bad_request')
-        mh = _hexid(a['model'], 'bad_request')
-        if mh not in MODELS:
-            raise fl.FeatureError('unknown_model')
-        if mh in HELD_BACK:
-            raise fl.FeatureError('model_held_back')    # crashed the game on a PS5 (HELD BACK), even with experimental
-        edition = a.get('edition', False)
-        record = a.get('record', 'auto')
-        spot = a.get('spot')
-        trunk = a.get('trunk')
-        plate = plate_bytes(a['plate'], blank) if a.get('plate') is not None else None
-        if not isinstance(edition, bool) or record not in ('auto', 'donor', 'none') or not (spot is None or isinstance(spot, str)):
-            raise fl.FeatureError('bad_request')
-        spot_auto = a.get('spotAuto', False)           # FIRST FREE SPOT: the spot the page showed, else another free one
-        if not isinstance(spot_auto, bool) or (spot_auto and (spot is None or edition or 'standout' in a)):
-            raise fl.FeatureError('bad_request')
-        if trunk is not None and (isinstance(trunk, bool) or not isinstance(trunk, int)):
-            raise fl.FeatureError('bad_request')
-        police = a.get('police', False)
-        if not isinstance(police, bool):
-            raise fl.FeatureError('bad_request')
-        aowner = _owner_val(a.get('owner'))
-        aname = None
-        if a.get('name') is not None:                 # PHONE NAMES (Predatuh): the phone app's name of the added car
-            import vehiclenames as _vn
-            if not isinstance(a['name'], list) or len(a['name']) != 2:
-                raise fl.FeatureError('bad_name')
-            ok = {0} | {h for _l, h, _t in _vn.NAMES}
-            aname = tuple(0 if w in (None, '', 0) else _hexid(w, 'bad_name') for w in a['name'])
-            if any(h not in ok for h in aname):
-                raise fl.FeatureError('bad_name')
-            aname = aname if any(aname) else None
-        if aowner:
-            # OWNERS: a character's registration on an added car, EXPERIMENTAL only, not on an edition car
-            if not exp:
-                raise fl.FeatureError('experimental_only')
+    try:
+        for add_i, a in enumerate(adds):
+            if not isinstance(a, dict):
+                raise fl.FeatureError('bad_request')
+            if set(a) & UPGRADE_KEYS_ADD:
+                raise fl.FeatureError('not_supported_yet')
+            if 'model' not in a or set(a) - {'model', 'spot', 'record', 'edition', 'trunk', 'plate', 'police', 'variant', 'standout', 'mods', 'siren', 'owner', 'slotModel', 'policeSpec', 'armed', 'trunkEdit', 'mmswap', '_clone', 'name', 'words', 'spotAuto', 'bulletproof'}:
+                raise fl.FeatureError('bad_request')
+            mh = _hexid(a['model'], 'bad_request')
+            if mh not in MODELS:
+                raise fl.FeatureError('unknown_model')
+            if mh in HELD_BACK:
+                raise fl.FeatureError('model_held_back')    # crashed the game on a PS5 (HELD BACK), even with experimental
+            edition = a.get('edition', False)
+            record = a.get('record', 'auto')
+            spot = a.get('spot')
+            trunk = a.get('trunk')
+            plate = plate_bytes(a['plate'], blank) if a.get('plate') is not None else None
+            if not isinstance(edition, bool) or record not in ('auto', 'donor', 'none') or not (spot is None or isinstance(spot, str)):
+                raise fl.FeatureError('bad_request')
+            spot_auto = a.get('spotAuto', False)           # FIRST FREE SPOT: the spot the page showed, else another free one
+            if not isinstance(spot_auto, bool) or (spot_auto and (spot is None or edition or 'standout' in a)):
+                raise fl.FeatureError('bad_request')
+            if trunk is not None and (isinstance(trunk, bool) or not isinstance(trunk, int)):
+                raise fl.FeatureError('bad_request')
+            police = a.get('police', False)
+            if not isinstance(police, bool):
+                raise fl.FeatureError('bad_request')
+            aowner = _owner_val(a.get('owner'))
+            aname = None
+            if a.get('name') is not None:                 # PHONE NAMES (Predatuh): the phone app's name of the added car
+                import vehiclenames as _vn
+                if not isinstance(a['name'], list) or len(a['name']) != 2:
+                    raise fl.FeatureError('bad_name')
+                ok = {0} | {h for _l, h, _t in _vn.NAMES}
+                aname = tuple(0 if w in (None, '', 0) else _hexid(w, 'bad_name') for w in a['name'])
+                if any(h not in ok for h in aname):
+                    raise fl.FeatureError('bad_name')
+                aname = aname if any(aname) else None
+            if aowner:
+                # OWNERS: a character's registration on an added car, EXPERIMENTAL only, not on an edition car
+                if not exp:
+                    raise fl.FeatureError('experimental_only')
+                if edition:
+                    raise fl.FeatureError('bad_request')
+            variant = _variant_of(a, mh, police, exp)
+            if police:
+                # the police look (POLICE LOOK in the module notes): a patrol car's parts on the normal car, Neon Tide's
+                # method; only for a model with a police list and a known normal spec, with its record (PS5-tested, 1.48.0)
+                if edition or record == 'none':
+                    raise fl.FeatureError('bad_request')
+                if variant is None and _police_build(mh) is None:
+                    raise fl.FeatureError('no_police_build')
             if edition:
-                raise fl.FeatureError('bad_request')
-        variant = _variant_of(a, mh, police, exp)
-        if police:
-            # the police look (POLICE LOOK in the module notes): a patrol car's parts on the normal car, Neon Tide's
-            # method; only for a model with a police list and a known normal spec, with its record (PS5-tested, 1.48.0)
-            if edition or record == 'none':
-                raise fl.FeatureError('bad_request')
-            if variant is None and _police_build(mh) is None:
-                raise fl.FeatureError('no_police_build')
-        if edition:
-            if mh not in EDITIONS:
-                raise fl.FeatureError('no_edition_car')
+                if mh not in EDITIONS:
+                    raise fl.FeatureError('no_edition_car')
+                if spot is not None:
+                    raise fl.FeatureError('bad_spot')     # an edition car takes spot 0 of its own garage, as the game parks it
+                own = EDITIONS[mh]['trunk']
+            else:
+                own = MODELS[mh]['trunk'] or None
+            if trunk is not None and trunk != own:
+                raise fl.FeatureError('not_supported_yet')  # a trunk size the game never gave the model
+            if not edition and MODELS[mh]['tag'] == 'garage_unseen' and mh not in SPECIAL_VEHICLES and not exp and not police \
+                    and not a.get('policeSpec'):
+                raise fl.FeatureError('model_not_garageable')   # aircraft/boat/train/military/emergency/...: no story-mode way to
+                # own one, so the game can't build its subtree -- it spawns incomplete (no tyres) and unregistered, and some crash
+                # save-load. Allowed only with experimental: true (as fill_plan gates the same models behind unseen=True). The
+                # curated SPECIAL_VEHICLES keep their own opt-in path (the Rhino was PS5-confirmed), as do edition cars.
             if spot is not None:
-                raise fl.FeatureError('bad_spot')     # an edition car takes spot 0 of its own garage, as the game parks it
-            own = EDITIONS[mh]['trunk']
-        else:
-            own = MODELS[mh]['trunk'] or None
-        if trunk is not None and trunk != own:
-            raise fl.FeatureError('not_supported_yet')  # a trunk size the game never gave the model
-        if not edition and MODELS[mh]['tag'] == 'garage_unseen' and mh not in SPECIAL_VEHICLES and not exp and not police \
-                and not a.get('policeSpec'):
-            raise fl.FeatureError('model_not_garageable')   # aircraft/boat/train/military/emergency/...: no story-mode way to
-            # own one, so the game can't build its subtree -- it spawns incomplete (no tyres) and unregistered, and some crash
-            # save-load. Allowed only with experimental: true (as fill_plan gates the same models behind unseen=True). The
-            # curated SPECIAL_VEHICLES keep their own opt-in path (the Rhino was PS5-confirmed), as do edition cars.
-        if spot is not None:
-            m = _SPOT.fullmatch(spot)
-            if not m:
-                raise fl.FeatureError('bad_spot')
-            spot = (int(m.group(1), 16), bool(m.group(2)), None if m.group(3) is None else int(m.group(3)))
-            if spot[1] and not exp:
-                raise fl.FeatureError('experimental_only')
-        try:
-            amods = _mod_set(a['mods']) if a.get('mods') is not None else []
-        except fl.FeatureError as e:
-            raise _mod_tag(e, model=mh, where='add', add=add_i) if hasattr(e, 'mod') else e
-        if amods:
-            # the mods of an added car (MODS): EXPERIMENTAL, and only on a car that gets a record (the words go in it)
-            if not exp:
-                raise fl.FeatureError('experimental_only')
-            if edition or record == 'none' or 'standout' in a:
-                raise fl.FeatureError('bad_request')
+                m = _SPOT.fullmatch(spot)
+                if not m:
+                    raise fl.FeatureError('bad_spot')
+                spot = (int(m.group(1), 16), bool(m.group(2)), None if m.group(3) is None else int(m.group(3)))
+                if spot[1] and not exp:
+                    raise fl.FeatureError('experimental_only')
             try:
-                _check_mods(mh, amods)
+                amods = _mod_set(a['mods']) if a.get('mods') is not None else []
             except fl.FeatureError as e:
-                raise _mod_tag(e, where='add', add=add_i) if hasattr(e, 'mod') else e
-        awords = None
-        if a.get('words') is not None:                # BUILT BEFORE IT GOES IN (Predatuh): part words added to / taken out of
-            w = a['words']                            # the build's record, as Garage mods writes them on a parked car
-            if not exp:
-                raise fl.FeatureError('experimental_only')
-            if not isinstance(w, dict) or set(w) - {'add', 'remove'} or edition or record == 'none' or 'standout' in a:
+                raise _mod_tag(e, model=mh, where='add', add=add_i) if hasattr(e, 'mod') else e
+            if amods:
+                # the mods of an added car (MODS): EXPERIMENTAL, and only on a car that gets a record (the words go in it)
+                if not exp:
+                    raise fl.FeatureError('experimental_only')
+                if edition or record == 'none' or 'standout' in a:
+                    raise fl.FeatureError('bad_request')
+                try:
+                    _check_mods(mh, amods)
+                except fl.FeatureError as e:
+                    raise _mod_tag(e, where='add', add=add_i) if hasattr(e, 'mod') else e
+            awords = None
+            if a.get('words') is not None:                # BUILT BEFORE IT GOES IN (Predatuh): part words added to / taken out of
+                w = a['words']                            # the build's record, as Garage mods writes them on a parked car
+                if not exp:
+                    raise fl.FeatureError('experimental_only')
+                if not isinstance(w, dict) or set(w) - {'add', 'remove'} or edition or record == 'none' or 'standout' in a:
+                    raise fl.FeatureError('bad_request')
+                wa, wr = w.get('add') or [], w.get('remove') or []
+                if not isinstance(wa, list) or not isinstance(wr, list) or len(wa) > 400 or len(wr) > 4000:
+                    raise fl.FeatureError('bad_request')
+                wa, wr = [_hexid(x, 'bad_request') for x in wa], [_hexid(x, 'bad_request') for x in wr]
+                if any(not x or x in TRACKER_WORDS for x in wa):
+                    raise fl.FeatureError('bad_request')
+                awords = (tuple(dict.fromkeys(wa)), frozenset(wr)) if wa or wr else None
+            # EXPCODES' FORK: THE STUDIO'S EDITS ON AN ADDED CAR. The car studio's picks and parts of other cars, as one put/drop swap
+            # (as mmSwaps for a parked car), written into the record the car is added with: only on a car that gets one
+            try:
+                amm = _swap_spec(a['mmswap'], cap=SWAP_MAX_ADD) if a.get('mmswap') is not None else None
+            except fl.FeatureError as e:
+                raise _mod_tag(e, model=mh, where='add', add=add_i) if hasattr(e, 'mod') else e
+            if amm and (edition or record == 'none' or 'standout' in a or a.get('armed')):
                 raise fl.FeatureError('bad_request')
-            wa, wr = w.get('add') or [], w.get('remove') or []
-            if not isinstance(wa, list) or not isinstance(wr, list) or len(wa) > 400 or len(wr) > 4000:
+            asiren = _siren_spec(a['siren']) if a.get('siren') is not None else None
+            if asiren:
+                # LIGHTS AND SIREN on an added car: EXPERIMENTAL, and only on a police look or variant (its build's words)
+                if not exp:
+                    raise fl.FeatureError('experimental_only')
+                if not police or edition or record == 'none' or 'standout' in a:
+                    raise fl.FeatureError('bad_request')
+            pick = {'model': mh, 'edition': edition, 'record': record, 'spot': spot, 'plate': plate, 'police': police,
+                    'variant': variant, 'mods': amods, 'siren': asiren, 'owner': aowner, 'name': aname, 'words': awords, 'mmswap': amm, 'spot_auto': spot_auto}
+            if a.get('trunkEdit') is not None:
+                # TRUNKS OF ADDED CARS: the Trunks tab's edit of the car this add puts in, written once the car is there (an
+                # edition car's trunk is the game's equipped row, never edited); the experimental rule is the trunks' below
+                if not isinstance(a['trunkEdit'], dict) or set(a['trunkEdit']) - {'size', 'slots'} or edition:
+                    raise fl.FeatureError('bad_request')
+                tsize, tslots = _trunk_spec(a['trunkEdit'])
+                if tsize is not None or tslots is not None:
+                    pick['trunk_edit'] = {'size': tsize, 'slots': tslots}
+            pspec = a.get('policeSpec', False)
+            if not isinstance(pspec, bool):
                 raise fl.FeatureError('bad_request')
-            wa, wr = [_hexid(x, 'bad_request') for x in wa], [_hexid(x, 'bad_request') for x in wr]
-            if any(not x or x in TRACKER_WORDS for x in wa):
-                raise fl.FeatureError('bad_request')
-            awords = (tuple(dict.fromkeys(wa)), frozenset(wr)) if wa or wr else None
-        # EXPCODES' FORK: THE STUDIO'S EDITS ON AN ADDED CAR. The car studio's picks and parts of other cars, as one put/drop swap
-        # (as mmSwaps for a parked car), written into the record the car is added with: only on a car that gets one
-        try:
-            amm = _swap_spec(a['mmswap'], cap=SWAP_MAX_ADD) if a.get('mmswap') is not None else None
-        except fl.FeatureError as e:
-            raise _mod_tag(e, model=mh, where='add', add=add_i) if hasattr(e, 'mod') else e
-        if amm and (edition or record == 'none' or 'standout' in a or a.get('armed')):
-            raise fl.FeatureError('bad_request')
-        asiren = _siren_spec(a['siren']) if a.get('siren') is not None else None
-        if asiren:
-            # LIGHTS AND SIREN on an added car: EXPERIMENTAL, and only on a police look or variant (its build's words)
-            if not exp:
-                raise fl.FeatureError('experimental_only')
-            if not police or edition or record == 'none' or 'standout' in a:
-                raise fl.FeatureError('bad_request')
-        pick = {'model': mh, 'edition': edition, 'record': record, 'spot': spot, 'plate': plate, 'police': police,
-                'variant': variant, 'mods': amods, 'siren': asiren, 'owner': aowner, 'name': aname, 'words': awords, 'mmswap': amm, 'spot_auto': spot_auto}
-        if a.get('trunkEdit') is not None:
-            # TRUNKS OF ADDED CARS: the Trunks tab's edit of the car this add puts in, written once the car is there (an
-            # edition car's trunk is the game's equipped row, never edited); the experimental rule is the trunks' below
-            if not isinstance(a['trunkEdit'], dict) or set(a['trunkEdit']) - {'size', 'slots'} or edition:
-                raise fl.FeatureError('bad_request')
-            tsize, tslots = _trunk_spec(a['trunkEdit'])
-            if tsize is not None or tslots is not None:
-                pick['trunk_edit'] = {'size': tsize, 'slots': tslots}
-        pspec = a.get('policeSpec', False)
-        if not isinstance(pspec, bool):
-            raise fl.FeatureError('bad_request')
-        if pspec:
-            # POLICE SPEC on an added car: its record on <model>_police_spec (#155), with a record, not on an edition car,
-            # a standout or a car called as another; EXPERIMENTAL except on a PS5-tested model
-            if mh not in POLICE_SPEC:
-                raise fl.FeatureError('no_police_spec')
-            clash = 'edition' if edition else 'standout' if 'standout' in a else 'call' if a.get('slotModel') is not None \
-                else 'norecord' if record == 'none' else None
-            if clash:
-                raise fl.FeatureError('police_spec_conflict', "%s %s: %s: police spec can't go with %s" % (
-                    fl.hexid(mh), clash, MODELS[mh].get('label') or MODELS[mh].get('name') or fl.hexid(mh), PSPEC_CLASH[clash]))
-            if mh not in POLICE_SPEC_PS5 and not exp:
-                raise fl.FeatureError('experimental_only')
-            pick['police_spec'] = True
-        if a.get('slotModel') is not None:
-            # AIRCRAFT CALLED WITH SCOOTERBROTHERS: an aircraft (or another CALLABLE model) on a road car's inventory slot,
-            # EXPERIMENTAL, with its record
-            slot_mh = _hexid(a['slotModel'], 'bad_slot_model')
-            if not exp:
-                raise fl.FeatureError('experimental_only')
-            if record == 'none':
-                raise fl.FeatureError('bad_request')    # the record is what spawns the aircraft
-            # a standout only when it is an aircraft standout (STANDOUT VEHICLES CALLED WITH SCOOTERBROTHERS, 1.55.0)
-            if 'standout' in a and standout.recipe(mh, _hexid(a['standout'], 'bad_request')) is None:
-                raise fl.FeatureError('unknown_standout')
-            if slot_mh not in SLOT_CARS or mh not in CALL_ANY or edition or police or variant is not None \
-                    or ('standout' in a and not standout.called(mh, _hexid(a['standout'], 'bad_request'))):
-                raise fl.FeatureError('bad_slot_model')
-            pick.update(record='donor', slot_model=slot_mh)
-        elif 'standout' in a and standout.called(mh, _hexid(a['standout'], 'bad_request')):
-            raise fl.FeatureError('standout_call_only')     # an aircraft standout goes in only as a call
-        armed = a.get('armed', False)
-        if not isinstance(armed, bool) or (armed and a.get('slotModel') is None) or (armed and 'standout' in a):
-            raise fl.FeatureError('bad_request')            # a standout brings its own parts: never the armed build
-        if armed:
-            # ARMED BUILDS: the game's configuration with its weapon mounts, for a call only (EXPERIMENTAL, checked above)
-            if mh not in garm.ARMED:
-                raise fl.FeatureError('no_armed_build')
-            if a.get('mods') or pspec:
-                raise fl.FeatureError('bad_request')
-            pick['armed'] = True
-        if 'standout' in a:
-            # a Standout Vehicle (STANDOUT VEHICLES in the module notes) or a game configuration look (GAME
-            # CONFIGURATION LOOKS): its generated recipe, checked here, before anything in the request is written
-            if not exp:
-                raise fl.FeatureError('experimental_only')
-            if edition or police or variant is not None or record == 'none' or trunk is not None:
-                raise fl.FeatureError('bad_request')
-            if spot is None or spot[2] is None:
-                raise fl.FeatureError('bad_spot', 'a standout needs a spot named as "<property>:<n>"')
-            if spot[1]:
-                raise fl.FeatureError('bad_spot', _standout_spot_why(spot[0], ambient=True))
-            preset = _hexid(a['standout'], 'bad_request')
-            recipe = standout.recipe(mh, preset)
-            if recipe is None:
-                raise fl.FeatureError('unknown_standout')
-            pick.update(standout=_standout_build(mh, preset, recipe), record='donor')
-            if plate is None and (mh, preset) in standout.PLATES:
-                pick['plate'] = plate_bytes(standout.PLATES[mh, preset])
-        if '_clone' in a:
-            # MAKE IT YOURS (Predatuh): an owned copy of a car in the save (_resolve_clones built it from the car's own
-            # record), added the way the standouts are
-            if not exp:
-                raise fl.FeatureError('experimental_only')
-            if edition or police or variant is not None or record == 'none' or trunk is not None or 'standout' in a or amods:
-                raise fl.FeatureError('bad_request')
-            if spot is None or spot[1] or spot[2] is None:
-                raise fl.FeatureError('bad_spot')
-            if a['_clone']['model'] != mh:
-                raise fl.FeatureError('bad_request')
-            pick.update(standout=a['_clone'], record='donor')
-        if 'bulletproof' in a:
-            if _record_mode(pick) != 'donor':
-                raise fl.FeatureError('mod_no_record')
-            pick['bulletproof'] = _check_bulletproof(a['bulletproof'], exp, amods, amm)
-        out.append(pick)
+            if pspec:
+                # POLICE SPEC on an added car: its record on <model>_police_spec (#155), with a record, not on an edition car,
+                # a standout or a car called as another; EXPERIMENTAL except on a PS5-tested model
+                if mh not in POLICE_SPEC:
+                    raise fl.FeatureError('no_police_spec')
+                clash = 'edition' if edition else 'standout' if 'standout' in a else 'call' if a.get('slotModel') is not None \
+                    else 'norecord' if record == 'none' else None
+                if clash:
+                    raise fl.FeatureError('police_spec_conflict', "%s %s: %s: police spec can't go with %s" % (
+                        fl.hexid(mh), clash, MODELS[mh].get('label') or MODELS[mh].get('name') or fl.hexid(mh), PSPEC_CLASH[clash]))
+                if mh not in POLICE_SPEC_PS5 and not exp:
+                    raise fl.FeatureError('experimental_only')
+                pick['police_spec'] = True
+            if a.get('slotModel') is not None:
+                # AIRCRAFT CALLED WITH SCOOTERBROTHERS: an aircraft (or another CALLABLE model) on a road car's inventory slot,
+                # EXPERIMENTAL, with its record
+                slot_mh = _hexid(a['slotModel'], 'bad_slot_model')
+                if not exp:
+                    raise fl.FeatureError('experimental_only')
+                if record == 'none':
+                    raise fl.FeatureError('bad_request')    # the record is what spawns the aircraft
+                # a standout only when it is an aircraft standout (STANDOUT VEHICLES CALLED WITH SCOOTERBROTHERS, 1.55.0)
+                if 'standout' in a and standout.recipe(mh, _hexid(a['standout'], 'bad_request')) is None:
+                    raise fl.FeatureError('unknown_standout')
+                if slot_mh not in SLOT_CARS or mh not in CALL_ANY or edition or police or variant is not None \
+                        or ('standout' in a and not standout.called(mh, _hexid(a['standout'], 'bad_request'))):
+                    raise fl.FeatureError('bad_slot_model')
+                pick.update(record='donor', slot_model=slot_mh)
+            elif 'standout' in a and standout.called(mh, _hexid(a['standout'], 'bad_request')):
+                raise fl.FeatureError('standout_call_only')     # an aircraft standout goes in only as a call
+            armed = a.get('armed', False)
+            if not isinstance(armed, bool) or (armed and a.get('slotModel') is None) or (armed and 'standout' in a):
+                raise fl.FeatureError('bad_request')            # a standout brings its own parts: never the armed build
+            if armed:
+                # ARMED BUILDS: the game's configuration with its weapon mounts, for a call only (EXPERIMENTAL, checked above)
+                if mh not in garm.ARMED:
+                    raise fl.FeatureError('no_armed_build')
+                if a.get('mods') or pspec:
+                    raise fl.FeatureError('bad_request')
+                pick['armed'] = True
+            if 'standout' in a:
+                # a Standout Vehicle (STANDOUT VEHICLES in the module notes) or a game configuration look (GAME
+                # CONFIGURATION LOOKS): its generated recipe, checked here, before anything in the request is written
+                if not exp:
+                    raise fl.FeatureError('experimental_only')
+                if edition or police or variant is not None or record == 'none' or trunk is not None:
+                    raise fl.FeatureError('bad_request')
+                if spot is None or spot[2] is None:
+                    raise fl.FeatureError('bad_spot', 'a standout needs a spot named as "<property>:<n>"')
+                if spot[1]:
+                    raise fl.FeatureError('bad_spot', _standout_spot_why(spot[0], ambient=True))
+                preset = _hexid(a['standout'], 'bad_request')
+                recipe = standout.recipe(mh, preset)
+                if recipe is None:
+                    raise fl.FeatureError('unknown_standout')
+                pick.update(standout=_standout_build(mh, preset, recipe), record='donor')
+                if plate is None and (mh, preset) in standout.PLATES:
+                    pick['plate'] = plate_bytes(standout.PLATES[mh, preset])
+            if '_clone' in a:
+                # MAKE IT YOURS (Predatuh): an owned copy of a car in the save (_resolve_clones built it from the car's own
+                # record), added the way the standouts are
+                if not exp:
+                    raise fl.FeatureError('experimental_only')
+                if edition or police or variant is not None or record == 'none' or trunk is not None or 'standout' in a or amods:
+                    raise fl.FeatureError('bad_request')
+                if spot is None or spot[1] or spot[2] is None:
+                    raise fl.FeatureError('bad_spot')
+                if a['_clone']['model'] != mh:
+                    raise fl.FeatureError('bad_request')
+                pick.update(standout=a['_clone'], record='donor')
+            if 'bulletproof' in a:
+                if _record_mode(pick) != 'donor':
+                    raise fl.FeatureError('mod_no_record')
+                pick['bulletproof'] = _check_bulletproof(a['bulletproof'], exp, amods, amm)
+            out.append(pick)
+    except fl.FeatureError as e:
+        _tag_spot_error(e, a, add_i)    # SPOT REFUSALS NAME THE CAR (PLE 1.6.8)
+        raise
     # remove: cars to take out of the save (a record id or a spot id each). replace: a car to take out and a model to
     # put in the freed spot (the add path fills it). A car named more than once, by remove or replace, is one target.
     remove_raw = choice.get('remove')
@@ -5843,133 +5901,137 @@ def _plan(req, v, ctx):
     # else to the first free spot, never refusing the save over a spot another free one can stand in for
     reserved = {a['spot'] for a in req['add'] if not a['edition'] and not a.get('spot_auto')
                 and isinstance(a.get('spot'), tuple) and a['spot'][2] is not None}
-    for a in req['add']:
-        if a['edition']:
-            continue
-        mode = _record_mode(a)
-        if a['plate'] is not None and mode != 'donor':
-            raise fl.FeatureError('bad_request')        # a plate goes in a record: a car without one has none
-        sh = a.get('shared')
-        if sh and MODELS[a['model']]['tag'] == 'edition':
-            import vehicleshare                         # SHARED CARS: an edition's car only into a save with the edition
-            if not vehicleshare.has_edition(v, MODELS[a['model']]['edition']):
-                raise fl.FeatureError('share_edition_missing')
-        spot = a['spot']
-        pick, auto = None, bool(a.get('spot_auto')) and spot is not None
-        if auto:
-            pid, ambient, k = spot
-            g = next((x for x in garages if x['pid'] == pid and x['ambient'] == ambient), None)
-            fits = g is not None and k is not None and k < g['capacity'] and not ambient \
-                and pid not in NOT_IN_GAME                                          # Predatuh: never outside parking
-            if fits and (pid, ambient, k) in taken and g['row'] is not None and not sh and not a.get('slot_model') and \
-                    any(r['parent_guid'] == g['row']['guid'] and r['slot'] == SPOT[k] and same_car(r, a) for r in v['vehicles']):
-                continue                                # the spot holds this car already: applying again changes nothing
-            if fits and (pid, ambient, k) not in taken and (pid, ambient, k) not in reserved:
-                pick = (g, k)
-            spot = None                                 # else the first free spot, as below
-        if pick is not None:
-            pass
-        elif spot is None:
-            if not auto and not sh and not a.get('slot_model') and any(same_car(r, a) for r in v['vehicles']):
-                continue                                # owned already: applying the edit again changes nothing
-            prio = {'garage': 0, 'unavailable': 0, 'safehouse': 1, 'story': 1, 'edition': 2}
-            for g in sorted(garages, key=lambda g: (g['ambient'], prio.get(g['kind'], 3))):
-                if g['ambient']:
-                    # Predatuh (Dec 12): never outside parking, experimental or not. A car parked outside a safehouse can
-                    # crash the game when it spawns (PS5 tests, Dec 10-12) and ScooterBrothers can't deliver it.
-                    continue
-                if g['pid'] in NOT_IN_GAME:
-                    continue                            # nor into a garage the game doesn't show (NOT_IN_GAME)
-                for k in SPOT_ORDER[(g['capacity'], g['ambient'])]:
-                    if (g['pid'], g['ambient'], k) not in taken and (g['pid'], g['ambient'], k) not in reserved:
-                        pick = (g, k)
+    try:
+        for add_n, a in enumerate(req['add']):
+            if a['edition']:
+                continue
+            mode = _record_mode(a)
+            if a['plate'] is not None and mode != 'donor':
+                raise fl.FeatureError('bad_request')        # a plate goes in a record: a car without one has none
+            sh = a.get('shared')
+            if sh and MODELS[a['model']]['tag'] == 'edition':
+                import vehicleshare                         # SHARED CARS: an edition's car only into a save with the edition
+                if not vehicleshare.has_edition(v, MODELS[a['model']]['edition']):
+                    raise fl.FeatureError('share_edition_missing')
+            spot = a['spot']
+            pick, auto = None, bool(a.get('spot_auto')) and spot is not None
+            if auto:
+                pid, ambient, k = spot
+                g = next((x for x in garages if x['pid'] == pid and x['ambient'] == ambient), None)
+                fits = g is not None and k is not None and k < g['capacity'] and not ambient \
+                    and pid not in NOT_IN_GAME                                          # Predatuh: never outside parking
+                if fits and (pid, ambient, k) in taken and g['row'] is not None and not sh and not a.get('slot_model') and \
+                        any(r['parent_guid'] == g['row']['guid'] and r['slot'] == SPOT[k] and same_car(r, a) for r in v['vehicles']):
+                    continue                                # the spot holds this car already: applying again changes nothing
+                if fits and (pid, ambient, k) not in taken and (pid, ambient, k) not in reserved:
+                    pick = (g, k)
+                spot = None                                 # else the first free spot, as below
+            if pick is not None:
+                pass
+            elif spot is None:
+                if not auto and not sh and not a.get('slot_model') and any(same_car(r, a) for r in v['vehicles']):
+                    continue                                # owned already: applying the edit again changes nothing
+                prio = {'garage': 0, 'unavailable': 0, 'safehouse': 1, 'story': 1, 'edition': 2}
+                for g in sorted(garages, key=lambda g: (g['ambient'], prio.get(g['kind'], 3))):
+                    if g['ambient']:
+                        # Predatuh (Dec 12): never outside parking, experimental or not. A car parked outside a safehouse can
+                        # crash the game when it spawns (PS5 tests, Dec 10-12) and ScooterBrothers can't deliver it.
+                        continue
+                    if g['pid'] in NOT_IN_GAME:
+                        continue                            # nor into a garage the game doesn't show (NOT_IN_GAME)
+                    for k in SPOT_ORDER[(g['capacity'], g['ambient'])]:
+                        if (g['pid'], g['ambient'], k) not in taken and (g['pid'], g['ambient'], k) not in reserved:
+                            pick = (g, k)
+                            break
+                    if pick:
                         break
-                if pick:
-                    break
-            if pick is None:
-                # free spots left only in a story safehouse's parking, which takes a car only with experimental: say so
-                # rather than "no free spot" (woodstret, 1.51.0: the page showed those spots as Free)
-                if any((g['pid'], True, k) not in taken and (g['pid'], True, k) not in reserved for g in garages if g['ambient']
-                       for k in SPOT_ORDER[(g['capacity'], True)]):
-                    raise fl.FeatureError('parking_only')
-                raise fl.FeatureError('no_free_spot')
-        else:
-            pid, ambient, k = spot
-            if pid not in PROPERTIES:
-                raise fl.FeatureError('bad_spot')
-            if PROPERTIES[pid]['kind'] == 'impound':
-                raise fl.FeatureError('bad_spot')       # impound lots hold impounded cars, never parked ones
-            if pid not in owned and pid not in gives:
-                raise fl.FeatureError('not_owned')
-            if pid in owned and not owned[pid]['shape_ok']:
-                raise fl.FeatureError('garage_layout')
-            if ambient:
-                raise fl.FeatureError('parking_blocked')   # Predatuh (Dec 12): outside parking is never used, even when picked
-            gs = [g for g in garages if g['pid'] == pid and g['ambient'] == ambient]
-            if not gs:
-                raise fl.FeatureError('bad_spot')
-            g = gs[0]
-            if a.get('standout') and (g['kind'] != 'garage' or g['row'] is None):
-                raise fl.FeatureError('bad_spot', _standout_spot_why(pid, given=g['kind'] == 'garage'))
-            if k is None:
-                if not sh and not a.get('slot_model') and g['row'] is not None and any(r['parent_guid'] == g['row']['guid'] and same_car(r, a)
-                                                for r in v['vehicles']):
-                    continue                            # that garage holds the model already: applying again changes nothing
-                k = next((x for x in SPOT_ORDER[(g['capacity'], ambient)] if (pid, ambient, x) not in taken and (pid, ambient, x) not in reserved), None)
+                if pick is None:
+                    # free spots left only in a story safehouse's parking, which takes a car only with experimental: say so
+                    # rather than "no free spot" (woodstret, 1.51.0: the page showed those spots as Free)
+                    if any((g['pid'], True, k) not in taken and (g['pid'], True, k) not in reserved for g in garages if g['ambient']
+                           for k in SPOT_ORDER[(g['capacity'], True)]):
+                        raise fl.FeatureError('parking_only')
+                    raise fl.FeatureError('no_free_spot')
+            else:
+                pid, ambient, k = spot
+                if pid not in PROPERTIES:
+                    raise fl.FeatureError('bad_spot')
+                if PROPERTIES[pid]['kind'] == 'impound':
+                    raise fl.FeatureError('bad_spot')       # impound lots hold impounded cars, never parked ones
+                if pid not in owned and pid not in gives:
+                    raise fl.FeatureError('not_owned')
+                if pid in owned and not owned[pid]['shape_ok']:
+                    raise fl.FeatureError('garage_layout')
+                if ambient:
+                    raise fl.FeatureError('parking_blocked')   # Predatuh (Dec 12): outside parking is never used, even when picked
+                gs = [g for g in garages if g['pid'] == pid and g['ambient'] == ambient]
+                if not gs:
+                    raise fl.FeatureError('bad_spot')
+                g = gs[0]
+                if a.get('standout') and (g['kind'] != 'garage' or g['row'] is None):
+                    raise fl.FeatureError('bad_spot', _standout_spot_why(pid, given=g['kind'] == 'garage'))
                 if k is None:
+                    if not sh and not a.get('slot_model') and g['row'] is not None and any(r['parent_guid'] == g['row']['guid'] and same_car(r, a)
+                                                    for r in v['vehicles']):
+                        continue                            # that garage holds the model already: applying again changes nothing
+                    k = next((x for x in SPOT_ORDER[(g['capacity'], ambient)] if (pid, ambient, x) not in taken and (pid, ambient, x) not in reserved), None)
+                    if k is None:
+                        raise fl.FeatureError('spot_taken')
+                if k >= g['capacity']:
+                    raise fl.FeatureError('bad_spot')
+                if (pid, ambient, k) in taken:
+                    here = [r for r in v['vehicles'] if g['row'] is not None and r['parent_guid'] == g['row']['guid'] and r['slot'] == SPOT[k]]
+                    if sh:
+                        if here and _same_shared(v, ctx, here[0], sh):
+                            continue                        # the spot holds this shared car already: applying again changes nothing
+                        raise fl.FeatureError('spot_taken')
+                    if here and a.get('slot_model'):
+                        # AIRCRAFT CALLED WITH SCOOTERBROTHERS: the same one is the road car's ItemId over this aircraft's record
+                        # (a called standout: with the same preset and parts too)
+                        entry = ctx['records'].get(here[0]['cols'][V_KEY] & M32)
+                        so = a.get('standout')
+                        if here[0]['item'] == MODELS[a['slot_model']]['item'] and entry and \
+                                _record_model(_record_raw(entry)) == a['model'] and (
+                                    so is None or (here[0]['cols'][V_PRESET] & M32 == so['preset']
+                                                   and tuple(record_words(_record_raw(entry)) or ()) == tuple(so['parts']))):
+                            continue
+                        raise fl.FeatureError('spot_taken')
+                    if here and here[0]['item'] == MODELS[a['model']]['item']:
+                        so = a.get('standout')
+                        if so is None:
+                            if same_car(here[0], a):
+                                continue                    # the ordinary add treats the model, with its look, as the identity
+                            raise fl.FeatureError('spot_taken')   # 1.56.0: the plain car in a police look's spot, or the reverse
+                        # a Standout Vehicle is the same one only with the same preset, spec and parts in their order
+                        cols = here[0]['cols']
+                        entry = ctx['records'].get(cols[V_KEY] & M32)
+                        raw = _record_raw(entry) if entry else None
+                        if (cols[V_PRESET] & M32 == so['preset'] and raw
+                                and tuple(record_words(raw) or ()) == tuple(so['parts'])
+                                and struct.unpack_from('<II', raw, 16) == (so['spec'], so['model'])):
+                            continue
                     raise fl.FeatureError('spot_taken')
-            if k >= g['capacity']:
-                raise fl.FeatureError('bad_spot')
-            if (pid, ambient, k) in taken:
-                here = [r for r in v['vehicles'] if g['row'] is not None and r['parent_guid'] == g['row']['guid'] and r['slot'] == SPOT[k]]
-                if sh:
-                    if here and _same_shared(v, ctx, here[0], sh):
-                        continue                        # the spot holds this shared car already: applying again changes nothing
-                    raise fl.FeatureError('spot_taken')
-                if here and a.get('slot_model'):
-                    # AIRCRAFT CALLED WITH SCOOTERBROTHERS: the same one is the road car's ItemId over this aircraft's record
-                    # (a called standout: with the same preset and parts too)
-                    entry = ctx['records'].get(here[0]['cols'][V_KEY] & M32)
-                    so = a.get('standout')
-                    if here[0]['item'] == MODELS[a['slot_model']]['item'] and entry and \
-                            _record_model(_record_raw(entry)) == a['model'] and (
-                                so is None or (here[0]['cols'][V_PRESET] & M32 == so['preset']
-                                               and tuple(record_words(_record_raw(entry)) or ()) == tuple(so['parts']))):
-                        continue
-                    raise fl.FeatureError('spot_taken')
-                if here and here[0]['item'] == MODELS[a['model']]['item']:
-                    so = a.get('standout')
-                    if so is None:
-                        if same_car(here[0], a):
-                            continue                    # the ordinary add treats the model, with its look, as the identity
-                        raise fl.FeatureError('spot_taken')   # 1.56.0: the plain car in a police look's spot, or the reverse
-                    # a Standout Vehicle is the same one only with the same preset, spec and parts in their order
-                    cols = here[0]['cols']
-                    entry = ctx['records'].get(cols[V_KEY] & M32)
-                    raw = _record_raw(entry) if entry else None
-                    if (cols[V_PRESET] & M32 == so['preset'] and raw
-                            and tuple(record_words(raw) or ()) == tuple(so['parts'])
-                            and struct.unpack_from('<II', raw, 16) == (so['spec'], so['model'])):
-                        continue
-                raise fl.FeatureError('spot_taken')
-            pick = (g, k)
-        m_ed = MODELS[a['model']]['edition'] if MODELS[a['model']]['tag'] == 'edition' else ''
-        if m_ed and not sh and not req['experimental'] and not _has_edition(v, m_ed):
-            # EDITION ADD-ON CARS: an add-on's car into a save that shows no sign of the add-on, untested (#196)
-            raise fl.FeatureError('edition_not_owned', m_ed)
-        if mode == 'donor' and not req['experimental'] and not a.get('police') and not a.get('standout') and not sh and \
-                _gamebuild_gated(a['model'], _donor(a['model'], False)):
-            raise fl.FeatureError('experimental_only')  # GAME VARIANTS: a build from the game's configuration, untested
-        if mode == 'none' and not req['experimental']:
-            # no record (SaveKey 0): a shape the game never writes for an owned car, which spawns on its brake discs with
-            # no wheels (the Jugular, 1.40.2-1.43.7; CARS WITHOUT A RECORD in the module notes), so only on request. Checked
-            # after the no-op cases above, so applying an experimental edit again without the flag still changes nothing.
-            # A model that has a record and was asked for without one says so (no_record_asked, GitHub #196)
-            raise fl.FeatureError('no_record_asked' if a['record'] == 'none' and _donor(a['model'], False) is not None
-                                  else 'no_parts_record')
-        g, k = pick
-        taken.add((g['pid'], g['ambient'], k))
-        adds.append(dict(a, mode=mode, kind='garage', garage=g, k=k))
+                pick = (g, k)
+            m_ed = MODELS[a['model']]['edition'] if MODELS[a['model']]['tag'] == 'edition' else ''
+            if m_ed and not sh and not req['experimental'] and not _has_edition(v, m_ed):
+                # EDITION ADD-ON CARS: an add-on's car into a save that shows no sign of the add-on, untested (#196)
+                raise fl.FeatureError('edition_not_owned', m_ed)
+            if mode == 'donor' and not req['experimental'] and not a.get('police') and not a.get('standout') and not sh and \
+                    _gamebuild_gated(a['model'], _donor(a['model'], False)):
+                raise fl.FeatureError('experimental_only')  # GAME VARIANTS: a build from the game's configuration, untested
+            if mode == 'none' and not req['experimental']:
+                # no record (SaveKey 0): a shape the game never writes for an owned car, which spawns on its brake discs with
+                # no wheels (the Jugular, 1.40.2-1.43.7; CARS WITHOUT A RECORD in the module notes), so only on request. Checked
+                # after the no-op cases above, so applying an experimental edit again without the flag still changes nothing.
+                # A model that has a record and was asked for without one says so (no_record_asked, GitHub #196)
+                raise fl.FeatureError('no_record_asked' if a['record'] == 'none' and _donor(a['model'], False) is not None
+                                      else 'no_parts_record')
+            g, k = pick
+            taken.add((g['pid'], g['ambient'], k))
+            adds.append(dict(a, mode=mode, kind='garage', garage=g, k=k))
+    except fl.FeatureError as e:
+        _tag_spot_error(e, a, add_n)    # SPOT REFUSALS NAME THE CAR (PLE 1.6.8)
+        raise
     return gives, adds
 
 
