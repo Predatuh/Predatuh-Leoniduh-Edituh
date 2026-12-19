@@ -3617,14 +3617,16 @@
             <div class="mx-rms">${named.map(row).join('') || '<p class="muted small">Nothing to remove.</p>'}</div>
             ${unknown.length ? `<details style="margin-top:8px"><summary class="muted small">${unknown.length} police-only part${unknown.length === 1 ? '' : 's'} with no 3D model (what each does in the game isn’t known: remove one at a time to find, for example, a searchlight)</summary><div class="mx-rms">${unknown.map(row).join('')}</div></details>` : ''}
             ${R.removed.length ? `<div class="mo-sec" style="margin-top:10px">Coming off when you save</div><div class="mx-rms">${R.removed.map(x => `<div class="mx-rm"><span class="mx-rm-txt"><b>${esc(x.label)}</b><span class="muted small">${esc(x.name)}</span><code class="small">${x.w}</code></span><button class="btn small" data-act="mx-unrm" data-w="${x.w}">Put back</button></div>`).join('')}</div>` : ''}</div>`; })()}`;
-    const moreRows = list => list.length ? `<details ${X.slot && list.some(x => x.hash === X.slot) ? 'open' : ''}><summary class="muted small" style="margin-top:10px">More slots any car can try</summary>${list.map(slotRow).join('')}</details>` : '';
+    // 1.5.4 (Dec 19, Tanner: "remove all of these more slots you can try menus and just post the actual contents there"):
+    // the slots this car's own shop doesn't have are listed right in the group, no fold-out, and counted on its button
+    const moreRows = list => list.length ? list.map(slotRow).join('') : '';
     const mxClassic = () => `${own.map(slotRow).join('')}
           ${moreRows(more)}
           ${shopL.length ? `<div class="mo-sec" style="margin-top:12px">Shop options <span class="muted small">(plates, finishes, colors)</span></div>${shopL.map(shopRow).join('')}` : ''}
           ${cardTune()}${cardRimCol()}${cardEngine()}${cardLights()}${cardRemove()}`;
     const inCat = (name, c) => mxCatOf(name) === c && !MX_DUP.has(name);
     const catItems = c => ({own: own.filter(x => inCat(x.name, c)), more: more.filter(x => inCat(x.name, c)), shop: shopL.filter(x => inCat(x.slot, c))});
-    const catCount = c => { const z = catItems(c); return z.own.length + z.shop.length + (c === 'lights' ? Object.keys(LIGHTS).filter(k => lightShown(s.file, v, k)).length : 0) + (c === 'towing' && fifthOk(v) ? 1 : 0); };
+    const catCount = c => { const z = catItems(c); return z.own.length + z.more.length + z.shop.length + (c === 'lights' ? Object.keys(LIGHTS).filter(k => lightShown(s.file, v, k)).length : 0) + (c === 'towing' && fifthOk(v) ? 1 : 0); };
     const cardFifth = () => { if (!fifthOk(v)) return `<p class="muted small" style="margin:12px 0 0">The <b>5th wheel hitch</b> is only offered on the trucks it’s been tested on in the game. Your ${esc(v.appName || v.label)} has its normal hitch options above.</p>`;
       const on = fifthOn(s.file, v);
       return `<div class="card${on ? ' edited' : ''}" style="margin:0 0 12px;padding:14px"><div class="row"><h4 style="margin:0">5th wheel hitch</h4><span class="badge green">tested on a PS5</span></div>
@@ -5592,6 +5594,10 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    // 1.5.4 (Dec 19): hood stacks of another car sit on the hood in 3D; Mod shop groups without the "More slots" fold-out.
+    ['1.5.4', 'Dec 19, 2026', [
+      '<b>Hood stacks in 3D</b>: a hood stack from another car now sits on your car’s hood in the 3D view, in the same spot it has on its own car’s hood, instead of sinking into the body. The other car’s cut-out hood isn’t drawn any more, so your own hood stays. A rough placement, like the rest of the 3D.',
+      '<b>Mod shop groups show everything</b>: the “More slots any car can try” fold-out is gone; those slots are listed right in each group, and every group’s button shows how many it has (Towing used to show no number and look empty).']],
     // 1.5.3 (Dec 19): search boxes keep the cursor, the Guardian TX2 in Add a car, 3D wheel width and tire tread.
     ['1.5.3', 'Dec 19, 2026', [
       '<b>Search boxes work as you type</b>: the Add a car search (and every other box) no longer loses the cursor after a letter or when a list finishes loading.',

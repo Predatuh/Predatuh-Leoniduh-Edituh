@@ -13,6 +13,7 @@
 import * as G3 from '../garage3d.js';
 import {Viewer, Showroom, lowEnd, setBackdrops} from '../viewer3d.js';
 import {rigWheels} from './fitrig.js';
+import * as THREE from 'three';
 
 let CAT = null, LOADING = null;
 // each rim's share of its tire's height (ple/rimsizes.json r, measured from the 3D models): how the rig sizes a rim
@@ -64,6 +65,94 @@ export const HOOD_EXHAUST = {
   '2e33aab0': {from: 'Dorado', kind: 'stack', n: 1}, '3fde4e05': {from: 'Dorado', kind: 'stack', n: 2},
   '060ae03b': {from: 'Montagne XL', kind: 'stack', n: 1}, b4063c47: {from: 'Montagne XL', kind: 'stack', n: 2},
   '67ee009e': {from: "'81 Walton", kind: 'stack', n: 1}, b5be6a91: {from: "'32 Hustler", kind: 'zoomies', n: 1}};
+// HOOD STACKS ON ANOTHER CAR IN 3D (1.5.4, Dec 19, Tanner: "isolate the exhaust piece on the hood stacks and make them
+// spawn approximately where they will in game ... they spawn inside the vehicle most the time. i just want it to spawn on
+// the actual hood and get rid of the attached hood for the viewer"). A hood exhaust is two pieces in its car's files: the
+// cut-out hood panel (skinned to the bone "bonnet") and the stack (skinned to "engine_mesh"). The viewer puts a part of
+// another car on this car's bones of the same names (viewer3d.js fitForeign), so the stack hangs off this car's engine
+// bone at the height it had above its own car's engine: on a truck whose hood sits higher above the engine (the TX2) it
+// ends up under the hood. In the game it pokes out of the hood, so here: the hood panel of a foreign hood exhaust is not
+// shown (the car keeps its own hood), and the stack is lifted (or lowered) so the place where it came out of its own hood
+// sits on this car's hood, found by looking straight down at that spot. Front to back and side to side it goes to the
+// same place on this car's hood (its own hood = the meshes on this car's "bonnet" bone) as it had on its own car's hood.
+// A rough placement, like the rest of the 3D. kids: the assembly's files' objects (same
+// order as files); car: their parent.
+const boneNames = o => { const n = new Set(); o.traverse(m => { if (m.isSkinnedMesh) for (const b of m.skeleton?.bones || []) n.add(b.name); }); return n; };
+function rawMeshes(o) {          // the piece's shape where it sat on its own car (a skinned mesh's geometry is in that space)
+  const out = [];
+  o.traverse(m => { if (m.isMesh && m.geometry?.attributes?.position) { const r = new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({side: THREE.DoubleSide})); if (m.isSkinnedMesh) r.matrix.copy(m.bindMatrix); r.matrixAutoUpdate = false; r.updateMatrixWorld(true); out.push(r); } });
+  return out;
+}
+// this car's own hood in the car's space: the box of every vertex of its own meshes hung on its hood bone (a hood part:
+// "bonnet"; a hood in the body: "bonnet_mesh", or "bon_mesh" on the Guardian TX2)
+const HOOD_BONE = /^(bonnet|bonnet_mesh|bon_mesh)$/;
+function ownHoodBox(mine, inv) {
+  const box = new THREE.Box3(), v = new THREE.Vector3();
+  for (const k of mine) {
+    k.traverse(m => {
+      if (!m.isSkinnedMesh || m.visible === false || !m.geometry?.attributes?.skinIndex) return;
+      const bis = new Set((m.skeleton?.bones || []).map((b, i) => HOOD_BONE.test(b.name) ? i : -1).filter(i => i >= 0));
+      if (!bis.size) return;
+      const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight;
+      for (let i = 0; i < si.count; i++) for (let q = 0; q < 4; q++) if (bis.has(si.getComponent(i, q)) && (!sw || sw.getComponent(i, q) > 0.5)) {
+        m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv); box.expandByPoint(v); break; }
+    });
+  }
+  return box;
+}
+export function placeHoodStacks(car, kids, files) {
+  const groups = {};
+  files.forEach((f, i) => { if (f.foreign && f.part && HOOD_EXHAUST[f.part] && kids[i]) (groups[f.part] ||= []).push(kids[i]); });
+  if (!Object.keys(groups).length) return 0;
+  car.updateMatrixWorld(true);
+  // this car's own pieces (not another car's parts, not wheels): the assembly's files say which (the viewer isn't told)
+  const mine = kids.filter((k, i) => k && !files[i]?.foreign && files[i]?.role !== 'wheel' && files[i]?.role !== 'decal'), ownBody = [];
+  for (const k of mine) k.traverse(m => { if (m.isMesh && m.visible !== false) ownBody.push(m); });
+  const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), inv = new THREE.Matrix4().copy(car.matrixWorld).invert();
+  const hood = ownHoodBox(mine, inv);
+  let placed = 0;
+  for (const objs of Object.values(groups)) {
+    const panels = objs.filter(o => { const b = boneNames(o); return b.has('bonnet') && !b.has('engine_mesh') && !b.has('engineblock'); });
+    const stacks = objs.filter(o => !panels.includes(o));
+    for (const o of panels) o.userData.hoodPanel = true;          // show() keeps these hidden
+    if (!stacks.length) continue;
+    // where the stack came out of its own hood, in its own car's space: its top's centre, looking down onto its hood panel
+    const raw = stacks.flatMap(rawMeshes), rb = new THREE.Box3();
+    for (const m of raw) rb.union(new THREE.Box3().setFromObject(m));
+    if (rb.isEmpty()) continue;
+    const top = new THREE.Box3(); const v = new THREE.Vector3(), cut = rb.max.y - (rb.max.y - rb.min.y) * 0.15;
+    for (const m of raw) { const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld); if (v.y >= cut) top.expandByPoint(v); } }
+    const c = top.isEmpty() ? rb.getCenter(new THREE.Vector3()) : top.getCenter(new THREE.Vector3());
+    let exitY = rb.max.y - Math.min(0.25, (rb.max.y - rb.min.y) * 0.3);   // no hood panel: about a hand below the top
+    const pRaw = panels.flatMap(rawMeshes);
+    if (pRaw.length) { ray.set(new THREE.Vector3(c.x, rb.max.y + 2, c.z), down); const h = ray.intersectObjects(pRaw, false)[0]; if (h) exitY = h.point.y; }
+    // where that spot is now (the viewer moved the stack onto this car's engine bone): the stack's box moved by as much
+    const now = new THREE.Box3();
+    for (const o of stacks) now.union(new THREE.Box3().setFromObject(o, true).applyMatrix4(inv));
+    if (now.isEmpty()) continue;
+    const d = now.min.clone().sub(rb.min), exit = new THREE.Vector3(c.x, exitY, c.z).add(d);
+    // the same place on this car's hood as on its own car's hood (as far back and as far off centre, in proportion), when
+    // both hoods are known; otherwise where this car's engine bone put it
+    const target = exit.clone();
+    const pb = new THREE.Box3(); for (const m of pRaw) pb.union(new THREE.Box3().setFromObject(m));
+    if (!pb.isEmpty() && !hood.isEmpty() && pb.max.z - pb.min.z > 0.2 && hood.max.z - hood.min.z > 0.2) {
+      const tz = (c.z - pb.min.z) / (pb.max.z - pb.min.z), hx = (pb.max.x - pb.min.x) / 2, tx = hx > 0.05 ? c.x / hx : 0;
+      target.z = hood.min.z + Math.max(0.08, Math.min(0.92, tz)) * (hood.max.z - hood.min.z);
+      target.x = (hood.min.x + hood.max.x) / 2 + Math.max(-0.85, Math.min(0.85, tx)) * (hood.max.x - hood.min.x) / 2;
+    }
+    // this car's hood under it (in the car's space), looking down from well above the roof
+    const look = at => { ray.set(at.clone().setY(Math.max(now.max.y, hood.isEmpty() ? 0 : hood.max.y) + 3).applyMatrix4(car.matrixWorld), down);
+      const h = ray.intersectObjects(ownBody, false).find(x => x.object.visible !== false); return h ? h.point.clone().applyMatrix4(inv).y : null; };
+    let hoodY = look(target);
+    if (hoodY == null && !target.equals(exit)) { target.copy(exit); hoodY = look(target); }
+    if (hoodY == null) continue;
+    const dv = new THREE.Vector3(target.x - exit.x, hoodY - exit.y, target.z - exit.z);
+    if (Math.abs(dv.y) > 1.5 || Math.hypot(dv.x, dv.z) > 2.5) continue;   // something odd was hit: leave it where the bone put it
+    for (const o of stacks) { o.position.add(dv); o.updateMatrixWorld(true); o.traverse(m => { if (m.isSkinnedMesh) { m.computeBoundingBox(); m.computeBoundingSphere(); } }); }
+    placed++;
+  }
+  return placed;
+}
 export const hoodLabel = part => { const h = HOOD_EXHAUST[part]; return h ? (h.kind === 'zoomies' ? 'Hood exit zoomies' : 'Hood stack' + (h.n > 1 ? ' (2nd version)' : '')) : null; };
 // A CAR'S STOCK PIPES are part of its body, not a part: the triangles on the bones every one of its own exhaust options
 // hides (the bones are named exhaust, exhaust_2…: 137 cars). No other part of the car hides them, and an exhaust from
@@ -264,6 +353,9 @@ export class Mod3D {
     });
     // a part that floats is shown, as the game shows it (viewer3d.js would hide a piece away from the body)
     for (const k of kids) k.visible = true;
+    // 1.5.4: a hood stack of another car sits on this car's hood, without its own car's cut-out hood panel
+    try { placeHoodStacks(root, kids, a.files); } catch (e) { console.warn('hood stack', e); }
+    for (const k of kids) if (k.userData.hoodPanel) k.visible = false;
     // THE FITMENT RIG (Dec 14): every wheel on this car's hubs, another car's rims sized to this car's tire, and the
     // Tuning page's ride height, camber and offset on them. If it can't (no hubs found), the old snap
     let rig = null;
@@ -453,6 +545,8 @@ async function carPump() {
         a.files.forEach((f, i) => { if (f.role === 'wheel' && !f.foreign) own.push(kids[i]); else if (f.foreign && f.wheel) moving.push(kids[i]); });
         if (moving.length && own.length) snapWheels(own, moving);
         for (const k of kids) k.visible = true;
+        try { placeHoodStacks(root, kids, a.files); } catch {}
+        for (const k of kids) if (k.userData.hoodPanel) k.visible = false;
         CSHOW.setSpin?.(false);
         CSHOW.zoom?.(1.12);
         url = shot(CSHOW);
