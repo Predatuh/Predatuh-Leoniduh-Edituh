@@ -1252,7 +1252,7 @@
         <div class="nm">${esc(v.label)}</div><div class="meta">${esc(spotText(G, v))}</div>
         <div class="tags">${isFav('cars', carFavKey(v)) ? '<span class="badge pink" title="Favorite">♥</span>' : ''}${v.plate ? `<span class="plate">${esc(v.plate)}</span>` : ''}${v.trackerKind ? '<span class="badge orange">tracker</span>' : ''}${v.tagged ? '<span class="badge red">red tag</span>' : ''}${edited && !del ? '<span class="badge yellow">edited</span>' : ''}${del ? `<span class="badge red">${by ? 'replaced' : 'deleted'} when you save</span>` : ''}</div>
         ${del ? `<div class="car-go"><span class="muted small" style="flex:1">${by ? `A new ${esc(catIndex(G).get(by.model)?.label || 'car')} goes in its spot.` : 'Comes out of your save when you save.'}</span><button class="btn small" data-act="g-del-undo" data-key="${esc(v.key)}">Undo</button></div>`
-          : tunable || canDelete(v) ? `<div class="car-go">${tunable ? `<button class="btn small primary" data-act="go-car" data-to="mods" data-key="${esc(v.key)}">Mod shop</button><button class="btn small" data-act="go-car" data-to="tune" data-key="${esc(v.key)}">Tuning</button>` : ''}${canDelete(v) ? `<button class="btn small danger icon car-del-btn" data-act="g-del" data-key="${esc(v.key)}" title="Delete this car from your garage" aria-label="Delete ${esc(v.appName || v.label)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>` : ''}</div>` : ''}</div>`;
+          : tunable || canDelete(v) ? `<div class="car-go">${tunable ? `<button class="btn small primary" data-act="go-car" data-to="mods" data-key="${esc(v.key)}">Mod shop</button><button class="btn small" data-act="go-car" data-to="tune" data-key="${esc(v.key)}">Tuning</button>` : ''}${canDelete(v) ? `<button class="btn small danger icon car-del-btn" data-act="g-del" data-key="${esc(v.key)}" title="Delete this car from your garage" aria-label="Delete ${esc(v.appName || v.label)}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8.2 8.2l7.6 7.6M15.8 8.2l-7.6 7.6" stroke-width="2.6"/></svg></button>` : ''}</div>` : ''}</div>`;
     }).join('');
     // CARS YOU PICKED (Dec 12): where each goes, and Tune it right away (no saving first)
     const pendCard = c => { const i = +c.pick.slice(1), where = c.buildOnly ? '<b>Build only</b>: not going in this save' : c.replaces ? `In place of your ${esc(carOf(s.file, c.replaces)?.label || 'car')}` : c.spotId ? `Goes in ${esc(spotName(G, c.spotId))}` : c.standout ? 'Goes in the spot you picked' : '<span class="red-t">No free garage spot</span>';
@@ -5649,6 +5649,9 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    // 1.6.6 (Dec 19): delete buttons show an X instead of a trash can.
+    ['1.6.6', 'Dec 19, 2026', [
+      '<b>Delete buttons</b> show a red <b>X</b> in a circle instead of a trash can (the delete button on your Garage cars, and every delete / remove button in the classic editor).']],
     // 1.6.5 (Dec 19): Tow truck has its own Mod shop tab.
     ['1.6.5', 'Dec 19, 2026', [
       '<b>Tow truck tab</b>: on the trucks the tow truck backs fit (’80 Yankee, ’97 Benson, Biff, D7700, Iota, MB2-10, Mule, Rubble), the Mod shop has its own <b>Tow truck</b> tab with the wrecker, flatbed and box body and the truck’s Truck bed list, instead of them being under Body parts.']],
@@ -5714,7 +5717,7 @@
     ['1.4.7', 'Dec 17, 2026', [
       '<b>Kodak’s chain</b> on Character swap: Kodak’s look now has its own box for his chain. It goes into the outfit Jason has on, in place of a necklace he wears there; his other clothes stay. It starts unticked: not tested on a PS5 yet.']],
     ['1.4.6', 'Dec 17, 2026', [
-      '<b>Delete a car</b>: a bin button on every car in your garages. It comes out of your save when you save, and its spot is free for a new car right away. <b>Undo</b> on its card puts it back until then.',
+      '<b>Delete a car</b>: a delete (X) button on every car in your garages. It comes out of your save when you save, and its spot is free for a new car right away. <b>Undo</b> on its card puts it back until then.',
       '<b>Garages full?</b> You can still add a car: pick one of your cars to <b>replace</b> (listed by garage), or <b>build it and save it to My Builds</b> without adding it to the save.',
       '<b>My Builds</b> has its own page in the left menu, under Add a car.']],
     ['1.4.5', 'Dec 17, 2026', [
