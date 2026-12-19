@@ -3333,6 +3333,39 @@
       ${marshall ? '<p class="muted small">On the Marshall the bed rack is taken off too: with it on, the trailer can’t hook up.</p>' : ''}
       <div class="row end" style="margin-top:14px"><a class="btn small" href="#/tune" data-act="modal-close">Open Tuning</a><button class="btn small primary lit" data-act="modal-close">Got it</button></div></div>`);
   }
+  // ---- TOW TRUCK BACKS (1.6.4; PS5 t106, Dec 19 2026). The '80 Yankee's whole back is ONE part in the truckbed slot
+  // (bone cmnb_truckbed_attach): 1f527e9a wrecker (boom + hook), e5ad64b7 flatbed, 68a0f7a2 box body. On the work trucks
+  // that share that mount it worked on a PS5 (Benson, Biff, D7700, Iota, MB2-10, Mule, Rubble); on pickups (Sandking XT,
+  // Sandking XL, Bison 3800: the pickup bed mount) it spawned inside the cab, so they're only offered on the tested trucks.
+  // The Iota's cargo boxes (its part in slot e8ea14fc, the slot the Yankee's box version uses for cargo) stayed with a
+  // wrecker on, so a wrecker or flatbed takes the truck's e8ea14fc part off too.
+  const TOW_BEDS = [['1f527e9a', 'Wrecker', 'the tow truck boom and hook'], ['e5ad64b7', 'Flatbed', 'a flatbed with a headache rack'], ['68a0f7a2', 'Box body', 'a box truck back']];
+  const TOW_BED_SET = new Set(TOW_BEDS.map(x => x[0])), TOW_CARGO = 'e8ea14fc', YANKEE = 'b12314e0';
+  const TOW_OK = {'b12314e0': "'80 Yankee", '7a61b330': "'97 Benson", '32b91ae8': 'Biff', '02e19879': 'D7700', '2954a08a': 'Iota',
+    '9c46d824': 'MB2-10', '35ed670b': 'Mule', '9a5b1dcc': 'Rubble'};
+  Object.assign(PART_LABEL, {'1f527e9a': 'Tow truck wrecker (boom and hook)', 'e5ad64b7': 'Flatbed (the ’80 Yankee’s)', '68a0f7a2': 'Box body (the ’80 Yankee’s)'});
+  const towOk = v => !!TOW_OK[String(v?.model || '').toLowerCase()];
+  function towBedNow(file, v) {
+    const C = M3S.ready(), tb = C.slotByName.truckbed; if (!tb) return null;
+    const sw = draft(file).garage.swap[v.key]?.[tb.hash];
+    if (sw) return sw.part;
+    const m = (G => (G?.mods?.models?.[v.model] || []).find(x => x.hash === tb.hash || x.slot === 'truckbed'))(S.garage[file]);
+    const mod = m && draft(file).garage.mods[v.key]?.[m.slot]; if (mod !== undefined) return mod;
+    return (v.partWords || v.mods?.words || []).find(w => C.garage[v.model]?.mods[w]?.slot === tb.hash || (C.byPart[w] || []).some(x => x.slot === tb.hash)) || null;
+  }
+  function towCargo(file, v, part) {      // a wrecker or flatbed: the truck's cargo part (slot e8ea14fc) comes off too
+    const C = M3S.ready(), g = draft(file).garage, words = v.partWords || v.mods?.words || [];
+    const cargo = words.filter(w => C.garage[v.model]?.mods[w]?.slot === TOW_CARGO);
+    for (const w of cargo) {
+      if (part && part !== '68a0f7a2') (g.swap[v.key] ||= {})['rm:' + w] = {part: null, add: [], remove: [w], slot: 'remove', label: 'Cargo', name: 'the cargo in the back (' + w + ')'};
+      else if (g.swap[v.key]) { delete g.swap[v.key]['rm:' + w]; if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key]; }
+    }
+    saveDraft(); return cargo.length;
+  }
+  function towSet(file, v, part) {
+    const C = M3S.ready(), tb = C.slotByName.truckbed; if (!tb) return 0;
+    mxUse(file, v, tb.hash, part); return towCargo(file, v, part);
+  }
   function mxSlots(v) {
     const C = M3S.ready(), gv = C.garage[v.model], seen = new Set(), out = [];
     for (const m of Object.values(gv?.mods || {})) { if (C.slots[m.slot] && !seen.has(m.slot)) { seen.add(m.slot); out.push(C.slots[m.slot]); } }
@@ -3482,6 +3515,7 @@
       let list = sl.parts.filter(p => (!X.only3d || NO3D() || p.pieces) && (!q || p.modelName.toLowerCase().includes(q) || p.part.includes(q) || (NOTE(p.part)?.label || '').toLowerCase().includes(q) || (M3S.hoodLabel(p.part) || '').toLowerCase().includes(q)));
       const seen = new Set(); list = list.filter(p => !seen.has(p.part) && seen.add(p.part));
       if (sl.name === 'towing' && !fifthOk(v)) list = list.filter(p => p.part !== FIFTH_HITCH);   // 1.5.2: only on the tested trucks
+      if (sl.name === 'truckbed' && !towOk(v)) list = list.filter(p => !TOW_BED_SET.has(p.part) || C.garage[v.model]?.mods[p.part]);   // 1.6.4: the Yankee's backs only on the tested work trucks
       if (['rims', 'rims_rear'].includes(sl.name)) rimSizes();
       if (sl.name === 'rims' && isDually(v.model) && X.dually !== false) list = list.filter(p => duallyRim(p.part));
       // RIM TYPE (Save Garage 1.56's rim groups: the shop's own sections, donk, off-road, lowrider…)
@@ -3632,18 +3666,24 @@
           ${cardTune()}${cardRimCol()}${cardEngine()}${cardLights()}${cardRemove()}`;
     const inCat = (name, c) => mxCatOf(name) === c && !MX_DUP.has(name);
     const catItems = c => ({own: own.filter(x => inCat(x.name, c)), more: more.filter(x => inCat(x.name, c)), shop: shopL.filter(x => inCat(x.slot, c))});
-    const catCount = c => { const z = catItems(c); return z.own.length + z.more.length + z.shop.length + (c === 'lights' ? Object.keys(LIGHTS).filter(k => lightShown(s.file, v, k)).length : 0) + (c === 'towing' && fifthOk(v) ? 1 : 0); };
+    const catCount = c => { const z = catItems(c); return z.own.length + z.more.length + z.shop.length + (c === 'lights' ? Object.keys(LIGHTS).filter(k => lightShown(s.file, v, k)).length : 0) + (c === 'towing' && fifthOk(v) ? 1 : 0) + (c === 'body' && towOk(v) ? 1 : 0); };
     const cardFifth = () => { if (!fifthOk(v)) return `<p class="muted small" style="margin:12px 0 0">The <b>5th wheel hitch</b> is only offered on the trucks it’s been tested on in the game. Your ${esc(v.appName || v.label)} has its normal hitch options above.</p>`;
       const on = fifthOn(s.file, v);
       return `<div class="card${on ? ' edited' : ''}" style="margin:0 0 12px;padding:14px"><div class="row"><h4 style="margin:0">5th wheel hitch</h4><span class="badge green">tested on a PS5</span></div>
         <div class="row" style="margin:10px 0 0;gap:12px;align-items:center">${mxPic(FIFTH_HITCH, '50a8bee2')}<div style="flex:1"><p class="small" style="margin:0">The Bison 3800’s gooseneck / fifth wheel hitch in the bed, so your ${esc(v.appName || v.label)} can pull a gooseneck trailer. It takes the place of the truck’s own hitch.</p>
         <p class="muted small" style="margin:6px 0 0">Most trucks’ rear has to be lowered to hook up a trailer easily (Tuning → ride height).</p></div></div>
         <div class="row" style="margin-top:10px">${on ? `<button class="btn small" data-act="mx-fifth" data-on="0">Take it off</button>` : `<button class="btn small primary lit" data-act="mx-fifth" data-on="1">Put on the 5th wheel hitch</button>`}</div></div>`; };
+    const cardTow = () => { if (!towOk(v)) return ''; const now = towBedNow(s.file, v), pend = !!draft(s.file).garage.swap[v.key]?.[M3S.ready().slotByName.truckbed?.hash];
+      return `<div class="card${pend ? ' edited' : ''}" style="margin:0 0 12px;padding:14px"><div class="row"><h4 style="margin:0">Tow truck backs</h4><span class="badge green">tested on a PS5</span></div>
+        <p class="small" style="margin:8px 0 10px">The ’80 Yankee’s backs fit your ${esc(v.appName || v.label)}: the wrecker with its boom and hook, the flatbed or the box body. The one you pick takes the place of the truck’s own back.${String(v.model).toLowerCase() === '2954a08a' ? ' On the Iota, a wrecker or flatbed takes the cargo boxes out of the back too.' : ''}</p>
+        <div class="mx-parts mx-tows">${TOW_BEDS.map(([w, l, d]) => `<div class="mxp${now === w ? ' cur' : ''}" style="cursor:default">${mxPic(w, YANKEE)}<b>${esc(l)}</b><span class="muted small">${esc(d)}</span>
+          ${now === w ? '<span class="mxp-state on">✓ On your truck</span>' : `<div class="mxp-acts"><button class="btn small primary lit" data-act="mx-tow" data-part="${w}">Use this</button></div>`}</div>`).join('')}</div>
+        ${pend ? '<div class="row" style="margin-top:10px"><button class="btn small" data-act="mx-tow" data-part="">Undo: keep its back as it is</button></div>' : ''}</div>`; };
     const mxCatBar = `<div class="mx-cats">${MX_CATS.map(([k, l]) => { const n = k === 'remove' ? null : catCount(k); return `<button class="mx-cat${mxMode === k ? ' on' : ''}" data-act="mx-cat" data-c="${k}">${esc(l)}${n ? ` <span>${n}</span>` : ''}</button>`; }).join('')}
       <button class="mx-cat classic${mxMode === 'classic' ? ' on' : ''}" data-act="mx-cat" data-c="classic">Classic all parts list</button></div>`;
     const mxCatView = () => {
       if (mxMode === 'remove') return cardRemove();
-      const z = catItems(mxMode), rows = (mxMode === 'towing' && fifthOk(v) ? cardFifth() : '') + z.own.map(slotRow).join('') + z.shop.map(shopRow).join('') + moreRows(z.more);
+      const z = catItems(mxMode), rows = (mxMode === 'towing' && fifthOk(v) ? cardFifth() : '') + (mxMode === 'body' ? cardTow() : '') + z.own.map(slotRow).join('') + z.shop.map(shopRow).join('') + moreRows(z.more);
       const extra = mxMode === 'wheels' ? cardTune() + cardRimCol()
         : mxMode === 'lights' ? cardLights()
         : mxMode === 'towing' && !fifthOk(v) ? cardFifth()
@@ -5606,6 +5646,9 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    // 1.6.4 (Dec 19): the '80 Yankee's backs on the work trucks they worked on (PS5 t106).
+    ['1.6.4', 'Dec 19, 2026', [
+      '<b>Tow truck backs</b>: the ’80 Yankee’s wrecker (boom and hook), flatbed and box body can go on the ’97 Benson, Biff, D7700, Iota, MB2-10, Mule and Rubble (Mod shop → Body parts → Tow truck backs). Tested on a PS5. On the Iota the cargo boxes come out with a wrecker or flatbed. Not offered on pickups: there the back spawned inside the cab.']],
     // 1.6.3 (Dec 19): offset in 3D pushes the wheels out a bit more.
     ['1.6.3', 'Dec 19, 2026', [
       '<b>Wheel offset in 3D</b>: pushes the wheels out a little more (about 3 more inches at +15), matched to the in-game photo.']],
@@ -6390,6 +6433,12 @@
       case 'bad-unforce': { delete draft(b.dataset.file).garage.force[b.dataset.key]; saveDraft(); render(true); break; }
       case 'mx-prev': S.mx.prev = b.dataset.part; render(); break;
       case 'mx-unprev': S.mx.prev = null; render(); break;
+      case 'mx-tow': { const v = carOf(s.file, S.mx.key); if (!v || !towOk(v)) break; const part = b.dataset.part;
+        if (!part) { const C = M3().ready(), tb = C.slotByName.truckbed, g = draft(s.file).garage;
+          if (tb && g.swap[v.key]) { delete g.swap[v.key][tb.hash]; if (!Object.keys(g.swap[v.key]).length) delete g.swap[v.key]; }
+          towCargo(s.file, v, null); M3SIG = ''; render(true); break; }
+        const n = towSet(s.file, v, part); M3SIG = ''; render(true);
+        toast(`${TOW_BEDS.find(x => x[0] === part)[1]} added.${n && part !== '68a0f7a2' ? ' The cargo in the back comes out too.' : ''} Save it on Save & download.`, 'green', 6000); break; }
       case 'mx-fifth': { const v = carOf(s.file, S.mx.key); if (!v || !fifthOk(v)) break; const on = b.dataset.on === '1'; fifthSet(s.file, v, on); M3SIG = ''; render(true); if (on) fifthPopup(v); break; }
       case 'mx-use': case 'mx-none': { const v = carOf(s.file, S.mx.key);
         const part = a === 'mx-none' ? null : b.dataset.part, tn = v && draft(s.file).garage.swap[v.key]?.['tune:tire'], sln = v && S.mx.slot && M3().ready().slots[S.mx.slot]?.name;
@@ -6401,6 +6450,7 @@
             toast(`${M3S.hoodLabel(part)} added.${gone ? ` Your ${v.label}’s other exhaust part${gone > 1 ? 's come' : ' comes'} off.` : ''} ${c.known ? (c.all ? 'It should hide the stock exhaust too.' : 'Some of the stock exhaust may stay: it’s part of the body.') : ''} Save it on Save & download.`, c.known && !c.all ? 'orange' : 'green', 9000);
           } else toast('Added to your edits. Save it on Save & download.', 'green');
           if (part === FIFTH_HITCH && fifthOk(v)) { fifthSet(s.file, v, true); M3SIG = ''; render(); fifthPopup(v); break; }
+          if (towOk(v) && M3().ready().slots[S.mx.slot]?.name === 'truckbed') towCargo(s.file, v, part);   // 1.6.4: the Iota's cargo with a wrecker / flatbed
           render(); } break; }
       case 'mx-kit': { const G = S.garage[s.file], v = carOf(s.file, b.dataset.key), id = b.dataset.id; if (!v || !ADDONS[id]) break;
         const on = addonOn(s.file, v, id), by = on ? null : addonBlockedBy(s.file, v, id);

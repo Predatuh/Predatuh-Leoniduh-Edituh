@@ -1073,3 +1073,5 @@ html[data-theme="flat-light"] .rp-car, html[data-theme="flat-sand"] .rp-car { ba
 .cs-mix { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 12px; }
 .cs-mix label { display: flex; flex-direction: column; gap: 4px; }
 .cs-mix select { width: 100%; }
+/* 1.6.4: Tow truck backs card */
+.mx-tows { max-height: none; overflow: visible; }
