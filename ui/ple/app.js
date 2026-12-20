@@ -5878,6 +5878,10 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    // 1.6.16 (Dec 20, a player's screenshot: + Add on Add a car said "Paste a Kerosene line or a character dump first."):
+    // more5.js's Add a character used the same button name (ac-add) as Add a car, and took its clicks (since 1.6.11).
+    ['1.6.16', 'Dec 20, 2026', [
+      'Fixed: <b>+ Add</b> on Add a car said “Paste a Kerosene line or a character dump first.” instead of adding the car.']],
     // 1.6.15 (Dec 20, Tanner: "a livery browser. Has every one in the game with a pic of it and what car it comes on").
     ['1.6.15', 'Dec 20, 2026', [
       '<b>Liveries</b>: a new <b>Liveries</b> tab in the Mod shop (next to Paint & finishes) on every car, with <b>every livery in the game</b>: 1,348 liveries and 2,417 livery designs from 268 vehicles. Each one shows the car it comes on and a picture of it on that car (when the 3D files have one). Search by car, make or livery name, show only ones with a picture, or only liveries or only designs. Your car’s own liveries come first. <b>Liveries from other cars aren’t tested</b>: they’re made for their own car’s body, so on yours one may sit wrong, look stretched or not show, and the car may not spawn. Keep a backup of your save.']],

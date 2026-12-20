@@ -35,12 +35,12 @@
     const res = !r ? '' : r.refused
       ? `<div class="note yellow">${esc(r.refused === 'no_kits' ? 'None of the kits in that paste can be placed in a look. Nothing was added.' : r.refused === 'too_many' ? `You can keep up to ${r.detail || 16} added characters at once. Remove one first.` : 'That isn’t a character line or dump the editor can read.')}</div>`
       : r.ok ? `<div class="note green">${(r.added || []).map(x => `<b>${esc(x.look?.name || x.look?.id || 'Character')}</b> added${x.model ? ` (${esc(x.model)})` : ''}.${x.dropped?.length ? ` ${x.dropped.length} kit${x.dropped.length === 1 ? ' was' : 's were'} left out: ${esc([...new Set(x.dropped.map(d => DROP[d.reason] || d.reason))].join('; '))}.` : ''}`).join('<br>')} Find ${(r.added || []).length === 1 ? 'it' : 'them'} at the top of the looks below and press Use this look.</div>` : '';
-    const list = added.length ? `<div class="stack" style="margin-top:10px">${added.map(p => `<div class="mo-row"><div class="grow"><b>${esc(p.name || p.id)}</b>${p.model ? ` <span class="muted small">${esc(p.model)}</span>` : ''}</div><button class="btn small danger" data-act="ac-rm" data-who="${who}" data-id="${esc(p.id)}">Remove</button></div>`).join('')}
-      <div class="row"><button class="btn small" data-act="ac-clear" data-who="${who}">Remove all added characters</button></div></div>` : '';
+    const list = added.length ? `<div class="stack" style="margin-top:10px">${added.map(p => `<div class="mo-row"><div class="grow"><b>${esc(p.name || p.id)}</b>${p.model ? ` <span class="muted small">${esc(p.model)}</span>` : ''}</div><button class="btn small danger" data-act="kero-rm" data-who="${who}" data-id="${esc(p.id)}">Remove</button></div>`).join('')}
+      <div class="row"><button class="btn small" data-act="kero-clear" data-who="${who}">Remove all added characters</button></div></div>` : '';
     return fold('cs-addc', `<b>Add a character from a Kerosene line or dump</b> ${risk('experimental')}${added.length ? ` <span class="badge cyan">${added.length} added</span>` : ''}`, `<div style="padding:10px 0">
       <p class="muted small">Paste the line Kerosene saves under Model Changer → Saved NPCs (<code>npc.1=cs_vicki|look:2,=…</code>). A SixNG or Vice Outfit JSON character dump works too. Only the face, hair and body kits the editor knows are used: clothes and make-up from the paste aren’t written. Added characters stay until you close the app or open another save; they go into your save only if you pick one and save.</p>
-      <textarea id="ac-text" data-keep rows="4" spellcheck="false" placeholder="npc.1=cs_vicki|look:2,=25F7F467:E42FA6F7,…" style="width:100%;font-family:monospace">${esc(AC.text)}</textarea>
-      <div class="row" style="margin-top:8px"><input type="text" id="ac-name" data-keep maxlength="80" placeholder="Name for the list (optional)" value="${esc(AC.name)}" style="flex:1"><button class="btn small go" data-act="ac-add" data-who="${who}" ${AC.busy ? 'disabled' : ''}>${AC.busy ? '<span class="spin"></span> Adding…' : `Add for ${WHO[who]}`}</button></div>
+      <textarea id="kero-text" data-keep rows="4" spellcheck="false" placeholder="npc.1=cs_vicki|look:2,=25F7F467:E42FA6F7,…" style="width:100%;font-family:monospace">${esc(AC.text)}</textarea>
+      <div class="row" style="margin-top:8px"><input type="text" id="kero-name" data-keep maxlength="80" placeholder="Name for the list (optional)" value="${esc(AC.name)}" style="flex:1"><button class="btn small go" data-act="kero-add" data-who="${who}" ${AC.busy ? 'disabled' : ''}>${AC.busy ? '<span class="spin"></span> Adding…' : `Add for ${WHO[who]}`}</button></div>
       ${res}${list}</div>`, !!added.length);
   }
 
@@ -206,18 +206,18 @@
   CLICKS.push(async (a, b) => {
     const f = P.slot()?.file;
     switch (a) {
-      case 'ac-add': {
+      case 'kero-add': {
         const who = b.dataset.who === 'jason' ? 'jason' : 'lucia';
-        AC.text = document.getElementById('ac-text')?.value ?? AC.text; AC.name = document.getElementById('ac-name')?.value ?? AC.name;
+        AC.text = document.getElementById('kero-text')?.value ?? AC.text; AC.name = document.getElementById('kero-name')?.value ?? AC.name;
         if (!AC.text.trim()) { toast('Paste a Kerosene line or a character dump first.', 'yellow'); return true; }
         AC.busy = true; rerender();
         try { const r = await custom({who, dump: AC.text, name: AC.name}); AC.r = r; AC.rWho = who; if (r?.ok) { AC.text = ''; AC.name = ''; toast(`${(r.added || []).length === 1 ? 'Character' : 'Characters'} added to ${WHO[who]}’s looks. Pick one and save to write it.`, 'green'); } }
         catch (e) { toast(errText(e), 'red'); }
         AC.busy = false; rerender(); return true;
       }
-      case 'ac-rm': case 'ac-clear': {
+      case 'kero-rm': case 'kero-clear': {
         const who = b.dataset.who === 'jason' ? 'jason' : 'lucia';
-        try { await custom(a === 'ac-clear' ? {who, clear: true} : {who, remove: b.dataset.id}); AC.r = null;
+        try { await custom(a === 'kero-clear' ? {who, clear: true} : {who, remove: b.dataset.id}); AC.r = null;
           const pick = f && X(f).charLooks?.[who];   // a removed look that was picked comes off the pick too
           if (pick?.preset && !Object.values(AC.added).flat().some(p => p.id === pick.preset) && String(pick.preset).startsWith('import_')) { delete X(f).charLooks[who]; prune(X(f)); save(); }
         } catch (e) { toast(errText(e), 'red'); }
@@ -245,8 +245,8 @@
     return false;
   });
   INPUTS.push(t => {
-    if (t.id === 'ac-text') { AC.text = t.value; return true; }
-    if (t.id === 'ac-name') { AC.name = t.value; return true; }
+    if (t.id === 'kero-text') { AC.text = t.value; return true; }
+    if (t.id === 'kero-name') { AC.name = t.value; return true; }
     return false;
   });
 })();
