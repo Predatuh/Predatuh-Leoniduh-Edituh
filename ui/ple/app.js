@@ -3804,6 +3804,7 @@
     const sw = Object.entries(d.swap[v.key] || {}), md = Object.entries(d.mods[v.key] || {});
     return `<div class="page">${pageHead('Leonida Customs', 'purple', 'Swap rims, tyres, bumpers and more from any car onto yours, and see it in 3D before you save.')}
       <div class="note yellow small"><b>Experimental.</b> Parts from other models aren’t tested on a PS5 yet. Try it on a backup.</div>
+      <div class="note small mx-merge">Want another car’s handling or fitment too (steering angle, tire grip, front or rear ride height, suspension setups, rim size, offset, camber)? Merge Cars in the classic editor does that, on this same save${isDirty(s.file) ? ': <b>save your edits here first</b>, they don’t carry over until saved' : ''}. <a class="btn small" href="classic.html#merge">Open Merge Cars</a></div>
       <div class="cars mini-row">${carRow}</div>
       <div class="mx-grid${pin3d() && !NO3D() ? ' pin' : ''}">
         ${NO3D() ? NO3D_NOTE : `<div class="card tube purple mx-stage"><div class="m3-wrap"><div id="m3-slot" class="m3-slot"></div>${M3_WARN}</div>
@@ -4904,7 +4905,7 @@
       ['trophies', 'Trophies', 'Set the progress behind trophies, profile awards', 'yellow'], ['savedata', 'Save data', 'Every raw value, section by section', 'red']];
     return `<div class="page">${pageHead('More tools', 'yellow', 'Every tool of the classic editor now has a page here. Each one keeps its edits until you save on Save & download.')}
       <div class="tools">${tools.map(([r, n, d, t]) => `<a class="card tube ${t} tool" href="#/${r}"><span class="tool-name neon ${t} soft">${esc(n)}</span><span class="muted small">${esc(d)}</span></a>`).join('')}</div>
-      <div class="card"><h3 style="margin-top:0">Still only in the classic editor</h3><p class="muted">Xbox save files from this PC (your Xbox cloud saves are on Home: pick Xbox; VODKA, VIctory and Whiplash are on Home too) and the 3D outfit preview. <a href="classic.html">Open the classic editor</a> for those; it opens the same save.</p>
+      <div class="card"><h3 style="margin-top:0">Still only in the classic editor</h3><p class="muted">Xbox save files from this PC (your Xbox cloud saves are on Home: pick Xbox; VODKA, VIctory and Whiplash are on Home too), the 3D outfit preview, and <a href="classic.html#merge">Merge Cars</a> (other cars’ handling and fitment). <a href="classic.html">Open the classic editor</a> for those; it opens the same save.</p>
       ${totalDraft() ? '<div class="note yellow"><b>Save your edits first.</b> Edits made here and not saved yet don’t show in the classic editor.</div>' : ''}</div></div>`;
   }
 
@@ -5775,6 +5776,12 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    // 1.6.10 (Dec 20, Tanner: "merge it" = Save Garage 1.66.0's engine; Merge Cars button in the Mod shop).
+    ['1.6.10', 'Dec 20, 2026', [
+      '<b>Save Garage 1.66.0 engine</b> (was 1.64.0): brings in Save Garage’s 1.65 and 1.66 updates. They’re in the classic editor and <b>not tested on a PS5 yet</b>.',
+      '<b>Merge Cars button</b>: Leonida Customs (the Mod shop) now has an <b>Open Merge Cars</b> button. It opens the classic editor’s Merge Cars to put another car’s handling or fitment on yours: steering angle, tire grip, front or rear ride height, suspension setups, rim size, offset and camber. Save your edits first.',
+      '<b>New in the classic editor</b>: eye color, Jason’s Key Lento house back as a working safehouse after Chapter 1, NPC clothes you can browse and try on, Add a character from a pasted character dump, and fixes so more NPC looks draw in the game.',
+      '<b>Open on another device</b>: a QR code in the classic editor’s footer for the GarlicSaves sign-in link.']],
     // 1.6.9 (Dec 20, Tanner: turrets from the tanks and military trucks on trucks, their own tab, untested on every truck).
     ['1.6.9', 'Dec 20, 2026', [
       '<b>Turrets</b>: a new <b>Turrets</b> tab in the Mod shop (next to Body parts) on every pickup and truck, the ’20 Marshall too. Put the APC’s, Rhino Tank’s, Ridgway’s (2 versions), ’92 Patriot’s or Brigade’s turret on your truck, or take it off. <b>Not tested yet on any truck</b>: the truck may not spawn, so keep a backup of your save.']],
