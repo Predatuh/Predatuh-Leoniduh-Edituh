@@ -3434,6 +3434,37 @@
     const C = M3S.ready(), tb = C.slotByName.truckbed; if (!tb) return 0;
     mxUse(file, v, tb.hash, part); return towCargo(file, v, part);
   }
+  // TURRETS (1.6.9, Tanner Dec 20: "add them under their own column under parts. And put untested on every truck so may
+  // not spawn on vehicle"). People put a military vehicle's turret on trucks (the '20 Marshall with the APC's turret
+  // 07b616d2 in its bed, from a Save Garage Discord build, Dec 12). The game's turret slot is joaat('turret') f77d2a3e;
+  // these are every turret part of the tanks and military / emergency trucks (ui/studio/studio-cars.json). The
+  // Buzzard's (helicopter) and the Garda's (boat) are left out. Not tested by us on a PS5 on any truck: the card says so.
+  const TURRET_SLOT = 'f77d2a3e';
+  const TURRETS = [['07b616d2', '2189d250', 'APC turret', 'the APC’s gun turret'], ['c94ce5e2', '2ea68690', 'Rhino Tank turret', 'the Rhino tank’s turret and cannon'],
+    ['341de5d4', '45990315', 'Ridgway turret', 'the Ridgway’s turret (first version)'], ['df4d406f', '45990315', 'Ridgway turret 2', 'the Ridgway’s turret (second version)'],
+    ['2534d3db', 'd80f4a44', '’92 Patriot roof gun', 'the armed ’92 Patriot’s roof gun'], ['4dabe7f6', '5a9ec131', 'Brigade turret', 'the Brigade’s turret']];
+  const TURRET_SET = new Set(TURRETS.map(x => x[0]));
+  // every pickup and truck (game classes Pickups and Trucks) and every other vehicle with a truck bed slot (the '20 Marshall,
+  // Kamacho, Blast, '82 Crawler, '56 Slamvan…), not trailers, bikes or emergency vehicles: 39 models
+  const TURRET_TRUCKS = new Set(['02e19879', '0443b4f4', '0a90ed5c', '17b17bf8', '194c4397', '21eee87d', '28b67aca', '2954a08a', '2b7f9de3', '32b91ae8', '35ed670b', '39dd8bb8', '3fc5d440', '49863e9c', '4e393796', '50a8bee2', '5255a737', '52db01e0', '5a82f9ae', '62d848c4', '6f946279', '70cb15b3', '7a61b330', '8ef5e388', '9a5b1dcc', '9c46d824', 'a4a4e453', 'a5be6c3c', 'ab092c04', 'b12314e0', 'b802dd46', 'b9ab1496', 'cb84df29', 'cf37bcc3', 'ddc0337e', 'f3a5f200', 'f8c2e0e7', 'fe6d9e0b', 'fefd644f']);
+  Object.assign(PART_LABEL, Object.fromEntries(TURRETS.map(([w, , l]) => [w, l])));
+  const turretOk = v => TURRET_TRUCKS.has(String(v?.model || '').toLowerCase());
+  function turretNow(file, v) {
+    const sw = draft(file).garage.swap[v.key]?.[TURRET_SLOT];
+    if (sw) return {part: sw.part, pending: true};
+    return {part: (v.partWords || v.mods?.words || []).find(w => TURRET_SET.has(w)) || null, pending: false};
+  }
+  // part: a turret word, null = take the one on the truck off, undefined = undo (keep the truck as saved)
+  function turretSet(file, v, part) {
+    const g = draft(file).garage;
+    if (g.swap[v.key]) delete g.swap[v.key][TURRET_SLOT];
+    if (part !== undefined) {
+      const remove = (v.partWords || v.mods?.words || []).filter(w => TURRET_SET.has(w) && w !== part);
+      if (part || remove.length) (g.swap[v.key] ||= {})[TURRET_SLOT] = {part, slot: 'turret', label: 'Turret', name: part ? PART_LABEL[part] : null, remove};
+    }
+    if (g.swap[v.key] && !Object.keys(g.swap[v.key]).length) delete g.swap[v.key];
+    saveDraft();
+  }
   function mxSlots(v) {
     const C = M3S.ready(), gv = C.garage[v.model], seen = new Set(), out = [];
     for (const m of Object.values(gv?.mods || {})) { if (C.slots[m.slot] && !seen.has(m.slot)) { seen.add(m.slot); out.push(C.slots[m.slot]); } }
@@ -3679,7 +3710,7 @@
     if (S.mxCat == null) { try { S.mxCat = localStorage.getItem('ple-mxcat') || 'wheels'; } catch { S.mxCat = 'wheels'; } }
     // 1.6.5 (Tanner: "make tow truck its own tab when a usable vehicle is selected"): a Tow truck tab, only on the trucks
     // the Yankee's backs worked on, with the Tow truck backs card and the truck's Truck bed row
-    const CATS = towOk(v) ? MX_CATS.flatMap(c => c[0] === 'towing' ? [c, ['tow', 'Tow truck']] : [c]) : MX_CATS;
+    const CATS = MX_CATS.flatMap(c => c[0] === 'towing' && towOk(v) ? [c, ['tow', 'Tow truck']] : c[0] === 'body' && turretOk(v) ? [c, ['turret', 'Turrets']] : [c]);   // 1.6.9: Turrets after Body parts on every truck
     const mxMode = CATS.some(([k]) => k === S.mxCat) || S.mxCat === 'classic' ? S.mxCat : 'wheels';
     const shopL = shopSlots(s.file, v).filter(x => x.slot !== 'wheel_rim_size');
     const inl = open => open && browser ? `<div class="mx-inline">${browser}</div>` : '';
@@ -3737,7 +3768,7 @@
           ${cardTune()}${cardRimCol()}${cardEngine()}${cardLights()}${cardRemove()}`;
     const inCat = (name, c) => (towOk(v) && name === 'truckbed' ? 'tow' : mxCatOf(name)) === c && !MX_DUP.has(name);
     const catItems = c => ({own: own.filter(x => inCat(x.name, c)), more: more.filter(x => inCat(x.name, c)), shop: shopL.filter(x => inCat(x.slot, c))});
-    const catCount = c => { const z = catItems(c); return z.own.length + z.more.length + z.shop.length + (c === 'lights' ? Object.keys(LIGHTS).filter(k => lightShown(s.file, v, k)).length : 0) + (c === 'towing' && fifthOk(v) ? 1 : 0) + (c === 'tow' && towOk(v) ? 1 : 0); };
+    const catCount = c => { const z = catItems(c); return z.own.length + z.more.length + z.shop.length + (c === 'lights' ? Object.keys(LIGHTS).filter(k => lightShown(s.file, v, k)).length : 0) + (c === 'towing' && fifthOk(v) ? 1 : 0) + (c === 'tow' && towOk(v) ? 1 : 0) + (c === 'turret' && turretOk(v) ? TURRETS.length : 0); };
     const cardFifth = () => { if (!fifthOk(v)) return `<p class="muted small" style="margin:12px 0 0">The <b>5th wheel hitch</b> is only offered on the trucks it’s been tested on in the game. Your ${esc(v.appName || v.label)} has its normal hitch options above.</p>`;
       const on = fifthOn(s.file, v);
       return `<div class="card${on ? ' edited' : ''}" style="margin:0 0 12px;padding:14px"><div class="row"><h4 style="margin:0">5th wheel hitch</h4><span class="badge green">tested on a PS5</span></div>
@@ -3750,11 +3781,18 @@
         <div class="mx-parts mx-tows">${TOW_BEDS.map(([w, l, d]) => `<div class="mxp${now === w ? ' cur' : ''}" style="cursor:default">${mxPic(w, YANKEE)}<b>${esc(l)}</b><span class="muted small">${esc(d)}</span>
           ${now === w ? '<span class="mxp-state on">✓ On your truck</span>' : `<div class="mxp-acts"><button class="btn small primary lit" data-act="mx-tow" data-part="${w}">Use this</button></div>`}</div>`).join('')}</div>
         ${pend ? '<div class="row" style="margin-top:10px"><button class="btn small" data-act="mx-tow" data-part="">Undo: keep its back as it is</button></div>' : ''}</div>`; };
+    const cardTurret = () => { if (!turretOk(v)) return ''; const now = turretNow(s.file, v), nm = esc(v.appName || v.label);
+      return `<div class="card${now.pending ? ' edited' : ''}" style="margin:0 0 12px;padding:14px"><div class="row"><h4 style="margin:0">Turrets</h4><span class="badge orange">not tested yet</span></div>
+        <p class="small" style="margin:8px 0 6px">Put a tank or military truck’s turret on your ${nm}. People have had them on trucks like the ’20 Marshall, sitting in the bed.</p>
+        <div class="note yellow" style="margin:0 0 10px"><b>Untested on every truck.</b> None of these has been tried on your ${nm} in the game yet: the truck <b>may not spawn</b>, the turret may sit in the wrong spot, or it may not fire. Keep a backup of your save before you try one.</div>
+        <div class="mx-parts mx-tows">${TURRETS.map(([w, m, l, d]) => `<div class="mxp${now.part === w ? ' cur' : ''}" style="cursor:default">${mxPic(w, m)}<b>${esc(l)}</b><span class="muted small">${esc(d)}</span><span class="badge orange" style="align-self:flex-start">untested</span>
+          ${now.part === w ? '<span class="mxp-state on">✓ On your truck</span>' : `<div class="mxp-acts"><button class="btn small primary lit" data-act="mx-turret" data-part="${w}">Use this</button></div>`}</div>`).join('')}</div>
+        <div class="row" style="margin-top:10px;gap:8px">${now.part ? '<button class="btn small" data-act="mx-turret" data-part="none">Take the turret off</button>' : ''}${now.pending ? '<button class="btn small" data-act="mx-turret" data-part="">Undo: keep it as it is</button>' : ''}</div></div>`; };
     const mxCatBar = `<div class="mx-cats">${CATS.map(([k, l]) => { const n = k === 'remove' ? null : catCount(k); return `<button class="mx-cat${k === 'tow' ? ' tow' : ''}${mxMode === k ? ' on' : ''}" data-act="mx-cat" data-c="${k}">${esc(l)}${n ? ` <span>${n}</span>` : ''}</button>`; }).join('')}
       <button class="mx-cat classic${mxMode === 'classic' ? ' on' : ''}" data-act="mx-cat" data-c="classic">Classic all parts list</button></div>`;
     const mxCatView = () => {
       if (mxMode === 'remove') return cardRemove();
-      const z = catItems(mxMode), rows = (mxMode === 'towing' && fifthOk(v) ? cardFifth() : '') + (mxMode === 'tow' ? cardTow() : '') + z.own.map(slotRow).join('') + z.shop.map(shopRow).join('') + moreRows(z.more);
+      const z = catItems(mxMode), rows = (mxMode === 'towing' && fifthOk(v) ? cardFifth() : '') + (mxMode === 'tow' ? cardTow() : '') + (mxMode === 'turret' ? cardTurret() : '') + z.own.map(slotRow).join('') + z.shop.map(shopRow).join('') + moreRows(z.more);
       const extra = mxMode === 'wheels' ? cardTune() + cardRimCol()
         : mxMode === 'lights' ? cardLights()
         : mxMode === 'towing' && !fifthOk(v) ? cardFifth()
@@ -5737,6 +5775,9 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    // 1.6.9 (Dec 20, Tanner: turrets from the tanks and military trucks on trucks, their own tab, untested on every truck).
+    ['1.6.9', 'Dec 20, 2026', [
+      '<b>Turrets</b>: a new <b>Turrets</b> tab in the Mod shop (next to Body parts) on every pickup and truck, the ’20 Marshall too. Put the APC’s, Rhino Tank’s, Ridgway’s (2 versions), ’92 Patriot’s or Brigade’s turret on your truck, or take it off. <b>Not tested yet on any truck</b>: the truck may not spawn, so keep a backup of your save.']],
     // 1.6.8 (Dec 19, Tanner: a tester's save failed with "That spot isn't one a car can go in" and no word on which car).
     ['1.6.8', 'Dec 19, 2026', [
       '<b>Spot errors name the car</b>: when a new car can’t go in the spot it was given, the message now says which car and which garage, and why. Buttons on the error <b>move it</b> to a free spot or <b>take it out</b>, then save again.',
@@ -6546,6 +6587,9 @@
           towCargo(s.file, v, null); M3SIG = ''; render(true); break; }
         const n = towSet(s.file, v, part); M3SIG = ''; render(true);
         toast(`${TOW_BEDS.find(x => x[0] === part)[1]} added.${n && part !== '68a0f7a2' ? ' The cargo in the back comes out too.' : ''} Save it on Save & download.`, 'green', 6000); break; }
+      case 'mx-turret': { const v = carOf(s.file, S.mx.key); if (!v || !turretOk(v)) break; const p = b.dataset.part;
+        turretSet(s.file, v, p === '' ? undefined : p === 'none' ? null : p); M3SIG = ''; render(true);
+        if (p && p !== 'none') toast(`${PART_LABEL[p]} added. Not tested yet: the truck may not spawn. Save it on Save & download.`, 'yellow', 7000); break; }
       case 'mx-fifth': { const v = carOf(s.file, S.mx.key); if (!v || !fifthOk(v)) break; const on = b.dataset.on === '1'; fifthSet(s.file, v, on); M3SIG = ''; render(true); if (on) fifthPopup(v); break; }
       case 'mx-use': case 'mx-none': { const v = carOf(s.file, S.mx.key);
         const part = a === 'mx-none' ? null : b.dataset.part, tn = v && draft(s.file).garage.swap[v.key]?.['tune:tire'], sln = v && S.mx.slot && M3().ready().slots[S.mx.slot]?.name;
