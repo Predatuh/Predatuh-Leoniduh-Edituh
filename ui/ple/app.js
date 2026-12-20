@@ -235,7 +235,7 @@
     ['home', 'Home', 'pink', false], ['mysaves', 'My saves', 'purple', false], ['tutorial', 'Tutorial', 'yellow', false],
     ['garage', 'Garage', 'cyan', true], ['mods', 'Mod shop', 'purple', true], ['tune', 'Tuning', 'cyan', true], ['addcar', 'Add a car', 'green', true], ['mybuilds', 'My Builds', 'purple', true], ['showroom', 'Showroom', 'yellow', true],
     ['parts', 'Copy parts', 'pink', true], ['garagex', 'Garage extras', 'cyan', true],
-    ['overview', 'Overview', 'purple', true], ['money', 'Money', 'green', true], ['ammo', 'Ammo', 'orange', true], ['wardrobe', 'Wardrobe', 'pink', true], ['looks', 'Wardrobe extras', 'pink', true], ['charswap', 'Character swap', 'pink', true], ['gear', 'Weapons & gear', 'orange', true], ['player', 'Lucia & Jason', 'cyan', true], ['world', 'World & map', 'green', true],
+    ['overview', 'Overview', 'purple', true], ['money', 'Money', 'green', true], ['ammo', 'Ammo', 'orange', true], ['wardrobe', 'Wardrobe', 'pink', true], ['looks', 'Wardrobe extras', 'pink', true], ['wardrobe3d', '3D Wardrobe', 'pink', true], ['charswap', 'Character swap', 'pink', true], ['gear', 'Weapons & gear', 'orange', true], ['player', 'Lucia & Jason', 'cyan', true], ['world', 'World & map', 'green', true],
     ['teleport', 'Teleport', 'purple', true], ['completion', '100% completion', 'yellow', true], ['stats', 'Stats', 'cyan', true], ['trophies', 'Trophies', 'yellow', true], ['savedata', 'Save data', 'red', true],
     ['tools', 'More tools', 'yellow', true], ['save', 'Save & download', 'pink', true]];
   // DISCORD (Dec 15): the editor's Discord server, under Home in the left menu and on the pop-ups when the app opens
@@ -5787,6 +5787,9 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    // 1.6.12 (Dec 20, Tanner: "Did you add a 3d Wardrobe tab? ... I don't see it": it was only a More tools tile).
+    ['1.6.12', 'Dec 20, 2026', [
+      '<b>3D Wardrobe</b> is in the left menu now, under Wardrobe extras.']],
     // 1.6.11 (Dec 20): released to everyone as ONE update with 1.6.10's engine merge folded in (Tanner: "Make it one
     // update. For now on if we push multiple to dev when we push to everybody always only one update not multiple").
     // Wording is Tanner's own. Test builds between two public releases go into the one entry of the public version.
