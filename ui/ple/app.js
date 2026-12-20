@@ -265,6 +265,7 @@
   // ---- rendering
   let lastHtml = '', lastRoute = null;
   const SCROLLERS = '.parts, .mx-parts, .mini-row, .wd-rows, .cars, .list, .modal-body, .mo-list, .mx-slots, .mx-browser';
+  const AFTER_DRAW = [];                              // 1.6.11: run after each page draw (window.PLE.afterDraw)
   function render(force) {
     if (!ST) return;
     renderSide(); renderTop();
@@ -290,6 +291,7 @@
       if (!newPage) [...v.querySelectorAll(SCROLLERS)].forEach((e, i) => { if (inner[i]) { e.scrollTop = inner[i][0]; e.scrollLeft = inner[i][1]; } });
       m3Attach();
       M3S?.observePics?.(v);
+      for (const fn of AFTER_DRAW) { try { fn(v); } catch (e) { console.error(e); } }   // 1.6.11: pages that keep a live part (3D Wardrobe)
       // 1.5.3 (Dec 19, Tanner: the Add a car search "unselects the text box ... for every letter"): a forced redraw (a
       // list that loaded in the background, such as Community builds) used to drop the box being typed in. Whatever
       // field had the cursor gets it back, with its caret, whether the redraw was forced or not
@@ -835,6 +837,11 @@
     return new Blob([...parts, ...central, end], {type: 'application/zip'});
   }
   async function pcFolder(files, base) {
+    const {zip, name} = await folderZip(files);
+    return base ? pcBaseFile(zip, name) : pcFile(zip, name);
+  }
+  // 1.6.11: the folder-to-zip step on its own, for the Xbox tools too (window.PLE.folderZip)
+  async function folderZip(files) {
     const keep = [], seen = new Set();
     for (const f of files) {
       const parts = (f.webkitRelativePath || f.name).split('/').filter(Boolean);
@@ -846,8 +853,7 @@
     const name = ((files[0]?.webkitRelativePath || '').split('/')[0] || 'folder') + '.zip';
     if (!keep.length) { const e = new Error(ERR.platform_no_saves); e.code = 'platform_no_saves'; throw e; }
     if (keep.reduce((n, x) => n + x.file.size, 0) > (S.pcStat?.maxUpload || 64 * 1024 * 1024)) { const e = new Error(ERR.platform_too_big); e.code = 'platform_too_big'; throw e; }
-    const zip = await zipStored(keep);
-    return base ? pcBaseFile(zip, name) : pcFile(zip, name);
+    return {zip: await zipStored(keep), name};
   }
 
   // ---- Save & download: the edited save back to its launcher (or to another one)
@@ -973,6 +979,7 @@
       return j;
     }
   }
+  const XB_EXTRAS = [];                              // 1.6.11: more Xbox tools (more5.js), in More Xbox tools
   async function xbRun(label, fn) {
     if (xbBusy()) return;
     S.xbWork = label; S.xbErr = null; render(true);
@@ -1037,9 +1044,9 @@
       <div class="stack">${s1}${s2}${s3}</div>
       ${S.xbWork ? `<div class="note cyan" style="margin-top:12px"><span class="spin"></span> <b>${esc(S.xbWork)}…</b></div>` : ''}
       ${xbProblem()}${jobBox(XBOX_JOBS)}
-      <details style="margin-top:12px"><summary class="muted small">More Xbox tools</summary>
-        <p class="muted small" style="margin:6px 0">Restore an older save, put a save file from this PC into one of your Xbox slots, save a backup copy, or load the key file by hand: on the classic Xbox page.</p>
-        <div class="row"><button class="btn small" data-act="xb-folder" ${c.batch ? '' : 'disabled'}>Open the download folder</button><a class="btn small" href="classic.html">Classic Xbox page</a></div></details>
+      <details style="margin-top:12px" data-fold="xb-more"${window.PLE.isOpen?.('xb-more') ? ' open' : ''}><summary class="muted small">More Xbox tools</summary>
+        <div class="row" style="margin:6px 0"><button class="btn small" data-act="xb-folder" ${c.batch ? '' : 'disabled'}>Open the download folder</button></div>
+        ${XB_EXTRAS.map(fn => fn(c)).join('')}</details>
     </div>`;
   }
   // Save & download with Xbox saves open: Send to Xbox
@@ -1824,7 +1831,11 @@
   let HMV = null;
   function hmvLoad() { if (HMV) return; HMV = {loading: true}; fetch('studio/studio-handling.json').then(r => r.json()).then(j => { HMV = j?.kinds && j.words ? j : {}; render(true); }).catch(() => { HMV = {}; }); }
   const HMV_KINDS = {hprofile: ['profile', 'Grip and drag', 'the game’s “Swap the handling ID” list: grip, drag and wheelspin from another car’s handling'],
-    htraction: ['traction', 'Tire grip type', 'the traction list: how the tires grip, from another car’s handling']};
+    htraction: ['traction', 'Tire grip type', 'the traction list: how the tires grip, from another car’s handling'],
+    // 1.6.11 (Tanner: "add the classic editor features to mine"): Merge Cars' Air intake list (kind intake, 11 options
+    // from the game's bike handling: filters and torque steps), on Tuning → Upgrades
+    hintake: ['intake', 'Air intake', 'the game’s intake list: filters and torque steps from the bikes’ handling']};
+  const HMV_ON = {align: ['hprofile', 'htraction'], up: ['hintake']};
   const hmvFam = tk => { const k = HMV_KINDS[tk]?.[0], K = HMV?.kinds?.[k]; return K ? [...K.words, ...(K.also || [])] : []; };
   function hmvNow(file, v, tk) {
     const sw = draft(file).garage.swap[v.key]?.['tune:' + tk];
@@ -1842,10 +1853,10 @@
     saveDraft();
   }
   const hmvDesc = w => { const x = HMV?.words?.[w]; return x ? x[2] : w; };
-  function tnHandlingRows(file, v) {
+  function tnHandlingRows(file, v, tab = 'align') {
     hmvLoad();
     if (!HMV || HMV.loading) return '<div class="tn-row"><p class="muted small"><span class="spin"></span> Loading the handling lists…</p></div>';
-    return Object.entries(HMV_KINDS).map(([tk, [kind, label, what]]) => {
+    return Object.entries(HMV_KINDS).filter(([tk]) => (HMV_ON[tab] || []).includes(tk)).map(([tk, [kind, label, what]]) => {
       const K = HMV.kinds?.[kind];
       if (!K) return '';
       const now = hmvNow(file, v, tk), edited = !!draft(file).garage.swap[v.key]?.['tune:' + tk], models = S.garage[file] ? catIndex(S.garage[file]) : null;
@@ -1853,7 +1864,7 @@
       const opts = K.words.map(w => [w, hmvDesc(w), from(w)]).sort((a, b) => a[1].localeCompare(b[1], 'en', {numeric: true}));
       return `<div class="tn-row${edited ? ' edited' : ''}"><div class="tn-rh"><b>${label}</b><span class="muted small">${what}</span><span class="kt-tag">experimental</span>${edited ? `<button class="tn-undo" data-act="tn-hmv" data-key="${esc(v.key)}" data-tk="${tk}" data-w="undo">Undo</button>` : ''}</div>
         <select data-act="tn-hmv" data-key="${esc(v.key)}" data-tk="${tk}"><option value="">Stock (the car’s own)</option>${opts.map(([w, d, m]) => `<option value="${w}"${now === w ? ' selected' : ''}>${esc(d)}${m ? ` · from the ${esc(m)}` : ''}</option>`).join('')}</select>
-        <p class="tn-note">Each option is another car’s handling part: it changes ${kind === 'profile' ? 'grip, drag and wheelspin' : 'how the tires grip'} on top of this car’s own handling, by the amounts shown. The car keeps one, so this replaces any other of the list. Not tested on a PS5 yet.</p></div>`;
+        <p class="tn-note">Each option is another car’s handling part: it changes ${kind === 'profile' ? 'grip, drag and wheelspin' : kind === 'intake' ? 'torque (pulling power)' : 'how the tires grip'} on top of this car’s own handling, by the amounts shown. The car keeps one, so this replaces any other of the list. Not tested on a PS5 yet.</p></div>`;
     }).join('');
   }
 
@@ -3325,7 +3336,8 @@
           <p class="tn-note">One or the other: they go in the same slot. The turbo is tested on a PS5; the supercharger is written as its part alone (no shop sells it in the game’s data) and isn’t tested yet.${turboFitted ? ' This car has a turbo fitted already.' : ''}</p></div>
         <div class="tn-row"><div class="tn-rh"><b>Transmission &amp; boost</b></div><div class="tn-segs">${upBtn('transmission')}${upBtn('nitrous')}</div>
           <p class="tn-note">${v.upgradeEdit ? 'Click to add, click again to take it back off.' : esc(G.upgrades?.why || 'This car can’t take these here.')}</p></div>
-        ${tnCoalRow(s.file, v)}`;
+        ${tnCoalRow(s.file, v)}
+        ${v.virtual ? '' : tnHandlingRows(s.file, v, 'up')}`;
     } else if (tab === 'wheels') {
       body = `${tnWheelMenu(s.file, v)}
         ${tnTireMenu(s.file, v)}
@@ -3804,7 +3816,7 @@
     const sw = Object.entries(d.swap[v.key] || {}), md = Object.entries(d.mods[v.key] || {});
     return `<div class="page">${pageHead('Leonida Customs', 'purple', 'Swap rims, tyres, bumpers and more from any car onto yours, and see it in 3D before you save.')}
       <div class="note yellow small"><b>Experimental.</b> Parts from other models aren’t tested on a PS5 yet. Try it on a backup.</div>
-      <div class="note small mx-merge">Want another car’s handling or fitment too (steering angle, tire grip, front or rear ride height, suspension setups, rim size, offset, camber)? Merge Cars in the classic editor does that, on this same save${isDirty(s.file) ? ': <b>save your edits here first</b>, they don’t carry over until saved' : ''}. <a class="btn small" href="classic.html#merge">Open Merge Cars</a></div>
+      <div class="note small mx-merge">Other cars’ handling and fitment (steering angle, grip and drag, tire grip type, air intake, front or rear ride height, suspension kits, rim size, offset, camber) are on the Tuning page. <a class="btn small" href="#/tune">Open Tuning</a></div>
       <div class="cars mini-row">${carRow}</div>
       <div class="mx-grid${pin3d() && !NO3D() ? ' pin' : ''}">
         ${NO3D() ? NO3D_NOTE : `<div class="card tube purple mx-stage"><div class="m3-wrap"><div id="m3-slot" class="m3-slot"></div>${M3_WARN}</div>
@@ -4143,7 +4155,7 @@
         <details style="margin-top:10px"><summary class="muted small">Empty the wardrobe instead</summary>
         <div class="row" style="margin-top:8px">${(dd.removeClothing?.all || []).includes(w) ? `<span class="badge red">wardrobe emptied when you save</span><button class="btn small" data-act="wd-rm-undo" data-who="${w}">Undo</button>` : `<button class="btn small danger" data-act="wd-rm-all" data-who="${w}">Empty ${WHO_NAME[w]}’s wardrobe</button>`}</div>
         <p class="muted small" style="margin:4px 0 0">Deletes the clothes ${WHO_NAME[w]} owns from the wardrobe (keeps what’s worn, saved outfits and story items). This doesn’t change what ${WHO_NAME[w]} has on.</p></details></div>`).join('')}</div>
-      <p class="muted small">The rest of the wardrobe tools (add any item, the 3D outfit editor, share codes) are still in <a href="classic.html">the classic editor</a> for now.</p></div>`;
+      <p class="muted small">More wardrobe tools: <a href="#/wardrobe3d">3D Wardrobe</a> (dress them in 3D, every piece the game has) and <a href="#/looks">Wardrobe extras</a> (add any item, share codes, outfit builder, hair, tattoos).</p></div>`;
   }
   // the pieces picked: each row's pick, else its twin, else (Try anyway on) the piece itself
   function wdChosen(kits, X, to) {
@@ -4900,13 +4912,12 @@
   function viewTools() {
     const tools = [['player', 'Lucia & Jason', 'Health, armour, skills, profile, levels, capacity bars', 'cyan'], ['world', 'World & map', 'Time of day, reveal the map', 'green'],
       ['teleport', 'Teleport', 'Map, named spots, exact position', 'purple'], ['gear', 'Weapons & gear', 'Guns, finishes, parts, consumables, missing ammo', 'orange'],
-      ['looks', 'Wardrobe extras', 'Any item, outfit builder, share codes, hair, tattoos', 'pink'], ['charswap', 'Character swap', 'Play as Mandy, Vicki, Sexyy Red and more; player model swap', 'pink'], ['mysaves', 'My saves', 'Every download and edited save on this PC: open or delete', 'purple'], ['garagex', 'Garage extras', 'Properties, standouts, police, editions, remove cars', 'cyan'],
+      ['looks', 'Wardrobe extras', 'Any item, outfit builder, share codes, hair, tattoos', 'pink'], ['wardrobe3d', '3D Wardrobe', 'Dress Lucia and Jason in 3D, NPC clothes too', 'pink'], ['charswap', 'Character swap', 'Play as Mandy, Vicki, Sexyy Red and more; player model swap', 'pink'], ['mysaves', 'My saves', 'Every download and edited save on this PC: open or delete', 'purple'], ['garagex', 'Garage extras', 'Properties, standouts, police, editions, remove cars', 'cyan'],
       ['completion', '100% completion', 'Checklist, collectibles, stunts, cheats, missed events', 'yellow'], ['stats', 'Stats', 'Featured stats and every stat in the save', 'cyan'],
       ['trophies', 'Trophies', 'Set the progress behind trophies, profile awards', 'yellow'], ['savedata', 'Save data', 'Every raw value, section by section', 'red']];
-    return `<div class="page">${pageHead('More tools', 'yellow', 'Every tool of the classic editor now has a page here. Each one keeps its edits until you save on Save & download.')}
+    return `<div class="page">${pageHead('More tools', 'yellow', 'Every tool of the classic editor has a page here. Each one keeps its edits until you save on Save & download.')}
       <div class="tools">${tools.map(([r, n, d, t]) => `<a class="card tube ${t} tool" href="#/${r}"><span class="tool-name neon ${t} soft">${esc(n)}</span><span class="muted small">${esc(d)}</span></a>`).join('')}</div>
-      <div class="card"><h3 style="margin-top:0">Still only in the classic editor</h3><p class="muted">Xbox save files from this PC (your Xbox cloud saves are on Home: pick Xbox; VODKA, VIctory and Whiplash are on Home too), the 3D outfit preview, and <a href="classic.html#merge">Merge Cars</a> (other cars’ handling and fitment). <a href="classic.html">Open the classic editor</a> for those; it opens the same save.</p>
-      ${totalDraft() ? '<div class="note yellow"><b>Save your edits first.</b> Edits made here and not saved yet don’t show in the classic editor.</div>' : ''}</div></div>`;
+    </div>`;
   }
 
   // ================================================================ SAVE & SEND
@@ -5694,7 +5705,7 @@
       <div class="card tube purple"><h2 class="neon purple soft">About</h2><ul class="list">
         <li><div class="grow"><div class="t">Version</div><div class="s">${esc(ST.appVersion || '')}</div></div></li>
         <li><div class="grow"><div class="t">Save engine</div><div class="s">based on ${esc(ST.version || '')}</div></div></li>
-        <li><div class="grow"><div class="t">Classic editor</div><div class="s">The older editor, for the sections this one doesn’t have yet</div></div><a class="btn small" href="classic.html">Open</a></li>
+        <li><div class="grow"><div class="t">Classic editor</div><div class="s">Save Garage’s older editor, kept as a fallback. Everything it does is in this app now. Save your edits here first: edits from one aren’t seen by the other.</div></div><a class="btn small" href="classic.html">Open</a></li>
       </ul></div></div>`;
   }
   async function loadUpd() { if (DESK()) { try { S.upd = await DESK().update_status(); } catch { /* not ready */ } render(); } }
@@ -5776,12 +5787,18 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
-    // 1.6.10 (Dec 20, Tanner: "merge it" = Save Garage 1.66.0's engine; Merge Cars button in the Mod shop).
+    // 1.6.11 (Dec 20, Tanner: "Can we add the classic editor features to mine so they don't have to go to the classic").
+    ['1.6.11', 'Dec 20, 2026', [
+      '<b>3D Wardrobe</b>: a new page (More tools → 3D Wardrobe, and from the Wardrobe page) to dress Lucia and Jason in 3D. Browse every piece the game has, the <b>NPC clothes</b> other characters wear too, and put the outfit in one of your save’s outfit slots. It saves with your other edits.',
+      '<b>Character swap</b>, new under <b>More for Lucia / Jason</b> (all experimental, not tested on a PS5 yet): <b>Add a character</b> from a Kerosene line or character dump, <b>Eye color</b> (blue for Lucia, the one players have shown working), and <b>NPC chains and pieces worn now</b> (Roxy and Bae-Luxe chains, Kodak’s bracelet, a police badge, the Chrome Hearts pants and more).',
+      '<b>Look warnings</b>: looks whose face, hair or body may load the game’s default instead are marked, on the cards and on the part boxes.',
+      '<b>Jason’s Key Lento house</b>: Garage extras can give it back as a working safehouse after Chapter 1 (experimental).',
+      '<b>Air intake</b> on Tuning → Upgrades: the game’s intake list (filters and torque steps), experimental.',
+      '<b>Xbox</b>: More Xbox tools now has <b>Restore an older save</b> (every download and backup kept on this PC) and <b>Put a save from this PC into one of your slots</b>.',
+      'Everything the classic editor had is in this app now. The classic editor is only under <b>Settings</b>, as a fallback.']],
+    // 1.6.10 (Dec 20, Tanner: "merge it" = Save Garage 1.66.0's engine).
     ['1.6.10', 'Dec 20, 2026', [
-      '<b>Save Garage 1.66.0 engine</b> (was 1.64.0): brings in Save Garage’s 1.65 and 1.66 updates. They’re in the classic editor and <b>not tested on a PS5 yet</b>.',
-      '<b>Merge Cars button</b>: Leonida Customs (the Mod shop) now has an <b>Open Merge Cars</b> button. It opens the classic editor’s Merge Cars to put another car’s handling or fitment on yours: steering angle, tire grip, front or rear ride height, suspension setups, rim size, offset and camber. Save your edits first.',
-      '<b>New in the classic editor</b>: eye color, Jason’s Key Lento house back as a working safehouse after Chapter 1, NPC clothes you can browse and try on, Add a character from a pasted character dump, and fixes so more NPC looks draw in the game.',
-      '<b>Open on another device</b>: a QR code in the classic editor’s footer for the GarlicSaves sign-in link.']],
+      '<b>Save Garage 1.66.0 engine</b> (was 1.64.0): brings in Save Garage’s 1.65 and 1.66 fixes and the engine side of their new features (the ones in 1.6.11). Not tested on a PS5 yet.']],
     // 1.6.9 (Dec 20, Tanner: turrets from the tanks and military trucks on trucks, their own tab, untested on every truck).
     ['1.6.9', 'Dec 20, 2026', [
       '<b>Turrets</b>: a new <b>Turrets</b> tab in the Mod shop (next to Body parts) on every pickup and truck, the ’20 Marshall too. Put the APC’s, Rhino Tank’s, Ridgway’s (2 versions), ’92 Patriot’s or Brigade’s turret on your truck, or take it off. <b>Not tested yet on any truck</b>: the truck may not spawn, so keep a backup of your save.']],
@@ -6844,7 +6861,8 @@
 
   // ---- for ple/more.js
   window.PLE = {api, esc, nf, money, toast, errText, ERR, render, slot, slots, draft, saveDraft, pageHead, ask, modal, act, poll, hasSave, isDirty,
-    S, get ST() { return ST; }, AUTOSAVE, slotName, jobRunning, WHO_NAME, loadGarage};
+    S, get ST() { return ST; }, AUTOSAVE, slotName, jobRunning, WHO_NAME, loadGarage, afterDraw: AFTER_DRAW,
+    xc: () => xc(), xbRun, xbJob, xbBusy, folderZip, get xbExtras() { return XB_EXTRAS; }};
 
   // ---- start
   S.route = route();

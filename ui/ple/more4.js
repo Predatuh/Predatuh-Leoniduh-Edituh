@@ -98,13 +98,20 @@
     if (PICS.set?.[who]?.has(id) && SAFE_ID.test(id)) return `<div class="acpic cs-pic" style="background-image:url('art/people/${who}/${esc(id)}.webp')" role="img" aria-label="Picture of this look"></div>`;
     return `<div class="acpic none cs-pic">${PICS.set ? 'No picture yet' : ''}</div>`;
   }
+  // COVERAGE (1.6.11, from Save Garage 1.65.0 cachecover/parttoggle): a part whose drawing data the save can't be given
+  // whole may load the game's default on the character instead (p.coverage {full, parts: {face|hair|body: full|partial|
+  // none}}). Nothing is unticked for the player: the card and the part boxes only say so.
+  const COV_WORD = {none: 'loads the game’s default', partial: 'may load the game’s default'};
+  const covParts = p => Object.entries(p?.coverage?.parts || {}).filter(([, v]) => v === 'none' || v === 'partial');
+  const covLine = p => { const c = covParts(p); return !c.length ? '' : `<p class="small" style="margin:2px 0 6px;color:var(--yellow-core)">⚠ ${esc(c.map(([g, v]) => `${g === 'face' ? 'Face' : g === 'hair' ? 'Hair' : 'Body'} ${COV_WORD[v]}`).join(' · '))}</p>`; };
+  P.covLine = covLine;
   function lookCard(R, who, p, pick) {
     const on = pick?.preset === p.id, tone = TONE[who];
-    const tag = p.confirmed ? badge('reported working on PS5 and Xbox', 'green') : p.featured ? badge('players use it · mixed reports', 'yellow') : p.src === 'community' ? badge('from a community save, not tested', 'orange') : badge('not tested yet', 'orange');
+    const tag = p.custom ? badge('added by you, this session', 'cyan') : p.confirmed ? badge('reported working on PS5 and Xbox', 'green') : p.featured ? badge('players use it · mixed reports', 'yellow') : p.src === 'community' ? badge('from a community save, not tested', 'orange') : badge('not tested yet', 'orange');
     return `<div class="card cs-look${on ? ' on' : ''}">${lookPic(who, p.id)}<div class="row" style="justify-content:space-between;align-items:baseline"><b class="neon ${tone} soft" style="font-size:18px">${esc(p.name)}</b>${tag}</div>
       ${p.about || p.note || FEATURED_NOTE[p.id] ? `<p class="muted small" style="margin:4px 0 0">${esc(p.about || p.note || FEATURED_NOTE[p.id])}</p>` : ''}
       <p class="muted small" style="margin:4px 0 8px">Changes: ${esc(partsOf(p).map(g => partName(p, g).replace(' (the outfit she wears)', '')).join(', '))}${p.faceOnly ? ' · face only of its own' : ''}</p>
-      ${on ? `<button class="btn small danger" data-act="cs-undo" data-who="${who}">Undo</button>` : `<button class="btn small ${p.confirmed ? 'go' : ''}" data-act="cs-pick" data-who="${who}" data-id="${esc(p.id)}">Use this look</button>`}</div>`;
+      ${covLine(p)}${on ? `<button class="btn small danger" data-act="cs-undo" data-who="${who}">Undo</button>` : `<button class="btn small ${p.confirmed ? 'go' : ''}" data-act="cs-pick" data-who="${who}" data-id="${esc(p.id)}">Use this look</button>`}</div>`;
   }
   function viewCharSwap() {
     const s = P.slot(), f = s.file, I = LOOKS(f), who = CS.who, tone = TONE[who];
@@ -112,6 +119,7 @@
     if (I === undefined) return `<div class="page">${head('Character swap', 'pink', lead)}${loading('the characters’ looks')}</div>`;
     if (!I) return `<div class="page">${head('Character swap', 'pink', lead)}${problem('items', f)}</div>`;
     const R = I.charLooks;
+    P.csMerge?.(R);                                   // 1.6.11: characters added from a Kerosene line (more5.js) first
     if (!R?.characters) return `<div class="page">${head('Character swap', 'pink', lead)}<div class="note red">The characters’ looks in this save can’t be read, so the swap isn’t offered for it.</div></div>`;
     const c0 = R.characters[who] || {}, now = nowOf(s, who), nowId = now?.now || c0.now, pick = clx(f)[who];
     const all = keptAll(), kept = all?.[keptKey(f, who)] || null;
@@ -123,7 +131,7 @@
       const parts = p ? partsOf(p) : [];
       staged = `<div class="card tube ${tone}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Ready to save for ${WHO[who]}</h3><button class="btn small danger" data-act="cs-undo" data-who="${who}">Undo</button></div>
         <p style="margin:8px 0">${pick.restore ? `${WHO[who]}’s own look goes back${pick.restore.anyway ? ' (anyway: face, hair and body from the kept copy)' : ''}.` : pick.preset === 'own' ? `The look the game gives ${WHO[who]} at the start goes back.` : `<b>${esc(lookName(R, who, pick.preset))}</b>’s look goes on ${WHO[who]}${pick.mix && mixWords(pick.mix).length ? `, with ${esc(mixWords(pick.mix).join(', '))}` : ''}.`}</p>
-        ${p && pick.preset !== 'own' && parts.length > 1 ? `<div class="row">${parts.map(g => `<label class="check small"><input type="checkbox" data-act="cs-part" data-who="${who}" data-part="${g}" ${(pick.parts || parts).includes(g) ? 'checked' : ''}> ${esc(partName(p, g))}</label>`).join('')}</div>` : ''}
+        ${p && pick.preset !== 'own' && parts.length > 1 ? `<div class="row">${parts.map(g => `<label class="check small"><input type="checkbox" data-act="cs-part" data-who="${who}" data-part="${g}" ${(pick.parts || parts).includes(g) ? 'checked' : ''}> ${esc(partName(p, g))}${COV_WORD[p.coverage?.parts?.[g]] ? ` <span title="${esc(COV_WORD[p.coverage.parts[g]])}" style="color:var(--yellow-core)">⚠ ${esc(COV_WORD[p.coverage.parts[g]])}</span>` : ''}</label>`).join('')}</div>` : ''}
         ${p && pieceOnly(p) && parts.includes('outfit') ? `<p class="muted small" style="margin:6px 0 0">${esc(p.pieces.note || '')}</p>` : ''}
         ${p && pick.preset !== 'own' && !pick.restore ? mixCard(R, who, pick, p) : ''}
         <p class="muted small" style="margin:8px 0 0">${P.isDirty?.(f) === false && savedPick(s, who, pick) ? `Saved in this save. To take it off again, press Undo and save again: the save is rebuilt from your download without it.` : `Saved with your other edits on <a href="#/save">Save &amp; download</a>.`}</p>
@@ -155,7 +163,7 @@
       gen = `<div class="row" style="margin:8px 0"><input type="search" id="cs-q" data-keep placeholder="Search ${nf.format((G[who] || []).length)} people" value="${esc(CS.q)}" style="flex:1"></div>
         <div class="acgrid cs-grid">${all2.slice(0, CS.n).map(p => { const on = pick?.preset === p.id;
           return `<div class="accard ${tone}${on ? ' on' : ''}">${lookPic(who, p.id)}<div class="acbody"><div class="nm">${esc(p.name)}</div>
-            <div class="meta">Changes: ${esc(partsOf(p).map(g => g === 'outfit' && pieceOnly(p) ? p.pieces.label.split(',')[0] : g).join(', '))}${p.faceOnly ? ' · face only of its own' : ''}</div>
+            <div class="meta">Changes: ${esc(partsOf(p).map(g => g === 'outfit' && pieceOnly(p) ? p.pieces.label.split(',')[0] : g).join(', '))}${p.faceOnly ? ' · face only of its own' : ''}${covParts(p).length ? ` · <span style="color:var(--yellow-core)">⚠ ${esc(covParts(p).map(([g]) => g).join(', '))} may not show</span>` : ''}</div>
             <div class="acacts">${on ? `<button class="btn small danger" data-act="cs-undo" data-who="${who}">Undo</button>` : `<button class="btn small" data-act="cs-pick" data-who="${who}" data-id="${esc(p.id)}">Use this look</button>`}</div></div></div>`; }).join('') || '<p class="empty">Nobody matches.</p>'}</div>
         ${all2.length > CS.n ? `<div class="row" style="margin-top:12px"><button class="btn" data-act="cs-moregen">Show more (${nf.format(all2.length - CS.n)} left)</button></div>` : ''}`;
     }
@@ -180,6 +188,7 @@
       <h2 class="neon ${tone} soft" style="margin:18px 0 8px">More looks for ${WHO[who]}</h2><p class="muted small" style="margin:0 0 10px">${who === 'lucia' ? 'Women’s looks go on Lucia' : 'Men’s looks go on Jason'}: a look goes on the character’s own body frame. Nobody has shown these working yet.</p>
       <div class="grid three">${other.map(p => lookCard(R, who, p, pick)).join('')}</div>
       <div style="margin-top:12px">${gen}</div>
+      ${(P.csExtras || []).map(fn => fn(s, I, who, tone)).join('')}
       ${bodySliders(s, R, who, c0, pick)}
       <div class="card tube ${tone}" style="margin-top:18px"><h3 style="margin-top:0">Loading in as plain ${WHO[who]}? Read this</h3>${loadSteps(s, 'After you send the save back')}</div>
       ${fold('cs-adv', `<b>Advanced: Player model swap</b> ${badge('risky', 'red')}`, `<div style="padding:10px 0">

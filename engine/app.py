@@ -4502,6 +4502,14 @@ def slot_items(slot):
         except Exception as e:                  # a save this can't read leaves the rest of the section working
             out['charLooks'] = None
             out['errors']['charLooks'] = repr(e)[:200]
+        # Predatuh's Leoniduh Edituh 1.6.11: Save Garage 1.65/1.66's engine-only features, read for the neon pages
+        # (eye colour, a curated NPC garment worn now, Jason's Key Lento house); each fails on its own
+        for key, mod in (('eyeColour', 'eyecolour'), ('npcWear', 'npcwear'), ('safehouse', 'safehouse')):
+            try:
+                out[key] = __import__(mod).read(b)
+            except Exception as e:
+                out[key] = None
+                out['errors'][key] = repr(e)[:200]
         return out
     return cached(('items', slot['file']), build)
 
@@ -6284,6 +6292,11 @@ def patch_edits(body):
         if not isinstance(body['garage'], dict):
             raise ValueError('garage must be an object')
         edits['garage'] = body['garage']
+    for key in ('eyeColour', 'npcWear'):        # 1.6.11 (PLE): eyecolour.py / npcwear.py (Save Garage 1.66.0, experimental)
+        if body.get(key):
+            if not isinstance(body[key], dict):
+                raise ValueError('%s must be an object' % key)
+            edits[key] = body[key]
     if body.get('restoreSafehouse'):            # restore Jason's Key Lento house after Chapter 1 (safehouse.py, #499, experimental)
         if not isinstance(body['restoreSafehouse'], dict):
             raise ValueError('restoreSafehouse must be an object')

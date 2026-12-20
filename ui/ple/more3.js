@@ -92,7 +92,7 @@
         <input type="search" id="ob-q" data-keep placeholder="Add a piece ${WHO[ob.who]} owns (type 2+ letters)" value="${esc(ob.q)}" style="width:100%;margin-top:10px">
         <div class="mo-list" style="margin-top:6px">${pickList.map(id => `<div class="mo-row"><div class="grow">${esc(lab(id))}</div><button class="btn small" data-act="ob-add" data-id="${id}">Add</button></div>`).join('')}</div>
         <div class="row" style="margin-top:10px"><button class="btn primary lit" data-act="ob-save">Save as ${WHO[ob.who]}’s outfit</button>${staged ? `<span class="badge yellow">${staged} outfit edit${staged === 1 ? '' : 's'} for ${WHO[ob.who]}</span>` : ''}</div>
-        <p class="muted small">${risk('tested')} Saved outfits made with the outfit editor were tested on a PS5. Then pick the outfit in a wardrobe in the game. The 3D preview stays in the classic editor.</p>`;
+        <p class="muted small">${risk('tested')} Saved outfits made with the outfit editor were tested on a PS5. Then pick the outfit in a wardrobe in the game. To build an outfit in 3D, use the <a href="#/wardrobe3d">3D Wardrobe</a>.</p>`;
     }
     // ---- story hair (Lucia)
     const H = I.storyHair, hc = H?.characters?.find(c => c.key === 'lucia'), hp = x.storyHair?.lucia;
@@ -194,6 +194,7 @@
       ${fold('gx-more', 'Tracker removal and red tags', `<div class="stack">
         ${tr ? `<label class="check"><input type="checkbox" data-act="gx-flag" data-k="tracker" ${g.tracker ? 'checked' : ''} ${tr.state === 'done' ? 'disabled' : ''}> Unlock tracker removal before Randy’s Mamba mission <span class="muted small">(${esc(tr.state || '')})</span> ${risk(tr.tested ? 'tested' : 'experimental')}</label>` : ''}
         <label class="check"><input type="checkbox" data-act="gx-flag" data-k="untag" ${g.untag ? 'checked' : ''} ${G.untag?.count ? '' : 'disabled'}> Clear the red tag on cars an editor added (${nf.format(G.untag?.count || 0)}) ${risk('experimental')}</label></div>`)}
+      ${(P.gxExtras || []).map(fn => fn(s, f)).join('')}
       <p class="muted small">Experimental garage edits go in with the Garage page’s; nothing is written until you save.</p></div>`;
   }
   // garage extras into /api/patch's garage (app.js merges it with the Garage page's own edits)

@@ -20,6 +20,7 @@
   // a fold-out section that stays open (or shut) when the page draws again after a click inside it
   const OPEN = {};
   document.addEventListener('toggle', e => { const k = e.target?.dataset?.fold; if (k) OPEN[k] = e.target.open; }, true);
+  P.isOpen = key => !!OPEN[key];                   // 1.6.11: app.js's own <details data-fold> remember being open too
   const fold = (key, summary, body, open = false) => `<details class="mo-more" data-fold="${key}"${(OPEN[key] ?? open) ? ' open' : ''}><summary>${summary}</summary>${body}</details>`;
 
   // ---- the data each page reads, once per open save (the engine reads the save as downloaded: edits apply to it)

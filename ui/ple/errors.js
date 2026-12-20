@@ -512,5 +512,19 @@ window.PLE_ERRORS = {
 "save_mod_boost_crash": "Nitrous or KERS crashes the game on this vehicle (it has no engine to tune), so Predatuh’s Leoniduh Edituh leaves it off. You can still set the boost back to Stock.",
 "tools_layout": "This save’s inventory, awards or stats don’t look the way Predatuh’s Leoniduh Edituh expects, so the tools were left as they are.",
 "save_tools_layout": "This save’s inventory, awards or stats don’t look the way Predatuh’s Leoniduh Edituh expects, so the tools were left as they are.",
-"save_npc_look_piece": "This piece is part of a character’s look (a face, hair or body piece an NPC wears), not clothes, so it can’t be worn even with NPC-only clothes on. Any other clothes in the outfit still went on."
+"save_npc_look_piece": "This piece is part of a character’s look (a face, hair or body piece an NPC wears), not clothes, so it can’t be worn even with NPC-only clothes on. Any other clothes in the outfit still went on.",
+// 1.6.11: Save Garage 1.66.0 eye color, NPC pieces worn now, Key Lento house (more5.js)
+"no_cache_room": "The character’s look has no free room left for the drawing data this needs, so nothing was written. This happens most with a look swapped in from another character. Leave this piece or color out, or put the character’s own look back first.",
+"save_no_cache_room": "The character’s look has no free room left for the drawing data this needs, so nothing was written. This happens most with a look swapped in from another character. Leave this piece or color out, or put the character’s own look back first.",
+"no_active_outfit": "The character is wearing a saved outfit, not the clothes the save keeps as worn, so a piece can’t go on now. Change into clothes in the game, save, download again, then try.",
+"save_no_active_outfit": "The character is wearing a saved outfit, not the clothes the save keeps as worn, so a piece can’t go on now. Change into clothes in the game, save, download again, then try.",
+"not_compatible": "That piece or eye color is made for the other character’s body, so it wasn’t written.",
+"save_not_compatible": "That piece or eye color is made for the other character’s body, so it wasn’t written.",
+"not_allowed": "That piece or eye color isn’t one the editor can write, so nothing was written.",
+"save_not_allowed": "That piece or eye color isn’t one the editor can write, so nothing was written.",
+"no_eye_kit": "No eye kit was found in the character’s look in this save, so the eye color can’t be changed.",
+"save_no_eye_kit": "No eye kit was found in the character’s look in this save, so the eye color can’t be changed.",
+"safehouse_not_restorable": "This save can’t have Jason’s Key Lento house put back: it has no property storage or no entry for the house, so it isn’t a story save it can be restored in.",
+"save_safehouse_not_restorable": "This save can’t have Jason’s Key Lento house put back: it has no property storage or no entry for the house, so it isn’t a story save it can be restored in.",
+"experimental_off": "That change is experimental and wasn’t switched on, so nothing was written.",
 };
