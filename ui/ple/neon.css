@@ -1075,3 +1075,9 @@ html[data-theme="flat-light"] .rp-car, html[data-theme="flat-sand"] .rp-car { ba
 .cs-mix select { width: 100%; }
 /* 1.6.4: Tow truck backs card */
 .mx-tows { max-height: none; overflow: visible; }
+
+/* 1.6.13: Character editing's pages, indented under it in the left menu, and as tabs at the top of each */
+.nav-link.nav-sub { margin-left: 18px; padding-top: 7px; padding-bottom: 7px; font-size: .93em; }
+.nav-link.nav-sub .dot { width: 7px; height: 7px; }
+.char-tabs { margin: 0 0 14px; flex-wrap: wrap; }
+.char-tabs a.tn-seg { text-decoration: none; }

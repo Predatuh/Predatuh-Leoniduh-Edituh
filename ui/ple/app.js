@@ -266,6 +266,13 @@
   let lastHtml = '', lastRoute = null;
   const SCROLLERS = '.parts, .mx-parts, .mini-row, .wd-rows, .cars, .list, .modal-body, .mo-list, .mx-slots, .mx-browser';
   const AFTER_DRAW = [];                              // 1.6.11: run after each page draw (window.PLE.afterDraw)
+  // the Character editing pages' tabs (CHAR_GROUP), at the top of each of them
+  AFTER_DRAW.push(v => {
+    if (!CHAR_IDS.includes(S.route) || !hasSave() || v.querySelector('.char-tabs')) return;
+    const page = v.querySelector('.page');
+    if (!page) return;
+    page.insertAdjacentHTML('afterbegin', `<nav class="tn-segs char-tabs" aria-label="Character editing">${CHAR_GROUP.map(([k, l]) => `<a class="tn-seg${S.route === k ? ' on' : ''}" href="#/${k}">${l}</a>`).join('')}</nav>`);
+  });
   function render(force) {
     if (!ST) return;
     renderSide(); renderTop();
@@ -299,9 +306,20 @@
         if (n && n.matches('input, textarea, select')) { try { n.focus({preventScroll: true}); } catch { n.focus(); } if (n.setSelectionRange && typed.s != null) try { n.setSelectionRange(typed.s, typed.e); } catch {} } }
     }
   }
+  // CHARACTER EDITING (1.6.13, Tanner: "Clean up the wardrobe, wardrobe extras, character swap and that tab so there isn't
+  // so many. Put them all under character editing then those options under that one"): one left-menu entry; its four
+  // pages show under it only while one of them is open, and each of them has the four as tabs at the top
+  const CHAR_GROUP = [['wardrobe', 'Wardrobe'], ['looks', 'Wardrobe extras'], ['wardrobe3d', '3D Wardrobe'], ['charswap', 'Character swap']];
+  const CHAR_IDS = CHAR_GROUP.map(x => x[0]);
   function renderSide() {
     const on = S.route;
     const nav = ROUTES.map(([id, label, tone, need]) => {
+      if (CHAR_IDS.includes(id)) {                     // the group: the parent at the first one's place, the rest folded in
+        if (id !== CHAR_IDS[0]) return '';
+        const inG = CHAR_IDS.includes(on), off = need && !hasSave() ? ' off' : '';
+        return `<a class="nav-link pink${inG ? ' on' : ''}${off}" href="#/${id}"><span class="dot"></span>Character editing</a>`
+          + (inG ? CHAR_GROUP.map(([k, l]) => `<a class="nav-link pink nav-sub${on === k ? ' on' : ''}${off}" href="#/${k}"><span class="dot"></span>${l}</a>`).join('') : '');
+      }
       const count = id === 'save' ? totalDraft() : 0, ic = NAV_ICON[id];
       const after = id === 'home' ? `<a class="nav-link purple carnav side-discord" role="button" tabindex="0" data-act="open" data-url="${DISCORD_URL}" title="Help, builds and news: opens the Discord invite in your browser"><span class="nic">${navSvg('discord', 20)}</span>Join the Discord</a>` : id === 'tutorial' ? `<a class="nav-link green carnav side-open" role="button" tabindex="0" data-act="side-open" title="Open a decrypted save file (SARC0001…SARC0010 or memory.dat)"><span class="nic">${navSvg('opensave', 20)}</span>Open save</a>` : '';
       return `${id === 'garage' ? '<div class="nav-title">Cars</div>' : id === 'overview' ? '<div class="nav-title">Your save</div>' : ''}<a class="nav-link ${tone}${ic ? ' carnav' : ''}${on === id ? ' on' : ''}${need && !hasSave() && !CAR_ROUTES.includes(id) ? ' off' : ''}" href="#/${id}">${ic ? `<span class="nic">${navSvg(id, 20)}</span>` : '<span class="dot"></span>'}${label}${count ? `<span class="count">${count}</span>` : ''}</a>${after}`;
@@ -5787,9 +5805,10 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
-    // 1.6.12 (Dec 20, Tanner: "Did you add a 3d Wardrobe tab? ... I don't see it": it was only a More tools tile).
-    ['1.6.12', 'Dec 20, 2026', [
-      '<b>3D Wardrobe</b> is in the left menu now, under Wardrobe extras.']],
+    // 1.6.13 (Dec 20, Tanner: "Clean up the wardrobe, wardrobe extras, character swap and that tab so there isn't so many.
+    // Put them all under character editing"). 1.6.12 (3D Wardrobe in the menu, a test build only) is folded in here.
+    ['1.6.13', 'Dec 20, 2026', [
+      '<b>Character editing</b> in the left menu: Wardrobe, Wardrobe extras, <b>3D Wardrobe</b> and Character swap are under it now, with tabs at the top of each to switch between them.']],
     // 1.6.11 (Dec 20): released to everyone as ONE update with 1.6.10's engine merge folded in (Tanner: "Make it one
     // update. For now on if we push multiple to dev when we push to everybody always only one update not multiple").
     // Wording is Tanner's own. Test builds between two public releases go into the one entry of the public version.
