@@ -3504,6 +3504,41 @@
     if (g.swap[v.key] && !Object.keys(g.swap[v.key]).length) delete g.swap[v.key];
     saveDraft();
   }
+  // LIVERIES (1.6.15, Tanner Dec 20: "a livery browser. Has every one in the game with a pic of it and what car it comes
+  // on"). ple/liveries.json (tools/gen_ple_liveries.py from ui/studio/studio-cars.json): every model's options in the
+  // 'livery' slot (805d8f10) and in slot 46268fee (the named livery designs), with the car each comes on, its name when
+  // the game text (or our police kit notes) has one, and which ones the 3D files can draw (a decal on their own car).
+  // A livery is drawn for its own car's body: on another model it isn't tested (may sit wrong, stretch, not show, or the
+  // car may not spawn), and the page says so on every one that isn't the car's own.
+  let LIV = null;
+  function livLoad() { if (LIV) return; LIV = {loading: true}; fetch('ple/liveries.json').then(r => r.json()).then(j => {
+    const words = {l: new Set(j.stock?.l || []), v: new Set(j.stock?.v || [])}, nth = {}, cnt = {};
+    const stock = new Set([...(j.stock?.l || []), ...(j.stock?.v || [])]);   // the slot's stock / no-livery words
+    for (const it of j.items) { words[it[2]].add(it[0]); const k = it[1] + it[2]; nth[it[0] + ':' + k] = cnt[k] = (cnt[k] || 0) + 1; }
+    LIV = {...j, words, nth, stock, pic: j.pic ? new Set(j.pic) : null}; render(true); }).catch(() => { LIV = {items: [], cars: {}, slots: {}, words: {l: new Set(), v: new Set()}, nth: {}}; render(true); }); }
+  const LIV_KIND = {l: 'Livery', v: 'Livery design'};
+  const livName = it => it[3] || `${LIV_KIND[it[2]]} ${LIV.nth[it[0] + ':' + it[1] + it[2]] || ''}`.trim();
+  const livCar = m => LIV?.cars?.[m]?.[0] || m;
+  function livNow(file, v, k) {
+    const sw = draft(file).garage.swap[v.key]?.[LIV.slots[k]];
+    if (sw) return {part: sw.part, from: sw.from, pending: true};
+    const w = (v.partWords || v.mods?.words || []).find(x => LIV.words[k].has(x)) || null;
+    if (w && LIV.stock.has(w)) return {part: null, stock: w, from: null, pending: false};   // stock: no livery on it
+    return {part: w, from: w && LIV.items.find(it => it[0] === w && it[2] === k && it[1] === String(v.model).toLowerCase()) ? String(v.model).toLowerCase() : null, pending: false};
+  }
+  // part: a livery word (from: the model it comes on), null = take this car's off, undefined = undo
+  function livSet(file, v, k, part, from) {
+    const g = draft(file).garage, h = LIV.slots[k];
+    if (g.swap[v.key]) delete g.swap[v.key][h];
+    if (part !== undefined) {
+      const remove = (v.partWords || v.mods?.words || []).filter(w => LIV.words[k].has(w) && w !== part);
+      const it = part && LIV.items.find(x => x[0] === part && x[1] === from && x[2] === k);
+      if (part || remove.length) (g.swap[v.key] ||= {})[h] = {part, from, slot: k === 'l' ? 'livery' : 'livery_design', label: LIV_KIND[k],
+        name: it ? `${livName(it)} (the ${livCar(from)}’s)` : null, remove};
+    }
+    if (g.swap[v.key] && !Object.keys(g.swap[v.key]).length) delete g.swap[v.key];
+    saveDraft();
+  }
   function mxSlots(v) {
     const C = M3S.ready(), gv = C.garage[v.model], seen = new Set(), out = [];
     for (const m of Object.values(gv?.mods || {})) { if (C.slots[m.slot] && !seen.has(m.slot)) { seen.add(m.slot); out.push(C.slots[m.slot]); } }
@@ -3749,7 +3784,7 @@
     if (S.mxCat == null) { try { S.mxCat = localStorage.getItem('ple-mxcat') || 'wheels'; } catch { S.mxCat = 'wheels'; } }
     // 1.6.5 (Tanner: "make tow truck its own tab when a usable vehicle is selected"): a Tow truck tab, only on the trucks
     // the Yankee's backs worked on, with the Tow truck backs card and the truck's Truck bed row
-    const CATS = MX_CATS.flatMap(c => c[0] === 'towing' && towOk(v) ? [c, ['tow', 'Tow truck']] : c[0] === 'body' && turretOk(v) ? [c, ['turret', 'Turrets']] : [c]);   // 1.6.9: Turrets after Body parts on every truck
+    const CATS = MX_CATS.flatMap(c => c[0] === 'towing' && towOk(v) ? [c, ['tow', 'Tow truck']] : c[0] === 'body' && turretOk(v) ? [c, ['turret', 'Turrets']] : c[0] === 'finish' ? [c, ['livery', 'Liveries']] : [c]);   // 1.6.15: Liveries after Paint & finishes   // 1.6.9: Turrets after Body parts on every truck
     const mxMode = CATS.some(([k]) => k === S.mxCat) || S.mxCat === 'classic' ? S.mxCat : 'wheels';
     const shopL = shopSlots(s.file, v).filter(x => x.slot !== 'wheel_rim_size');
     const inl = open => open && browser ? `<div class="mx-inline">${browser}</div>` : '';
@@ -3807,7 +3842,7 @@
           ${cardTune()}${cardRimCol()}${cardEngine()}${cardLights()}${cardRemove()}`;
     const inCat = (name, c) => (towOk(v) && name === 'truckbed' ? 'tow' : mxCatOf(name)) === c && !MX_DUP.has(name);
     const catItems = c => ({own: own.filter(x => inCat(x.name, c)), more: more.filter(x => inCat(x.name, c)), shop: shopL.filter(x => inCat(x.slot, c))});
-    const catCount = c => { const z = catItems(c); return z.own.length + z.more.length + z.shop.length + (c === 'lights' ? Object.keys(LIGHTS).filter(k => lightShown(s.file, v, k)).length : 0) + (c === 'towing' && fifthOk(v) ? 1 : 0) + (c === 'tow' && towOk(v) ? 1 : 0) + (c === 'turret' && turretOk(v) ? TURRETS.length : 0); };
+    const catCount = c => { const z = catItems(c); return z.own.length + z.more.length + z.shop.length + (c === 'lights' ? Object.keys(LIGHTS).filter(k => lightShown(s.file, v, k)).length : 0) + (c === 'towing' && fifthOk(v) ? 1 : 0) + (c === 'tow' && towOk(v) ? 1 : 0) + (c === 'turret' && turretOk(v) ? TURRETS.length : 0) + (c === 'livery' && LIV?.items ? LIV.items.length : 0); };
     const cardFifth = () => { if (!fifthOk(v)) return `<p class="muted small" style="margin:12px 0 0">The <b>5th wheel hitch</b> is only offered on the trucks it’s been tested on in the game. Your ${esc(v.appName || v.label)} has its normal hitch options above.</p>`;
       const on = fifthOn(s.file, v);
       return `<div class="card${on ? ' edited' : ''}" style="margin:0 0 12px;padding:14px"><div class="row"><h4 style="margin:0">5th wheel hitch</h4><span class="badge green">tested on a PS5</span></div>
@@ -3827,11 +3862,40 @@
         <div class="mx-parts mx-tows">${TURRETS.map(([w, m, l, d]) => `<div class="mxp${now.part === w ? ' cur' : ''}" style="cursor:default">${mxPic(w, m)}<b>${esc(l)}</b><span class="muted small">${esc(d)}</span><span class="badge orange" style="align-self:flex-start">untested</span>
           ${now.part === w ? '<span class="mxp-state on">✓ On your truck</span>' : `<div class="mxp-acts"><button class="btn small primary lit" data-act="mx-turret" data-part="${w}">Use this</button></div>`}</div>`).join('')}</div>
         <div class="row" style="margin-top:10px;gap:8px">${now.part ? '<button class="btn small" data-act="mx-turret" data-part="none">Take the turret off</button>' : ''}${now.pending ? '<button class="btn small" data-act="mx-turret" data-part="">Undo: keep it as it is</button>' : ''}</div></div>`; };
+    const cardLivery = () => { livLoad(); if (!LIV?.items) return '<p class="muted" style="margin:12px 0">Loading every livery in the game…</p>';
+      const L = S.lv ||= {q: '', kind: '', pics: false, n: 60}, me = String(v.model).toLowerCase(), nm = esc(v.appName || v.label);
+      const q = L.q.trim().toLowerCase(), cur = {l: livNow(s.file, v, 'l'), v: livNow(s.file, v, 'v')};
+      let list = LIV.items.filter(it => (!L.kind || it[2] === L.kind) && (!L.pics || !LIV.pic || LIV.pic.has(it[0]))
+        && (!q || `${livName(it)} ${livCar(it[1])} ${LIV.cars[it[1]]?.[1] || ''}`.toLowerCase().includes(q)));
+      list.sort((a, b) => (b[1] === me) - (a[1] === me));          // your car's own first, then by car (the file's order)
+      const shown = list.slice(0, L.n), ownN = LIV.items.filter(it => it[1] === me).length;
+      const nowRow = k => { const c = cur[k]; if (!c.part && !c.pending) return '';
+        const it = c.part && LIV.items.find(x => x[0] === c.part && x[2] === k && (!c.from || x[1] === c.from));
+        return `<div class="row" style="gap:8px;margin:0 0 8px;align-items:center"><span class="small">${LIV_KIND[k]} on your ${nm}${c.pending ? ' (after you save)' : ''}: <b>${c.part ? esc(it ? livName(it) : c.part) : 'none'}</b>${it && it[1] !== me ? ` <span class="muted">from the ${esc(livCar(it[1]))}</span>` : ''}</span>
+          ${c.part ? `<button class="btn small" data-act="lv-set" data-k="${k}" data-w="none">Take it off</button>` : ''}${c.pending ? `<button class="btn small" data-act="lv-set" data-k="${k}" data-w="">Undo</button>` : ''}</div>`; };
+      let lastCar = '';
+      const tiles = shown.map(it => { const [w, m, k] = it, own = m === me, on = cur[k].part === w && (!cur[k].from || cur[k].from === m || own);
+        const head = m !== lastCar ? `<div class="mo-sec" style="grid-column:1/-1;margin:10px 0 2px">${esc(livCar(m))} <span class="muted small">${esc(LIV.cars[m]?.[1] || '')}</span></div>` : ''; lastCar = m;
+        const pic = !LIV.pic || LIV.pic.has(w) ? mxPic(w, m) : '<span class="mxp-pic none" title="No picture in the 3D files"></span>';
+        return head + `<div class="mxp${on ? ' cur' : ''}" style="cursor:default">${pic}<b>${esc(livName(it))}</b><span class="muted small">${LIV_KIND[k]} · comes on the ${esc(livCar(m))}</span>
+          ${own ? '<span class="badge green" style="align-self:flex-start">your car’s own</span>' : '<span class="badge orange" style="align-self:flex-start">untested on yours</span>'}
+          ${on ? '<span class="mxp-state on">✓ On your car</span>' : `<div class="mxp-acts"><button class="btn small primary lit" data-act="lv-set" data-k="${k}" data-w="${w}" data-m="${m}">Use this</button></div>`}</div>`; }).join('');
+      const chip = (val, l) => `<button class="mx-cat${L.kind === val ? ' on' : ''}" data-act="lv-kind" data-k="${val}">${l}</button>`;
+      return `<div class="card${cur.l.pending || cur.v.pending ? ' edited' : ''}" style="margin:0 0 12px;padding:14px"><div class="row"><h4 style="margin:0">Every livery in the game</h4><span class="badge orange">other cars’ not tested</span></div>
+        <p class="small" style="margin:8px 0 6px">${LIV.items.length.toLocaleString()} liveries and livery designs from ${Object.keys(LIV.cars).length} vehicles, each with the car it comes on. Your ${nm} has ${ownN || 'none'} of its own${ownN ? ' (shown first)' : ''}.</p>
+        <div class="note yellow" style="margin:0 0 10px"><b>Liveries from other cars are untested.</b> Each livery is drawn for its own car’s body. On your ${nm} it may sit in the wrong place, look stretched or not show at all, and the car <b>may not spawn</b>. Keep a backup of your save. The picture shows it on the car it comes on.</div>
+        ${nowRow('l')}${nowRow('v')}
+        <div class="row" style="gap:8px;flex-wrap:wrap;margin:0 0 8px"><input id="lv-q" class="input" style="flex:1;min-width:200px" placeholder="Search a car, make or livery name" value="${esc(L.q)}">
+          <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-act="lv-pics"${L.pics ? ' checked' : ''}> Only ones with a picture</label></div>
+        <div class="mx-cats" style="margin:0 0 8px">${chip('', 'Everything')}${chip('l', 'Liveries')}${chip('v', 'Livery designs')}</div>
+        <p class="muted small" style="margin:0 0 6px">${list.length.toLocaleString()} found${list.length > shown.length ? `, showing ${shown.length}` : ''}.</p>
+        <div class="mx-parts mx-tows">${tiles || '<p class="muted">Nothing matches.</p>'}</div>
+        ${list.length > shown.length ? `<div class="row" style="margin-top:10px"><button class="btn small" data-act="lv-more">Show 60 more</button></div>` : ''}</div>`; };
     const mxCatBar = `<div class="mx-cats">${CATS.map(([k, l]) => { const n = k === 'remove' ? null : catCount(k); return `<button class="mx-cat${k === 'tow' ? ' tow' : ''}${mxMode === k ? ' on' : ''}" data-act="mx-cat" data-c="${k}">${esc(l)}${n ? ` <span>${n}</span>` : ''}</button>`; }).join('')}
       <button class="mx-cat classic${mxMode === 'classic' ? ' on' : ''}" data-act="mx-cat" data-c="classic">Classic all parts list</button></div>`;
     const mxCatView = () => {
       if (mxMode === 'remove') return cardRemove();
-      const z = catItems(mxMode), rows = (mxMode === 'towing' && fifthOk(v) ? cardFifth() : '') + (mxMode === 'tow' ? cardTow() : '') + (mxMode === 'turret' ? cardTurret() : '') + z.own.map(slotRow).join('') + z.shop.map(shopRow).join('') + moreRows(z.more);
+      const z = catItems(mxMode), rows = (mxMode === 'towing' && fifthOk(v) ? cardFifth() : '') + (mxMode === 'tow' ? cardTow() : '') + (mxMode === 'turret' ? cardTurret() : '') + (mxMode === 'livery' ? cardLivery() : '') + z.own.map(slotRow).join('') + z.shop.map(shopRow).join('') + moreRows(z.more);
       const extra = mxMode === 'wheels' ? cardTune() + cardRimCol()
         : mxMode === 'lights' ? cardLights()
         : mxMode === 'towing' && !fifthOk(v) ? cardFifth()
@@ -5814,6 +5878,9 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    // 1.6.15 (Dec 20, Tanner: "a livery browser. Has every one in the game with a pic of it and what car it comes on").
+    ['1.6.15', 'Dec 20, 2026', [
+      '<b>Liveries</b>: a new <b>Liveries</b> tab in the Mod shop (next to Paint & finishes) on every car, with <b>every livery in the game</b>: 1,348 liveries and 2,417 livery designs from 268 vehicles. Each one shows the car it comes on and a picture of it on that car (when the 3D files have one). Search by car, make or livery name, show only ones with a picture, or only liveries or only designs. Your car’s own liveries come first. <b>Liveries from other cars aren’t tested</b>: they’re made for their own car’s body, so on yours one may sit wrong, look stretched or not show, and the car may not spawn. Keep a backup of your save.']],
     // 1.6.14 (Dec 20, Tanner: "add all the preset lifts in the game under the tuning pick a setup. And change that name to
     // Suspension Kits").
     ['1.6.14', 'Dec 20, 2026', [
@@ -6649,6 +6716,11 @@
           towCargo(s.file, v, null); M3SIG = ''; render(true); break; }
         const n = towSet(s.file, v, part); M3SIG = ''; render(true);
         toast(`${TOW_BEDS.find(x => x[0] === part)[1]} added.${n && part !== '68a0f7a2' ? ' The cargo in the back comes out too.' : ''} Save it on Save & download.`, 'green', 6000); break; }
+      case 'lv-set': { const v = carOf(s.file, S.mx.key); if (!v || !LIV?.items) break; const w = b.dataset.w, k = b.dataset.k;
+        livSet(s.file, v, k, w === '' ? undefined : w === 'none' ? null : w, b.dataset.m || null); M3SIG = ''; render(true);
+        if (w && w !== 'none') toast(b.dataset.m === String(v.model).toLowerCase() ? 'Livery picked. Save it on Save & download.' : 'Livery picked. Not tested on this car: it may look wrong or the car may not spawn. Save it on Save & download.', b.dataset.m === String(v.model).toLowerCase() ? 'green' : 'yellow', 7000); break; }
+      case 'lv-kind': (S.lv ||= {q: '', kind: '', pics: false, n: 60}).kind = b.dataset.k; S.lv.n = 60; render(true); break;
+      case 'lv-more': S.lv.n += 60; render(true); break;
       case 'mx-turret': { const v = carOf(s.file, S.mx.key); if (!v || !turretOk(v)) break; const p = b.dataset.part;
         turretSet(s.file, v, p === '' ? undefined : p === 'none' ? null : p); M3SIG = ''; render(true);
         if (p && p !== 'none') toast(`${PART_LABEL[p]} added. Not tested yet: the truck may not spawn. Save it on Save & download.`, 'yellow', 7000); break; }
@@ -6849,6 +6921,8 @@
       const warn = row?.querySelector('.tn-warn');
       if (warn && T?.warn) warn.hidden = !([...row.querySelectorAll('input.tn-range[data-act="tn-range"]')].some(i => +i.value > T.warn.over)); }
     if (e.target.dataset?.act === 'viz-paint-c') vizPaintSet(e.target.dataset.kind, e.target.value, true);
+    if (e.target.id === 'lv-q') { (S.lv ||= {q: '', kind: '', pics: false, n: 60}).q = e.target.value; S.lv.n = 60; clearTimeout(S.lvT); S.lvT = setTimeout(() => render(true), 250); }
+    if (e.target.dataset?.act === 'lv-pics') { (S.lv ||= {q: '', kind: '', pics: false, n: 60}).pics = e.target.checked; S.lv.n = 60; render(true); }
     if (e.target.id === 'mx-q') { S.mx.q = e.target.value; S.mx.n = 60; clearTimeout(S.mxT); S.mxT = setTimeout(() => render(), 250); }
   });
   document.addEventListener('keydown', e => {

@@ -1,0 +1,72 @@
+"""Build ui/ple/liveries.json: every livery in the game for the Mod shop's Liveries browser (1.6.15).
+
+Source: ui/studio/studio-cars.json (Save Garage's game extraction): every model's options in
+  - the 'livery' slot (joaat 805d8f10): the game's liveries (police departments, race and brand liveries, wraps), and
+  - slot 46268fee (unnamed in the data): the named livery designs ("Twin Stripe", "Street Knight", ...).
+Car names come from the engine's catalogue (garage.MODELS labels), makes from engine/ple_makes.json.
+--manifest <Save Garage assets3d manifest.json> marks which ones can be drawn (a decal or pieces on their own car);
+without it every livery is listed and the page simply finds out when it draws.
+
+Output: {"v": 1, "slots": {"l": "805d8f10", "v": "46268fee"}, "cars": {model: [label, make]},
+         "items": [[word, model, slot key, name or ""], ...], "pic": [words that have a picture],
+         "stock": {slot key: [words]}}
+"stock": unnamed words listed by 6 or more models in a slot with no picture anywhere (4fc940e1 on 48 models,
+4488c076 on 33, feb98e92 on 22, 35755ab6 on 6): the slot's stock / no-livery option, not a livery. Left out of
+items; the page shows them as "stock" and still replaces them when a livery is picked (one option per slot).
+"""
+import json
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'engine'))
+import garage  # noqa: E402
+
+SLOTS = {'l': ('livery', '805d8f10'), 'v': ('46268fee', '46268fee')}
+# names the game text doesn't give, from PS5 tests and the police kit ('19 Buffalo, Dec 9-10)
+KNOWN = {'99b774ca': 'Leonida Highway Patrol', '2345c806': 'Vice-Dale Police', '05945925': 'Vice Beach Police',
+         '7ebe88d0': 'City of Capri Police', 'cf9815d3': 'Waning Sands Police', 'e94e2194': 'Belville Police',
+         'e8b3eed0': 'National Office of Security Enforcement', '888559ca': 'Police badges and flag'}
+
+
+def main():
+    man = None
+    if '--manifest' in sys.argv:
+        man = json.load(open(sys.argv[sys.argv.index('--manifest') + 1]))['vehicles']
+    d = json.load(open(ROOT / 'ui/studio/studio-cars.json'))
+    names = d['names']
+    makes = json.load(open(ROOT / 'engine/ple_makes.json'))
+    label = {'%08x' % h: m['label'] for h, m in garage.MODELS.items()}
+    cars, items, pic, seen = {}, [], [], set()
+    for mh in sorted(d['cars'], key=lambda h: label.get(h, h).lower()):
+        if mh not in label:
+            continue
+        o = d['cars'][mh]['o']
+        for key, (slot, _h) in SLOTS.items():
+            for w in o.get(slot) or []:
+                if (w, mh) in seen:
+                    continue
+                seen.add((w, mh))
+                cars[mh] = [label[mh], makes.get(mh, '')]
+                items.append([w, mh, key, KNOWN.get(w) or names.get(w, '')])
+                if man is not None:
+                    v = man.get(mh) or {}
+                    if w in (v.get('decals') or {}) or (v.get('mods', {}).get(w, {}).get('pieces')):
+                        pic.append(w)
+    from collections import Counter
+    many = Counter((i[0], i[2]) for i in items)
+    stock = {k: sorted({w for (w, kk), n in many.items() if kk == k and n >= 6 and not KNOWN.get(w) and not names.get(w)
+                        and (man is None or w not in pic)}) for k in SLOTS}
+    sset = {(w, k) for k, ws in stock.items() for w in ws}
+    items = [i for i in items if (i[0], i[2]) not in sset]
+    out = {'v': 1, 'slots': {k: h for k, (_s, h) in SLOTS.items()}, 'cars': cars, 'items': items,
+           'pic': sorted(set(pic)) if man is not None else None, 'stock': stock}
+    p = ROOT / 'ui/ple/liveries.json'
+    p.write_text(json.dumps(out, separators=(',', ':'), ensure_ascii=False), encoding='utf-8')
+    n = {k: sum(1 for i in items if i[2] == k) for k in SLOTS}
+    print('%s: %d cars, %d liveries, %d designs, %s with pictures, %d bytes' % (
+        p.relative_to(ROOT), len(cars), n['l'], n['v'], len(out['pic'] or []) if man is not None else '?', p.stat().st_size))
+
+
+if __name__ == '__main__':
+    main()
