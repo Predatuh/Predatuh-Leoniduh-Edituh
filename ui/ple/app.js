@@ -5787,7 +5787,9 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
-    // 1.6.11 (Dec 20, Tanner: "Can we add the classic editor features to mine so they don't have to go to the classic").
+    // 1.6.11 (Dec 20): released to everyone as ONE update with 1.6.10's engine merge folded in (Tanner: "Make it one
+    // update. For now on if we push multiple to dev when we push to everybody always only one update not multiple").
+    // Wording is Tanner's own. Test builds between two public releases go into the one entry of the public version.
     ['1.6.11', 'Dec 20, 2026', [
       '<b>3D Wardrobe</b>: a new page (More tools → 3D Wardrobe, and from the Wardrobe page) to dress Lucia and Jason in 3D. Browse every piece the game has, the <b>NPC clothes</b> other characters wear too, and put the outfit in one of your save’s outfit slots. It saves with your other edits.',
       '<b>Character swap</b>, new under <b>More for Lucia / Jason</b> (all experimental, not tested on a PS5 yet): <b>Add a character</b> from a Kerosene line or character dump, <b>Eye color</b> (blue for Lucia, the one players have shown working), and <b>NPC chains and pieces worn now</b> (Roxy and Bae-Luxe chains, Kodak’s bracelet, a police badge, the Chrome Hearts pants and more).',
@@ -5795,10 +5797,8 @@
       '<b>Jason’s Key Lento house</b>: Garage extras can give it back as a working safehouse after Chapter 1 (experimental).',
       '<b>Air intake</b> on Tuning → Upgrades: the game’s intake list (filters and torque steps), experimental.',
       '<b>Xbox</b>: More Xbox tools now has <b>Restore an older save</b> (every download and backup kept on this PC) and <b>Put a save from this PC into one of your slots</b>.',
-      'Everything the classic editor had is in this app now. The classic editor is only under <b>Settings</b>, as a fallback.']],
-    // 1.6.10 (Dec 20, Tanner: "merge it" = Save Garage 1.66.0's engine).
-    ['1.6.10', 'Dec 20, 2026', [
-      '<b>Save Garage 1.66.0 engine</b> (was 1.64.0): brings in Save Garage’s 1.65 and 1.66 fixes and the engine side of their new features (the ones in 1.6.11). Not tested on a PS5 yet.']],
+      'Everything the classic editor had is in this app now. The classic editor is only under <b>Settings</b>, as a fallback.',
+      'Engine fixes and new features. Not tested on a PS5 yet.']],
     // 1.6.9 (Dec 20, Tanner: turrets from the tanks and military trucks on trucks, their own tab, untested on every truck).
     ['1.6.9', 'Dec 20, 2026', [
       '<b>Turrets</b>: a new <b>Turrets</b> tab in the Mod shop (next to Body parts) on every pickup and truck, the ’20 Marshall too. Put the APC’s, Rhino Tank’s, Ridgway’s (2 versions), ’92 Patriot’s or Brigade’s turret on your truck, or take it off. <b>Not tested yet on any truck</b>: the truck may not spawn, so keep a backup of your save.']],
@@ -6017,7 +6017,10 @@
   // since: the version last seen ('' = not known: this version's changes only); all: every entry (from Settings)
   function newsModal(since, all, then) {
     const cur = ST.appVersion || CHANGES[0][0];
-    const fresh = CHANGES.filter(([v]) => vCmp(v, cur) <= 0 && (all ? v === cur : since ? vCmp(v, since) > 0 : v === cur));
+    let fresh = CHANGES.filter(([v]) => vCmp(v, cur) <= 0 && (all ? v === cur : since ? vCmp(v, since) > 0 : v === cur));
+    // ONE UPDATE (Dec 20, Tanner: "always only one update not multiple"): every version since the one last seen shows as
+    // one block under this version, newest first, never one block per version
+    if (fresh.length > 1) fresh = [[cur, fresh[0][1], [...new Set(fresh.flatMap(c => c[2]))]]];
     const older = CHANGES.filter(c => vCmp(c[0], cur) <= 0 && !fresh.includes(c));
     if (!fresh.length) return false;
     const block = ([v, d, items]) => `<div class="news-ver"><h3 class="neon cyan soft">Version ${esc(v)} <span class="muted small">${esc(d)}</span></h3>${newsList(items)}</div>`;

@@ -104,13 +104,13 @@ def setup_link(rel):
     return " · ".join(links) if links else f"[Release page]({rel['html_url']})"
 
 
-def build_message(rel, versions, changes, alpha):
+def build_message(rel, versions, changes, alpha, head=False):
     v = rel["tag_name"].lstrip("v")
     parts = []
     for ver in sorted(versions, key=vkey, reverse=True):
         items = changes.get(ver, {}).get("items") or ["Bug fixes."]
-        head = f"__**{ver}**__\n" if len(versions) > 1 else ""
-        parts.append(head + "\n".join(i if i.startswith("# ") else f"• {i}" for i in items))
+        hd = f"__**{ver}**__\n" if len(versions) > 1 or head else ""
+        parts.append(hd + "\n".join(i if i.startswith("# ") else f"• {i}" for i in items))
     # one embed holds 4096 characters; spill into more embeds if needed
     chunks, cur = [], ""
     for p in parts:
@@ -193,7 +193,15 @@ def main():
     def public_msg(rel):
         lo, v = versions_for_public(rel, rels)
         vers = [x for x in changes if lo < vkey(x) <= vkey(v)] or [v]
-        return build_message(rel, vers, changes, alpha=False)
+        # ONE UPDATE (Dec 20, Tanner: "if we push multiple to dev when we push to everybody always only one update not
+        # multiple"): every version since the last public release goes into one section under this version
+        items, seen = [], set()
+        for x in sorted(vers, key=vkey, reverse=True):
+            for it in changes.get(x, {}).get("items") or []:
+                if it not in seen:
+                    seen.add(it)
+                    items.append(it)
+        return build_message(rel, [v], {v: {"items": items or ["Bug fixes."]}}, alpha=False, head=True)
 
     if a.backfill:
         todo = [r for r in rels if not r["prerelease"]]
