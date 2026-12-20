@@ -2925,7 +2925,16 @@
     const desc = vals => PRESET_FAMS.filter(f => vals[f]).map(f => { const [a, b] = vals[f]; return `${TN[f].label.toLowerCase()} ${a === b ? tnTxt(f, a) : `${tnTxt(f, a)}/${tnTxt(f, b)}`}`; }).join(', ');
     for (const [i, [a, b]] of (P.susp?.[model] || []).entries()) { const vals = {height: [a, b]};
       out.push({id: `s${i}`, group: 'This car’s own shop ride heights', name: a === b ? (a > 0 ? `Shop lift ${tnTxt('height', a)}` : `Shop lowered ${a}`) : `Shop: front ${tnTxt('height', a)}, rear ${tnTxt('height', b)}`, vals, only: ['height']}); }
-    for (const [i, k] of (P.kits || []).entries()) out.push({id: `k${i}`, group: 'Shop setups (any car, tested on a PS5)', name: `${k.name} (${desc(k.vals)})`, vals: k.vals});
+    for (const [i, k] of (P.kits || []).entries()) out.push({id: `k${i}`, group: 'Shop kits (any car, tested on a PS5)', name: `${k.name} (${desc(k.vals)})`, vals: k.vals});
+    // EVERY SHOP LIFT AND DROP (1.6.14, Tanner: "add all the preset lifts in the game ... We're missing the drift kit and
+    // other lifts and drops"): every ride height the game's shops sell, gathered from all the cars' own shop lists
+    // (presets.json susp), one of each, for any car: lifts, drops, then the front-only / rear-only ones
+    const all = new Map();
+    for (const l of Object.values(P.susp || {})) for (const [a, b] of l) all.set(`${a},${b}`, [a, b]);
+    const kind = ([a, b]) => (a === b ? (a > 0 ? 0 : 1) : 2);
+    [...all.values()].sort((x, y) => kind(x) - kind(y) || (kind(x) === 0 ? x[0] - y[0] : kind(x) === 1 ? y[0] - x[0] : (x[0] + x[1]) - (y[0] + y[1])))
+      .forEach(([a, b], i) => out.push({id: `a${i}`, group: 'Every shop lift and drop in the game (any car)', vals: {height: [a, b]}, only: ['height'],
+        name: a === b ? (a > 0 ? `Lift ${tnTxt('height', a)}` : `Drop ${a}`) : `${a + b > 0 ? 'Rake' : 'Rake drop'}: front ${tnTxt('height', a)}, rear ${tnTxt('height', b)}`}));
     for (const [i, k] of (P.standouts || []).entries()) out.push({id: `r${i}`, group: 'Rockstar’s special builds', name: `${k.name}${k.model && !k.name.includes(k.model) ? ` · ${k.model}` : ''} (${desc(k.vals)})`, vals: k.vals});
     return out;
   }
@@ -3362,12 +3371,12 @@
         ${TN_ON_TAB.wheels.map(f => tnRow(s.file, v, f)).join('')}`;
     } else body = (tab === 'align' ? tnSteerRow(s.file, v) + (v.virtual ? '' : tnHandlingRows(s.file, v)) : tab === 'height' ? tnKitRow(s.file, v) : '') + TN_ON_TAB[tab].map(f => tnRow(s.file, v, f)).join('');
     const pres = tnPresets(v.model), groups = [...new Set(pres.map(p => p.group))];
-    const presetSel = `<div class="tn-preset"><label for="tn-preset"><b>Setup preset</b></label>
-        <select id="tn-preset" data-act="tn-preset" data-key="${esc(v.key)}"><option value="">${PRESETS?.loading ? 'Loading presets…' : 'Pick a setup to move the sliders there…'}</option><option value="stock">Stock stance (ride height, camber, offset, tire width back to 0)</option>
+    const presetSel = `<div class="tn-preset"><label for="tn-preset"><b>Suspension Kits</b></label>
+        <select id="tn-preset" data-act="tn-preset" data-key="${esc(v.key)}"><option value="">${PRESETS?.loading ? 'Loading the kits…' : 'Pick a kit to move the sliders there…'}</option><option value="stock">Stock stance (ride height, camber, offset, tire width back to 0)</option>
           ${groups.map(gname => `<optgroup label="${esc(gname)}">${pres.filter(p => p.group === gname).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}</select>
-        <span class="muted small">Moves the ride height, offset and tire / wheel width sliders to that setup. Camber stays where you set it, and your wheels and tires stay; edit from there.</span></div>`;
+        <span class="muted small">Moves the ride height, offset and tire / wheel width sliders to that kit. Camber stays where you set it, and your wheels and tires stay; edit from there.</span></div>`;
     const changes = Object.keys(d.swap[v.key] || {}).filter(k => k.startsWith('tune:') || k === 'perf:engine' || k === 'addon:liftkit').length + (d.upgrades[v.key]?.length || 0);
-    return `<div class="page">${pageHead('Tuning', 'cyan', `Forza-style tuning: pick a setup or drag a slider, see the number, then ${slot()?.workbench ? 'Save to My Builds' : 'Save &amp; download'}.`)}
+    return `<div class="page">${pageHead('Tuning', 'cyan', `Forza-style tuning: pick a suspension kit or drag a slider, see the number, then ${slot()?.workbench ? 'Save to My Builds' : 'Save &amp; download'}.`)}
       <div class="note yellow small"><b>Experimental.</b> Every number here is a part in the car’s record. Past the blue part of a slider is untested: the game may ignore it. Try it on a backup.</div>
       <div class="cars mini-row">${carRow}</div>
       <div class="tn-layout${pin3d() && !WEB ? ' pin' : ''}"><div class="tn-left">
@@ -5805,6 +5814,10 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    // 1.6.14 (Dec 20, Tanner: "add all the preset lifts in the game under the tuning pick a setup. And change that name to
+    // Suspension Kits").
+    ['1.6.14', 'Dec 20, 2026', [
+      '<b>Suspension Kits</b> (Tuning, was “Setup preset”) now has <b>every shop lift and drop in the game</b> for any car: lifts from +4 to +15, drops from −1 to −13, and the front-only and rear-only rakes, gathered from every car’s own shop.']],
     // 1.6.13 (Dec 20, Tanner: "Clean up the wardrobe, wardrobe extras, character swap and that tab so there isn't so many.
     // Put them all under character editing"). 1.6.12 (3D Wardrobe in the menu, a test build only) is folded in here.
     ['1.6.13', 'Dec 20, 2026', [
