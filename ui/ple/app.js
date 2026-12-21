@@ -1257,6 +1257,13 @@
     return a ? `style="background-image:url('art/vehicles/${esc(a[1])}')"` : '';
   }
   const spotText = (G, v) => { const sp = (G.spots || []).find(x => x.id === v.spotId); return sp ? `${sp.label} · spot ${sp.index + 1}` : ({garage: 'In a garage', storage: 'Stored', impound: 'Impounded', exclusive: 'Edition car'})[v.where] || v.where; };
+  // BUILD FROM ANY CAR (1.6.17, Tanner: "make it so its editable at all times and you can just save it to your builds after
+  // when you're done"): a car the save can't take parts on (stored, on the phone, out in the world, parked outside) still
+  // opens in the Mod shop and Tuning, as a build-only copy that starts from its own parts (buildWords) and goes to My
+  // Builds. The car in the save is never changed. Edition cars (buildWhy share_edition_car) can't be kept as builds.
+  const buildCopy = (G, v) => !(v.key && v.partsEdit) && !v.buildWhy && !!v.model && !!catIndex(G).get(v.model);
+  const copyPick = (g, id) => g.add.find(a => a.buildOnly && a.from === id);
+  const BUILD_WHY = {share_edition_car: 'Edition cars can’t be built or kept in My Builds.', model_held_back: 'This model can’t be built or kept in My Builds right now.', share_unknown_model: 'This vehicle isn’t one the editor can build.'};
   function viewGarage() {
     if (slot()?.workbench) return viewWorkbench();
     const s = slot(), G = S.garage[s.file];
@@ -1273,16 +1280,16 @@
       return f === 'outside' ? !!sp?.ambient : f === 'other' ? !sp : sp?.property === f && !sp.ambient; };
     const cards = (G.vehicles || []).filter(v => (!S.gFav || isFav('cars', carFavKey(v))) && inG(v)).map(v => {
       const id = v.key || v.guid, edited = d.plates[v.key] || d.upgrades[v.key]?.length || Object.keys(d.mods[v.key] || {}).length || d.untrack[v.key] || ['bp', 'finish', 'owners', 'specs', 'sirens', 'cond'].some(k => v.key in (d[k] || {})) || d.trunks?.[v.guid];
-      const tunable = v.key && v.partsEdit, del = canDelete(v) && d.remove?.[v.key], by = del && d.add.find(a => a.replaces === v.key);
+      const tunable = v.key && v.partsEdit, del = canDelete(v) && d.remove?.[v.key], by = del && d.add.find(a => a.replaces === v.key), copy = !tunable && buildCopy(G, v);
       return `<div class="car ${v.policeLook ? 'purple' : 'cyan'}${S.sel === id ? ' sel' : ''}${del ? ' car-del' : ''}" data-act="car" data-id="${esc(id)}" role="button" tabindex="0">
         <div class="pic" ${carPic(G, v.model)}>${carPic(G, v.model) ? '' : 'NO PHOTO'}</div>
         <div class="nm">${esc(v.label)}</div><div class="meta">${esc(spotText(G, v))}</div>
         <div class="tags">${isFav('cars', carFavKey(v)) ? '<span class="badge pink" title="Favorite">♥</span>' : ''}${v.plate ? `<span class="plate">${esc(v.plate)}</span>` : ''}${v.trackerKind ? '<span class="badge orange">tracker</span>' : ''}${v.tagged ? '<span class="badge red">red tag</span>' : ''}${edited && !del ? '<span class="badge yellow">edited</span>' : ''}${del ? `<span class="badge red">${by ? 'replaced' : 'deleted'} when you save</span>` : ''}</div>
         ${del ? `<div class="car-go"><span class="muted small" style="flex:1">${by ? `A new ${esc(catIndex(G).get(by.model)?.label || 'car')} goes in its spot.` : 'Comes out of your save when you save.'}</span><button class="btn small" data-act="g-del-undo" data-key="${esc(v.key)}">Undo</button></div>`
-          : tunable || canDelete(v) ? `<div class="car-go">${tunable ? `<button class="btn small primary" data-act="go-car" data-to="mods" data-key="${esc(v.key)}">Mod shop</button><button class="btn small" data-act="go-car" data-to="tune" data-key="${esc(v.key)}">Tuning</button>` : ''}${canDelete(v) ? `<button class="btn small danger icon car-del-btn" data-act="g-del" data-key="${esc(v.key)}" title="Delete this car from your garage" aria-label="Delete ${esc(v.appName || v.label)}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8.2 8.2l7.6 7.6M15.8 8.2l-7.6 7.6" stroke-width="2.6"/></svg></button>` : ''}</div>` : ''}</div>`;
+          : tunable || copy || canDelete(v) ? `<div class="car-go">${tunable ? `<button class="btn small primary" data-act="go-car" data-to="mods" data-key="${esc(v.key)}">Mod shop</button><button class="btn small" data-act="go-car" data-to="tune" data-key="${esc(v.key)}">Tuning</button>` : copy ? `<button class="btn small primary" data-act="go-build" data-to="mods" data-id="${esc(id)}" title="Build a copy of this car and save it to My Builds. The car in your save isn’t changed.">Mod shop</button><button class="btn small" data-act="go-build" data-to="tune" data-id="${esc(id)}" title="Build a copy of this car and save it to My Builds. The car in your save isn’t changed.">Tuning</button>` : ''}${canDelete(v) ? `<button class="btn small danger icon car-del-btn" data-act="g-del" data-key="${esc(v.key)}" title="Delete this car from your garage" aria-label="Delete ${esc(v.appName || v.label)}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8.2 8.2l7.6 7.6M15.8 8.2l-7.6 7.6" stroke-width="2.6"/></svg></button>` : ''}</div>` : ''}</div>`;
     }).join('');
     // CARS YOU PICKED (Dec 12): where each goes, and Tune it right away (no saving first)
-    const pendCard = c => { const i = +c.pick.slice(1), where = c.buildOnly ? '<b>Build only</b>: not going in this save' : c.replaces ? `In place of your ${esc(carOf(s.file, c.replaces)?.label || 'car')}` : c.spotId ? `Goes in ${esc(spotName(G, c.spotId))}` : c.standout ? 'Goes in the spot you picked' : '<span class="red-t">No free garage spot</span>';
+    const pendCard = c => { const i = +c.pick.slice(1), where = c.buildOnly ? (c.copyOf ? '<b>Build only</b>: a copy of your car, not going in this save' : '<b>Build only</b>: not going in this save') : c.replaces ? `In place of your ${esc(carOf(s.file, c.replaces)?.label || 'car')}` : c.spotId ? `Goes in ${esc(spotName(G, c.spotId))}` : c.standout ? 'Goes in the spot you picked' : '<span class="red-t">No free garage spot</span>';
       const tuned = Object.keys(d.swap[c.key] || {}).length + (d.upgrades[c.key]?.length || 0);
       return `<div class="car ghost ${c.build ? 'pink' : 'green'}"><div class="pic" ${carPic(G, c.model)}></div><div class="nm">${c.build ? '★ ' : ''}${esc(c.appName || c.label)}</div>
         <div class="meta">${where}${c.buildOnly ? '' : ' · not in the save yet'}</div>${tuned ? `<div class="tags"><span class="badge cyan">${tuned} tuning change${tuned === 1 ? '' : 's'}</span></div>` : ''}
@@ -1374,10 +1381,13 @@
           const part = sw ? sw.part : sl.slot in (d.mods[key] || {}) ? d.mods[key][sl.slot] : cur?.part ?? null, edited = !!sw || sl.slot in (d.mods[key] || {});
           const pic = !want3d ? '' : part && M3S?.picModel?.(part, v.model) ? mxPic(part, v.model) : '<span class="mxp-pic empty"></span>';
           return `<button class="slotpic${edited ? ' edited' : ''}" data-act="mx-goto" data-key="${esc(key)}" data-slot="${esc(sl.slot)}" ${cur?.locked ? 'title="Locked for the shop edit on this car"' : ''}>${pic}<span class="sl">${esc(sl.label)}</span><b>${esc(part ? (sl.slot === 'wheel_rim_size' ? `Size ${sizeNum(part)}` : shopName(part) || part) : sl.nullable ? 'Stock (nothing)' : 'Stock')}</b>${edited ? '<span class="badge yellow">changed</span>' : ''}</button>`;
-        }).join('')}</div>`; }).join('')}</div>` : v.modWhy && v.modWhy !== 'no_slots' ? `<div class="card"><h3>Body parts</h3><p class="muted">Parts can’t be changed on this car (${esc(({not_parked: 'it isn’t parked in a garage spot', no_record: 'it has no parts record yet: drive it once in the game and save', shared: 'its record is shared', street_record: 'it was last saved on the street'})[v.modWhy] || v.modWhy)}).</p></div>` : '';
+        }).join('')}</div>`; }).join('')}</div>` : v.modWhy && v.modWhy !== 'no_slots' ? `<div class="card"><h3>Body parts</h3><p class="muted">Parts can’t be changed on this car (${esc(({not_parked: 'it isn’t parked in a garage spot', no_record: 'it has no parts record yet: drive it once in the game and save', shared: 'its record is shared', street_record: 'it was last saved on the street'})[v.modWhy] || v.modWhy)}).${buildCopy(G, v) ? ' Build a copy with the Mod shop or Tuning buttons above and keep it in My Builds.' : ''}</p></div>` : '';
     const parts = (v.installedParts || []).length ? `<details class="card"><summary class="stat-label" style="cursor:pointer">Shop parts this car has bought (its save rows)</summary><ul class="list" style="margin-top:10px">${v.installedParts.map(p => `<li>${esc(typeof p === 'string' ? p : (p.label || p.slot))}</li>`).join('')}</ul></details>` : '';
     return `<div class="card tube cyan detail"><div class="row"><h2 class="neon cyan soft" style="margin:0">${esc(v.label)}</h2><span class="muted">${esc(spotText(G, v))}</span><button class="btn small" data-act="car" data-id="" style="margin-left:auto">Close</button></div>
-      ${key && v.partsEdit ? `<div class="car-big-go"><button class="btn primary lit" data-act="go-car" data-to="mods" data-key="${esc(key)}"><b>Mod shop</b><span>rims, body parts, paint finish, carbon, armor, plates</span></button><button class="btn lit" data-act="go-car" data-to="tune" data-key="${esc(key)}"><b>Tuning</b><span>lift, stance, wheel size, engine, handling</span></button></div>` : ''}
+      ${key && v.partsEdit ? `<div class="car-big-go"><button class="btn primary lit" data-act="go-car" data-to="mods" data-key="${esc(key)}"><b>Mod shop</b><span>rims, body parts, paint finish, carbon, armor, plates</span></button><button class="btn lit" data-act="go-car" data-to="tune" data-key="${esc(key)}"><b>Tuning</b><span>lift, stance, wheel size, engine, handling</span></button></div>`
+        : buildCopy(G, v) ? `<div class="note cyan small" style="margin:10px 0 0"><b>Build it as a copy.</b> This car isn’t parked in a garage spot, so the save can’t take new parts on it. Build a copy in the Mod shop and Tuning, starting from ${v.buildWords ? 'the parts it has now' : 'a stock one'}, then press <b>Save to My Builds</b>. Your ${esc(v.appName || v.label)} in the save stays as it is. Add the build to a save later from My Builds.</div>
+          <div class="car-big-go"><button class="btn primary lit" data-act="go-build" data-to="mods" data-id="${esc(v.key || v.guid)}"><b>Mod shop</b><span>build a copy: rims, body parts, paint finish, carbon</span></button><button class="btn lit" data-act="go-build" data-to="tune" data-id="${esc(v.key || v.guid)}"><b>Tuning</b><span>build a copy: lift, stance, wheel size, handling</span></button></div>`
+        : v.buildWhy && BUILD_WHY[v.buildWhy] ? `<div class="note small" style="margin:10px 0 0">${esc(BUILD_WHY[v.buildWhy])}</div>` : ''}
       ${v.cloneable ? `<div class="card tube ${d.own[key] ? 'green' : 'pink'}"><h3>Make it yours <span class="badge yellow">experimental · untested on a PS5</span></h3>
         <p class="muted small" style="margin:-4px 0 10px">For a car you found in the world and can’t register: swaps it for your own copy in the same spot. Same model, every part (lift, wheels, tint, the lot) and the same plate, written the way the game writes a car you bought. Any tracker comes out. Shop parts it had bought show as stock in the Mod shop.</p>
         ${d.own[key] ? `<div class="row"><span class="badge green">will be made yours when you save</span><button class="btn small" data-act="own-undo" data-key="${esc(key)}">Undo</button></div>`
@@ -2409,9 +2419,9 @@
     const base = {virtual: true, partsEdit: true, upgradeEdit: true, upgrades: {installed: [], canAdd: ids}};
     if (!S.donors) loadDonors();                    // the stock builds: what an added car is made from
     g.add.forEach((a, i) => { if (a.edition) return; const c = catIndex(G).get(a.model), cw = custWords(a), rm = new Set(cw?.remove || []);
-      const stock = (stockOf(a.model)?.parts || []).filter(w => !rm.has(w)), words = [...new Set([...stock, ...(cw?.add || [])])];
+      const stock = (a.fromWords || stockOf(a.model)?.parts || []).filter(w => !rm.has(w)), words = [...new Set([...stock, ...(cw?.add || [])])];
       out.push({...base, key: 'new:' + a.uid, uid: a.uid, pick: 'a' + i, model: a.model, label: c?.label || a.model, appName: nameText(G, a.name) || c?.label || a.model,
-        partWords: words, plate: a.plate || '', spotId: plan.get(a.uid) || null, standout: !!a.standout, replaces: a.replaces || null, buildOnly: !!a.buildOnly}); });
+        partWords: words, plate: a.plate || '', spotId: plan.get(a.uid) || null, standout: !!a.standout, replaces: a.replaces || null, buildOnly: !!a.buildOnly, copyOf: a.from || null}); });
     g.shared.forEach((x, i) => { const car = custCarOf(x);
       out.push({...base, key: 'new:' + x.uid, uid: x.uid, pick: 's' + i, mbId: x.mbId || null, model: car.model, label: x.label, appName: nameText(G, x.name) || x.label, partWords: car.words || [],
         plate: x.plate || car.plate || '', spotId: plan.get(x.uid) || null, replaces: x.replace || null, build: true}); });
@@ -3383,7 +3393,7 @@
       ${WEB ? NO3D_NOTE : `<div class="card tube purple mx-stage tn-3d"><div class="m3-wrap"><div id="m3-slot" class="m3-slot"></div>${M3_WARN}</div>
         <div class="row" style="margin-top:8px"><button class="btn small" data-act="m3-reset">Reset view</button><label class="check small" title="The 3D view stays on screen while you scroll the menus"><input type="checkbox" data-act="pin3d" ${pin3d() ? 'checked' : ''}> Keep 3D in view</label>${bgSel('m3-bg', bgNow())}<span class="muted small" id="m3-msg">${esc(M3MSG)}</span></div></div>`}
         <div class="card tube cyan tn-side"><h3 style="margin:0 0 4px">${esc(v.appName || v.label)}</h3><p class="muted small" style="margin:0 0 12px">${esc(v.label)}${v.plate ? ' · ' + esc(v.plate.replace(/\s+/g, ' ')) : ''}</p>
-          ${s.workbench ? `<div class="note cyan small" style="margin:0 0 12px"><b>Build mode.</b> No save open: this car is kept as a build when you press <b>Save to My Builds</b>. Engine upgrades go on once it's in a save.</div>` : ''}${v.buildOnly && !s.workbench ? `<div class="note cyan small" style="margin:0 0 12px"><b>Build only.</b> This car isn’t going in your save: set it up here and in the Mod shop, then press <b>Save to My Builds</b>.</div>` : ''}${v.virtual && !v.buildOnly && !s.workbench ? `<div class="note green small" style="margin:0 0 12px"><b>Not in the save yet.</b> ${v.replaces ? 'It goes in place of your ' + esc(carOf(s.file, v.replaces)?.label || 'car') : v.spotId ? 'It goes in ' + esc(spotName(G, v.spotId)) : v.standout ? 'A standout goes in the spot you picked' : 'It goes in the first free garage spot'} when you save, with everything you set here. No need to save it in first.</div>` : ''}
+          ${s.workbench ? `<div class="note cyan small" style="margin:0 0 12px"><b>Build mode.</b> No save open: this car is kept as a build when you press <b>Save to My Builds</b>. Engine upgrades go on once it's in a save.</div>` : ''}${v.buildOnly && !s.workbench ? `<div class="note cyan small" style="margin:0 0 12px"><b>Build only.</b> ${v.copyOf ? 'A copy of your car that isn’t in a garage spot. Your car in the save stays as it is' : 'This car isn’t going in your save'}: set it up here and in the Mod shop, then press <b>Save to My Builds</b>.</div>` : ''}${v.virtual && !v.buildOnly && !s.workbench ? `<div class="note green small" style="margin:0 0 12px"><b>Not in the save yet.</b> ${v.replaces ? 'It goes in place of your ' + esc(carOf(s.file, v.replaces)?.label || 'car') : v.spotId ? 'It goes in ' + esc(spotName(G, v.spotId)) : v.standout ? 'A standout goes in the spot you picked' : 'It goes in the first free garage spot'} when you save, with everything you set here. No need to save it in first.</div>` : ''}
           ${tnStats(s.file, v)}
           <div class="tn-legend"><span><i class="g"></i>the game’s own cars</span><span><i class="t"></i>tested on a PS5</span><span><i class="u"></i>untested</span></div></div></div>
         <div class="tn-right"><div class="card tube purple tn-main">${presetSel}<div class="tn-tabs" role="tablist">${TN_TABS.map(([k, n]) => `<button class="tn-tab${tab === k ? ' on' : ''}" role="tab" aria-selected="${tab === k}" data-act="tn-tab" data-t="${k}">${n}</button>`).join('')}</div>
@@ -3912,7 +3922,8 @@
       <div class="mx-grid${pin3d() && !NO3D() ? ' pin' : ''}">
         ${NO3D() ? NO3D_NOTE : `<div class="card tube purple mx-stage"><div class="m3-wrap"><div id="m3-slot" class="m3-slot"></div>${M3_WARN}</div>
           <div class="row" style="margin-top:8px"><button class="btn small" data-act="m3-reset">Reset view</button><label class="check small" title="The 3D view stays on screen while you scroll the menus"><input type="checkbox" data-act="pin3d" ${pin3d() ? 'checked' : ''}> Keep 3D in view</label>${bgSel('m3-bg', bgNow())}<span class="muted small" id="m3-msg">${esc(M3MSG)}</span></div></div>`}
-        <div class="mx-col"><div class="card tube purple mx-slots"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">${esc(v.label)}${gv || NO3D() ? '' : ' <span class="badge red">no 3D model of this car</span>'}</h3><button class="btn small" data-act="mb-save" data-key="${esc(v.key)}" ${v.virtual ? 'hidden' : ''} style="margin-left:auto">Save as My Build</button></div>
+        <div class="mx-col"><div class="card tube purple mx-slots"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">${esc(v.label)}${gv || NO3D() ? '' : ' <span class="badge red">no 3D model of this car</span>'}</h3>${v.buildOnly && !slot()?.workbench ? `<button class="btn small primary lit" data-act="wb-save" data-key="${esc(v.key)}" style="margin-left:auto">Save to My Builds</button>` : `<button class="btn small" data-act="mb-save" data-key="${esc(v.key)}" ${v.virtual ? 'hidden' : ''} style="margin-left:auto">Save as My Build</button>`}</div>
+          ${v.buildOnly && !slot()?.workbench ? `<div class="note cyan small" style="margin:0 0 10px"><b>Build only.</b> ${v.copyOf ? 'A copy of your car that isn’t in a garage spot. Your car in the save stays as it is.' : 'This car isn’t going in your save.'} When you’re done here and in Tuning, press <b>Save to My Builds</b>.</div>` : ''}
           ${mxCatBar}
           ${mxMode === 'classic' || mxMode === 'body' ? cfgRow(s.file, v) : ''}
           ${mxMode === 'classic' ? mxClassic() : mxCatView()}
@@ -5878,6 +5889,11 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    // 1.6.17 (Dec 21, Tanner: "make it so its editable at all times and you can just save it to your builds after when
+    // you're done"): BUILD FROM ANY CAR.
+    ['1.6.17', 'Dec 21, 2026', [
+      '<b>Every car can be built now.</b> Cars that aren’t parked in a garage spot (stored, on the phone, out in the world, parked outside) have <b>Mod shop</b> and <b>Tuning</b> buttons on the Garage page too. They open a copy of the car, starting from the parts it has now. When you’re done, press <b>Save to My Builds</b>. The car in your save isn’t changed, and you can put the build in a garage later from My Builds.',
+      'Edition cars (’55 Stanier, ’67 Dominator Buggy) still can’t be built or kept in My Builds.']],
     // 1.6.16 (Dec 20, a player's screenshot: + Add on Add a car said "Paste a Kerosene line or a character dump first."):
     // more5.js's Add a character used the same button name (ac-add) as Add a car, and took its clicks (since 1.6.11).
     ['1.6.16', 'Dec 20, 2026', [
@@ -6350,6 +6366,17 @@
     if (b.tagName === 'INPUT' || b.tagName === 'SELECT') return;     // handled on change
     e.preventDefault();
     if (MORE().click && await MORE().click(a, b, e)) return;
+    if (a === 'go-build') {                    // BUILD FROM ANY CAR: open (or reopen) a build-only copy of a car the save can't take parts on
+      const s = slot(), G = S.garage[s?.file], id = b.dataset.id, v = (G?.vehicles || []).find(c => (c.key || c.guid) === id);
+      if (!v || !buildCopy(G, v)) return;
+      const g = draft(s.file).garage; let p = copyPick(g, id), made = false;
+      if (!p) { p = {model: v.model, buildOnly: true, from: id, fromWords: v.buildWords ? [...v.buildWords] : null, plate: v.plate || '', uid: newUid()};
+        if (v.appName && v.nameWords?.length === 2) p.name = [...v.nameWords];
+        g.add.push(p); saveDraft(); made = true; }
+      (S.mx ||= {key: null, slot: null, q: '', prev: null, n: 60, only3d: true}).key = 'new:' + p.uid; S.mx.slot = null; S.mx.shop = null; S.mx.prev = null;
+      if (b.dataset.to === 'tune') S.tnTab = 'wheels';
+      location.hash = b.dataset.to === 'tune' ? '#/tune' : '#/mods';
+      toast(made ? `Building a copy of your ${v.appName || v.label}. The car in your save isn’t changed: press Save to My Builds when you’re done.` : `Back to your copy of the ${v.appName || v.label}.`, 'green', 8000); return; }
     if (a === 'go-car') { (S.mx ||= {key: null, slot: null, q: '', prev: null, n: 60, only3d: true}).key = b.dataset.key; S.mx.slot = null; S.mx.shop = null; S.mx.prev = null; location.hash = b.dataset.to === 'tune' ? '#/tune' : '#/mods'; return; }
     if (a === 'cx-goshop') { (S.mx ||= {key: null, slot: null, q: '', prev: null, n: 60, only3d: true}).key = b.dataset.key; S.mx.slot = null; S.mx.shop = null; location.hash = '#/mods'; return; }
     if (a.startsWith('cx-') && s && cxAct(a, b, s)) return;

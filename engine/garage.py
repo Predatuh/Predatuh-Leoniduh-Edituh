@@ -8879,6 +8879,17 @@ def read(b):
                              # MAKE IT YOURS: an owned copy can be made of a car whose record can be read in a garage spot
                              'cloneable': bool(r['guid'] in car_parts and car_parts[r['guid']]['readable'] and mh is not None
                                                and mh in MODELS and mh not in HELD_BACK),
+                             # BUILD FROM ANY CAR (PLE 1.6.17, Predatuh): a car the parts editor can't change in the
+                             # save (stored, on the phone, out in the world, parked outside) is still built in the Mod
+                             # shop and Tuning as a copy kept in My Builds. buildWords: the parts its own record holds
+                             # (no tracker or marker word; None when the record can't be read: the copy starts stock);
+                             # buildWhy: None when a build of it can be kept, else the refusal My Builds would give
+                             'buildWords': [fl.hexid(w) for w in words_r if w not in OMITTED_PARTS]
+                             if words_r and mh_inv is not None and _record_model(raw_r) == mh_inv else None,
+                             'buildWhy': 'share_unknown_model' if mh_inv is None or mh_inv not in MODELS else
+                             'model_held_back' if mh_inv in HELD_BACK else
+                             'share_edition_car' if edition_copy(mh_inv, r, _record_model(raw_r) if raw_r is not None else None)
+                             else None,
                              # POLICE SPEC (#155): whether the record is on the model's police spec, and whether it can
                              # be switched (specEdit; specWhy why not), PS5-tested for the model (specTested)
                              'policeSpec': bool((car_specs.get(r['guid']) or {}).get('police')),
