@@ -763,7 +763,7 @@ textarea:focus { border-color: var(--cyan-core); box-shadow: 0 0 6px var(--cyan)
 .gbar i { display: block; height: 100%; background: linear-gradient(90deg, #ff9a2e, #ffd76b); }
 .gbar i.n { background: #2effa0; }
 .gcars { font-size: 12px; color: var(--text-2); line-height: 1.4; }
-.green-t { color: #2effa0; } .red-t { color: #ff6b78; }
+.green-t { color: #2effa0; } .red-t { color: #ff6b78; } .yellow-t { color: #ffe14a; }
 .park-warn { margin-top: 12px; line-height: 1.5; }
 .car.mini.new { border-color: rgb(46 255 160 / .5); }
 .btn.icon { padding: 5px 9px; display: inline-flex; align-items: center; }
