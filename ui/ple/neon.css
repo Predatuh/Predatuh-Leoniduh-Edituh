@@ -1082,6 +1082,7 @@ html[data-theme="flat-light"] .rp-car, html[data-theme="flat-sand"] .rp-car { ba
 .char-tabs { margin: 0 0 14px; flex-wrap: wrap; }
 .char-tabs a.tn-seg { text-decoration: none; }
 
-/* Gradients tab (1.6.21): the fade's colors as a strip, or a plain box when there is no picture */
-.grad-pic { display: flex; align-self: stretch; width: 100%; box-sizing: border-box; align-items: center; justify-content: center; height: 64px; border-radius: 8px; border: 1px solid rgba(255,255,255,.18); }
-.grad-pic.none { border-style: dashed; font-size: 12px; opacity: .65; }
+/* Gradients tab (1.6.21; example cars 1.6.23) */
+.grad-pic { position: relative; display: block; align-self: stretch; border-radius: 8px; border: 1px solid rgba(255,255,255,.18); background: linear-gradient(#2b3040, #171a24); padding: 16px 8px 3px; }
+.grad-pic svg { display: block; width: 100%; height: auto; max-height: 110px; }
+.grad-guess { position: absolute; top: 5px; left: 6px; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 9px; background: rgba(0,0,0,.65); color: #ffd27a; }

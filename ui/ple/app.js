@@ -3614,10 +3614,20 @@
   // models in `on` wear. Only ones the game names as a fade or that were seen in game. A car has one livery, so a fade
   // takes its place.
   const GRADS = [
-    {w: '7516ec78', name: 'Artist 1010', from: '0d4e5f4d', on: ['0d4e5f4d'], sw: 'linear-gradient(100deg,#1668a8 8%,#2a46b8 34%,#7a22b0 58%,#d61f9c 80%,#e8206e)', d: 'Blue front, purple middle, hot pink back. It comes on the 1010 Cheetah, the reward for the five 1010 murals.'},
-    {w: '296e90ba', name: 'Sunrise Fade', on: ['ac33179c', 'b9ab1496', 'cb84df29'], d: 'A wrap from the game’s shared list.'},
-    {w: '3d9f4119', name: 'Sultry Red Fade', on: ['aae49679'], d: 'A wrap from the game’s shared list.'},
-    {w: 'efdf259a', name: 'Blood Orange Fade', on: ['e550775b'], d: 'A wrap from the game’s shared list.'}];
+    {w: '7516ec78', name: 'Artist 1010', from: '0d4e5f4d', on: ['0d4e5f4d'], sw: ['#1668a8', '#2a46b8', '#7a22b0', '#d61f9c', '#e8206e'], d: 'Blue front, purple middle, hot pink back. It comes on the 1010 Cheetah, the reward for the five 1010 murals.'},
+    {w: '296e90ba', name: 'Sunrise Fade', guess: true, sw: ['#ffd84a', '#ffab3d', '#ff7a45', '#f4567a', '#b04a9c'], on: ['ac33179c', 'b9ab1496', 'cb84df29'], d: 'A wrap from the game’s shared list.'},
+    {w: '3d9f4119', name: 'Sultry Red Fade', guess: true, sw: ['#e8203a', '#c4122e', '#8f0a24', '#4d0616', '#1a0308'], on: ['aae49679'], d: 'A wrap from the game’s shared list.'},
+    {w: 'efdf259a', name: 'Blood Orange Fade', guess: true, sw: ['#ff9a2e', '#fb6f1f', '#ea431b', '#c01f1a', '#7a0c14'], on: ['e550775b'], d: 'A wrap from the game’s shared list.'}];
+  // 1.6.23 (Tanner: "can we just make our own examples of these? like what you think theyll look like"): a plain car of our
+  // own drawn in the fade's colors, front on the left. Artist 1010's colors are from his in-game picture; `guess` ones
+  // are only guessed from the name, and the tile says so.
+  const gradPic = x => `<span class="grad-pic"><svg viewBox="0 0 240 84" role="img" aria-label="${esc(x.name)}${x.guess ? ', our guess' : ''}"><defs><linearGradient id="gr-${x.w}" x1="0" x2="1" y1="0" y2=".12">${x.sw.map((c, i) => `<stop offset="${(4 + i * 92 / (x.sw.length - 1)).toFixed(0)}%" stop-color="${c}"/>`).join('')}</linearGradient></defs>
+    <ellipse cx="120" cy="73" rx="106" ry="5" fill="#000" opacity=".45"/>
+    <path d="M12 60C10 50 14 44 26 41L78 34C92 22 106 15 130 14C156 13 174 21 190 33L220 37C230 40 232 50 229 61L224 65H16Z" fill="url(#gr-${x.w})"/>
+    <path d="M88 34C100 24 110 20 126 19.5V34ZM131 19.5C150 19 164 24 176 34H131Z" fill="#0b0e16" opacity=".88"/>
+    <path d="M18 46C60 40 150 38 226 45" fill="none" stroke="#fff" stroke-width="1.6" opacity=".35"/><path d="M84 36C82 46 84 56 90 64M144 36C147 46 147 56 142 64" fill="none" stroke="#000" opacity=".3"/>
+    <path d="M15 47L30 43L27 49Z" fill="#fff" opacity=".85"/><path d="M223 43L230 46V51L223 49Z" fill="#ff3347"/>
+    ${[52, 188].map(cx => `<circle cx="${cx}" cy="62" r="15" fill="#0c0d11"/><circle cx="${cx}" cy="62" r="9.5" fill="#b9bfca"/><circle cx="${cx}" cy="62" r="3" fill="#3a3f49"/>`).join('')}</svg>${x.guess ? '<span class="grad-guess">Our guess</span>' : ''}</span>`;
   const gradOf = w => GRADS.find(x => x.w === w);
   function mxSlots(v) {
     const C = M3S.ready(), gv = C.garage[v.model], seen = new Set(), out = [];
@@ -3947,12 +3957,12 @@
       const cars = x => x.on.map(m => livCar(m)).join(', ');
       const other = c.part && !g ? LIV.items.find(x => x[0] === c.part && x[2] === 'l') : null;
       const tiles = GRADS.map(x => { const own = x.on.includes(me), on = c.part === x.w;
-        return `<div class="mxp${on ? ' cur' : ''}" style="cursor:default"><span class="grad-pic${x.sw ? '' : ' none'}"${x.sw ? ` style="background:${x.sw}"` : ''}>${x.sw ? '' : 'No picture yet'}</span><b>${esc(x.name)}</b>
+        return `<div class="mxp${on ? ' cur' : ''}" style="cursor:default">${gradPic(x)}<b>${esc(x.name)}</b>
           <span class="muted small">${esc(x.d)}${x.from ? '' : ` The game puts it on: ${esc(cars(x))}.`}</span>
           ${own ? '<span class="badge green" style="align-self:flex-start">the game puts it on this car</span>' : '<span class="badge orange" style="align-self:flex-start">untested on yours</span>'}
           ${on ? '<span class="mxp-state on">✓ On your car</span>' : `<div class="mxp-acts"><button class="btn small primary lit" data-act="gr-set" data-w="${x.w}">Use this</button></div>`}</div>`; }).join('');
       return `<div class="card${c.pending ? ' edited' : ''}" style="margin:0 0 12px;padding:14px"><div class="row"><h4 style="margin:0">Gradient paint jobs</h4><span class="badge orange">not tested yet</span></div>
-        <p class="small" style="margin:8px 0 6px">Paint that fades from one color to another across the car. These are the fades found in the game’s files so far. You can’t pick the colors yet.</p>
+        <p class="small" style="margin:8px 0 6px">Paint that fades from one color to another across the car. These are the fades found in the game’s files so far. You can’t pick the colors yet. The little cars are our own drawings: <b>Our guess</b> means the colors are guessed from the name, and it may look different in the game.</p>
         <div class="note yellow" style="margin:0 0 10px"><b>A gradient takes the livery’s place</b>, because a car can only have one. <b>Untested on cars the game doesn’t put it on:</b> it may sit wrong or not show, and the car may not spawn. Keep a backup of your save. The 3D view can’t draw these, so your ${nm} looks the same there.</div>
         ${c.part || c.pending ? `<div class="row" style="gap:8px;margin:0 0 8px;align-items:center"><span class="small">On your ${nm}${c.pending ? ' (after you save)' : ''}: <b>${c.part ? esc(g ? g.name : other ? livName(other) : LIV.more?.[c.part] || 'a livery') : 'none'}</b>${c.part && !g ? ' <span class="muted">(a livery; a gradient replaces it)</span>' : ''}</span>
           ${g ? '<button class="btn small" data-act="gr-set" data-w="none">Take it off</button>' : ''}${c.pending ? '<button class="btn small" data-act="gr-set" data-w="">Undo</button>' : ''}</div>` : ''}
@@ -5977,6 +5987,8 @@
   const CHANGES = [
     // 1.6.17 (Dec 21, Tanner: "make it so its editable at all times and you can just save it to your builds after when
     // you're done"): BUILD FROM ANY CAR.
+    ['1.6.23', 'Dec 21, 2026', [
+      '<b>Gradients</b>: every fade has a little example car now. Sunrise Fade, Sultry Red Fade and Blood Orange Fade are marked <b>Our guess</b>: the colors are guessed from the name until someone sees them in the game.']],
     // 1.6.22 (Dec 21, Tanner: "yes add those"): the mod shop liveries the studio data didn't have.
     ['1.6.22', 'Dec 21, 2026', [
       '<b>Liveries</b>: 727 more liveries from the game’s mod shops that were missing from the tab: the artist ones (Tristan Eaton, D*Face, Felipe Pantone and more), race team and rally liveries, the Retro sets, Mystery Paint Jobs, <b>Acid Trip</b> for the ’95 Cheetah and more. Liveries from other cars still aren’t tested on yours.',
