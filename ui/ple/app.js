@@ -1514,6 +1514,62 @@
     saveDraft();
     return n;
   }
+  // ---- MONOCHROME (1.6.18, Dec 21, Tanner: two all-white supercars, "add a feature so we can do all same color cars like
+  // this", "build the white version now"). One click puts every colorable part of the car in one color, through the
+  // car's own Mod shop lists (each pick written as the shop writes it, word + shop row, like Full carbon): the panels
+  // (hood, bumpers, mirrors, roof, trim, spoiler) to "Painted" (the body color), brake calipers to the caliper list's
+  // White, interior stitching to White, exhaust tips to "Body Color", rims to the shop's Ice white Color fill (rimColourSet,
+  // PS5 shop sample Dec 17), and the Tempesta's widebody fenders to body color (78013cf5, PS5 t101). The body paint itself
+  // isn't settable yet (a respray changes about 10 codes nobody has named), so the card says to start from a white car or
+  // paint it white in the game. White only for now: more colors once a shop sample of each is in.
+  const MONO = {white: {label: 'White', rim: 'icewhite', slot: {
+    respray_wheel_brake_caliper: ['White'], respray_int_stitching: ['White', 'Body Color'], respray_eng_exh_tips: ['Body Color']}}};
+  const MONO_LABEL = {respray_ext_bonnet: 'Hood', respray_ext_bumper_f: 'Front bumper', respray_ext_bumper_r: 'Rear bumper', respray_ext_mirrors: 'Mirrors',
+    respray_ext_roof: 'Roof', respray_ext_trim1: 'Trim', respray_ext_spoiler_body: 'Spoiler', respray_wheel_brake_caliper: 'Brake calipers',
+    respray_int_stitching: 'Interior stitching', respray_eng_exh_tips: 'Exhaust tips'};
+  const monoSlots = (G, v) => (G?.mods?.models?.[v.model] || []).filter(x => MONO_LABEL[x.slot]);
+  // the part a slot gets for color c: "Painted" for the body panels, else the first name on the color's list the car's shop sells
+  function monoOpt(sl, c) {
+    const want = /^respray_ext_/.test(sl.slot) ? ['Painted'] : MONO[c]?.slot?.[sl.slot] || [];
+    for (const w of want) { const p = (sl.options || []).find(o => cxRaw(o).toLowerCase() === w.toLowerCase()); if (p) return p; }
+    return null;
+  }
+  const monoRimWords = c => RIMC[MONO[c]?.rim]?.add || [];
+  const monoRimOn = (file, v, c) => { const sw = draft(file).garage.swap?.[v.key]?.rimcol; return sw ? sw.name === RIMC[MONO[c].rim].label : monoRimWords(c).slice(3, 10).every(w => (v.partWords || v.mods?.words || []).includes(w)); };
+  function cxMono(file, G, v, g) {
+    if (!v.key || !v.modEdit) return '';
+    const sls = monoSlots(G, v), c = 'white';
+    if (!sls.length) return '';
+    const flares = FLARE_MODELS.has(String(v.model || '').toLowerCase());
+    const rows = sls.map(sl => { const p = monoOpt(sl, c), now = cxSlotNow(g, v, sl.slot), lock = v.mods?.slots?.[sl.slot]?.locked;
+      const st = !p ? ['muted', 'no white option in this car’s shop'] : lock ? ['muted', 'can’t be changed on this car'] : now === p ? ['green-t', '✓ ' + cxRaw(p)] : ['yellow-t', cxRaw(now) || 'stock'];
+      return `<li><span>${esc(MONO_LABEL[sl.slot])}</span><span class="${st[0]}">${esc(st[1])}</span></li>`; });
+    rows.push(`<li><span>Rims</span><span class="${monoRimOn(file, v, c) ? 'green-t">✓ Ice white' : 'yellow-t">not white yet'}</span></li>`);
+    if (flares) { const sw = g.swap?.[v.key]?.flares, on = sw ? sw.add.includes(FLARE_PAINT) : (v.partWords || v.mods?.words || []).includes(FLARE_PAINT); rows.push(`<li><span>Widebody fenders</span><span class="${on ? 'green-t">✓ Body color' : 'yellow-t">black'}</span></li>`); }
+    const pend = sls.some(sl => sl.slot in (g.mods[v.key] || {})) || !!g.swap?.[v.key]?.rimcol || !!g.swap?.[v.key]?.flares;
+    return `<div class="card wide${pend ? ' edited' : ''}"><div class="row"><h3 style="margin:0">Monochrome</h3>${cxX('new')}${pend ? `<button class="btn small" data-act="cx-mono" data-key="${esc(v.key)}" data-c="" style="margin-left:auto">Undo</button>` : ''}</div>
+      <p class="muted small" style="margin:6px 0 10px">One color on everything: the panels painted body color, plus white calipers, white stitching, body color exhaust tips and Ice white rims. Each part is set the way the game’s mod shop sets it.</p>
+      <div class="tn-segs wrap"><button class="tn-seg" data-act="cx-mono" data-key="${esc(v.key)}" data-c="white">All white</button><span class="muted small" style="align-self:center">More colors coming</span></div>
+      <ul class="mono-list" style="list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:1fr;gap:3px">${rows.map(r => r.replace('<li>', '<li style="display:flex;justify-content:space-between;gap:10px">')).join('')}</ul>
+      <div class="note yellow" style="margin-top:10px"><b>The body color itself isn’t set by this.</b> Start from a white car, or paint the body white in the game (any mod shop). Body color panels then come out white too. Not tested on a PS5 yet.</div></div>`;
+  }
+  function cxMonoSet(file, v, c) {
+    const G = S.garage[file], g = draft(file).garage, sls = monoSlots(G, v);
+    let n = 0;
+    for (const sl of sls) {
+      if (!c) { if (g.mods[v.key]) delete g.mods[v.key][sl.slot]; continue; }
+      const p = monoOpt(sl, c); if (!p || v.mods?.slots?.[sl.slot]?.locked) continue;
+      const own = v.mods?.slots?.[sl.slot]?.part ?? null;
+      if (p === own) { if (g.mods[v.key]) delete g.mods[v.key][sl.slot]; } else { (g.mods[v.key] ||= {})[sl.slot] = p; n++; }
+    }
+    if (g.mods[v.key] && !Object.keys(g.mods[v.key]).length) delete g.mods[v.key];
+    saveDraft();
+    const flares = FLARE_MODELS.has(String(v.model || '').toLowerCase());
+    if (!c) { if (g.swap[v.key]?.rimcol?.name === RIMC.icewhite.label) rimColourSet(file, v, null); if (flares) cxFlaresSet(file, v, 'undo'); return 0; }
+    if (!monoRimOn(file, v, c)) { rimColourSet(file, v, MONO[c].rim); n++; }
+    if (flares && !(v.partWords || v.mods?.words || []).includes(FLARE_PAINT)) { cxFlaresSet(file, v, '1'); n++; }
+    return n;
+  }
   // ---- REGISTERED TO (garage.py OWNERS, PR #132 by NexusRisen): Jason, Lucia or both
   function cxOwner(v, g) {
     if (!v.key || !v.ownerEdit) return '';
@@ -1737,8 +1793,8 @@
   }
   // every extra card of a car, in the car's page
   function cxCards(file, G, v, d) {   // the Mod shop, under the 3D view (1.2.2, Tanner: "those should be under mod shop not garage")
-    const parts = [cxFinish(file, G, v, d), cxFlares(file, G, v, d), cxBulletproof(file, v, d), cxCarbon(file, G, v, d), cxPolice(file, G, v, d), cxOwner(v, d), cxTrunk(file, G, v, d), cxCondition(v, d), cxPresets(file, G, v, d)].filter(Boolean);
-    return parts.length ? `<div class="card tube pink" style="margin-top:16px"><h2 class="neon pink soft" style="margin:0 0 4px">More for your ${esc(v.appName || v.label)}</h2><p class="muted small" style="margin:0 0 12px">Armor, paint finish, carbon, police gear, who it’s registered to, the trunk, and presets. Plate designs are under Shop options → Plate design above.</p><div class="cx-grid">${parts.join('')}</div></div>` : '';
+    const parts = [cxMono(file, G, v, d), cxFinish(file, G, v, d), cxFlares(file, G, v, d), cxBulletproof(file, v, d), cxCarbon(file, G, v, d), cxPolice(file, G, v, d), cxOwner(v, d), cxTrunk(file, G, v, d), cxCondition(v, d), cxPresets(file, G, v, d)].filter(Boolean);
+    return parts.length ? `<div class="card tube pink" style="margin-top:16px"><h2 class="neon pink soft" style="margin:0 0 4px">More for your ${esc(v.appName || v.label)}</h2><p class="muted small" style="margin:0 0 12px">Monochrome, armor, paint finish, carbon, police gear, who it’s registered to, the trunk, and presets. Plate designs are under Shop options → Plate design above.</p><div class="cx-grid">${parts.join('')}</div></div>` : '';
   }
   // the clicks
   function cxAct(a, b, s) {
@@ -1750,6 +1806,8 @@
       case 'cx-flares': { if (!v) return true; cxFlaresSet(file, v, b.dataset.v); M3SIG = ''; render(true); return true; }
       case 'cx-finish': { if (!v) return true; const it = b.dataset.item;
         if (!it || it === v.paintFinish?.item) delete g.finish[v.key]; else g.finish[v.key] = it; saveDraft(); render(true); return true; }
+      case 'cx-mono': { if (!v) return true; const n = cxMonoSet(file, v, b.dataset.c); M3SIG = '';
+        if (b.dataset.c) toast(n ? `${n} part${n === 1 ? '' : 's'} set to white. Save it on Save & download.` : 'Everything this car can do is already white.', 'green'); render(true); return true; }
       case 'cx-carbon': { if (!v) return true; const n = cxCarbonSet(file, v, b.dataset.c);
         if (b.dataset.c && b.dataset.c !== 'paint') toast(`${n} panel${n === 1 ? '' : 's'} set to ${b.dataset.c}. Save it on Save & download.`, 'green'); render(true); return true; }
       case 'cx-owner': { if (!v) return true; const val = b.dataset.v;
@@ -5929,6 +5987,10 @@
   const CHANGES = [
     // 1.6.17 (Dec 21, Tanner: "make it so its editable at all times and you can just save it to your builds after when
     // you're done"): BUILD FROM ANY CAR.
+    // 1.6.20, first built as 1.6.18 (Dec 21, Tanner: "add a feature so we can do all same color cars like this", "build the white version now"):
+    // MONOCHROME (cxMono), white first.
+    ['1.6.25', 'Dec 21, 2026', [
+      '<b>Monochrome</b> (Mod shop → More for your car): one click makes the whole car one color. <b>All white</b> paints the hood, bumpers, mirrors, roof, trim and spoiler body color, and makes the brake calipers, interior stitching and rims white (exhaust tips body color, and the Tempesta’s widebody fenders too). Start from a white car, or paint the body white in the game: the editor can’t set the body color itself yet. More colors are coming. Not tested on a PS5 yet.']],
     // 1.6.24 = the alphas 1.6.21 to 1.6.23 in one release (Dec 21, Tanner: "push to everyone"). Monochrome stays alpha.
     ['1.6.24', 'Dec 21, 2026', [
       '<b>Gradients</b>: a new tab in the Mod shop, next to Liveries, with the game’s fading paint jobs: <b>Artist 1010</b> (the 1010 Cheetah’s blue, purple and pink fade), <b>Sunrise Fade</b>, <b>Sultry Red Fade</b> and <b>Blood Orange Fade</b>. You can try them on any car. A gradient takes the livery’s place. The example cars are our own drawings, and the ones marked <b>Our guess</b> may look different in the game. <b>Not tested on a console yet</b>, so keep a backup of your save.',
