@@ -192,7 +192,8 @@ export async function catalogue(api) {
         const pieces = m.pieces.length || (v.decals[part] ? 1 : 0);
         // 1.6.15: the named livery designs' slot (46268fee) has no name in the assets: not offered in the slot lists, but
         // its parts are known here so the Liveries browser can draw them on their own car
-        if (!name && m.slot === '46268fee') (byPart[part] ||= []).push({model: mh, slot: m.slot, pieces});
+        // 1.6.26: the same for the APC's big turret (its weapon mount slot 9a9019bc has no name either)
+        if (!name && (m.slot === '46268fee' || part === '7d49571e')) (byPart[part] ||= []).push({model: mh, slot: m.slot, pieces});
         if (!name) continue;                                  // a slot the assets don't name: not offered
         (slots[m.slot] ||= {hash: m.slot, name, label: slotLabel(name), parts: []}).parts.push({part, model: mh, modelName: v.name || mh, pieces});
         (byPart[part] ||= []).push({model: mh, slot: m.slot, pieces});

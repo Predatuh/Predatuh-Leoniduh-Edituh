@@ -3547,7 +3547,12 @@
   // these are every turret part of the tanks and military / emergency trucks (ui/studio/studio-cars.json). The
   // Buzzard's (helicopter) and the Garda's (boat) are left out. Not tested by us on a PS5 on any truck: the card says so.
   const TURRET_SLOT = 'f77d2a3e';
-  const TURRETS = [['07b616d2', '2189d250', 'APC turret', 'the APC’s gun turret'], ['c94ce5e2', '2ea68690', 'Rhino Tank turret', 'the Rhino tank’s turret and cannon'],
+  // 1.6.26 (Dec 22, Tanner: "Need to add this specific turret", a picture of a '20 Marshall in the game with it in the bed,
+  // and how they did it: Save Garage, the APC's "weapon mount", turret "Not taken"): 7d49571e, the APC's part in slot
+  // 9a9019bc (its configuration 4), is the big one: missile box, cannon and guns on a bed-wide base. 07b616d2 is only the
+  // APC's roof hatch with a machine gun. No APC version has both, so they're one choice here like the rest.
+  const TURRET_SEEN = {'7d49571e': '49863e9c'};         // seen in the game (players' pictures) on this model
+  const TURRETS = [['7d49571e', '2189d250', 'APC missile turret', 'the big one: missile box, cannon and guns'], ['07b616d2', '2189d250', 'APC roof gun', 'the APC’s roof hatch with a machine gun'], ['c94ce5e2', '2ea68690', 'Rhino Tank turret', 'the Rhino tank’s turret and cannon'],
     ['341de5d4', '45990315', 'Ridgway turret', 'the Ridgway’s turret (first version)'], ['df4d406f', '45990315', 'Ridgway turret 2', 'the Ridgway’s turret (second version)'],
     ['2534d3db', 'd80f4a44', '’92 Patriot roof gun', 'the armed ’92 Patriot’s roof gun'], ['4dabe7f6', '5a9ec131', 'Brigade turret', 'the Brigade’s turret']];
   const TURRET_SET = new Set(TURRETS.map(x => x[0]));
@@ -3947,9 +3952,9 @@
         ${pend ? '<div class="row" style="margin-top:10px"><button class="btn small" data-act="mx-tow" data-part="">Undo: keep its back as it is</button></div>' : ''}</div>`; };
     const cardTurret = () => { if (!turretOk(v)) return ''; const now = turretNow(s.file, v), nm = esc(v.appName || v.label);
       return `<div class="card${now.pending ? ' edited' : ''}" style="margin:0 0 12px;padding:14px"><div class="row"><h4 style="margin:0">Turrets</h4><span class="badge orange">not tested yet</span></div>
-        <p class="small" style="margin:8px 0 6px">Put a tank or military truck’s turret on your ${nm}. People have had them on trucks like the ’20 Marshall, sitting in the bed.</p>
-        <div class="note yellow" style="margin:0 0 10px"><b>Untested on every truck.</b> None of these has been tried on your ${nm} in the game yet: the truck <b>may not spawn</b>, the turret may sit in the wrong spot, or it may not fire. Keep a backup of your save before you try one.</div>
-        <div class="mx-parts mx-tows">${TURRETS.map(([w, m, l, d]) => `<div class="mxp${now.part === w ? ' cur' : ''}" style="cursor:default">${mxPic(w, m)}<b>${esc(l)}</b><span class="muted small">${esc(d)}</span><span class="badge orange" style="align-self:flex-start">untested</span>
+        <p class="small" style="margin:8px 0 6px">Put a tank or military truck’s turret on your ${nm}. Another player has the <b>APC missile turret</b> on a ’20 Marshall in the game, sitting in the bed.</p>
+        <div class="note yellow" style="margin:0 0 10px"><b>We haven’t tested any of these ourselves.</b> On your ${nm}, the truck <b>may not spawn</b>, the turret may sit in the wrong spot, or it may not fire. Keep a backup of your save before you try one.</div>
+        <div class="mx-parts mx-tows">${TURRETS.map(([w, m, l, d]) => `<div class="mxp${now.part === w ? ' cur' : ''}" style="cursor:default">${mxPic(w, m)}<b>${esc(l)}</b><span class="muted small">${esc(d)}</span><span class="badge orange" style="align-self:flex-start">${TURRET_SEEN[w] ? 'seen on a ’20 Marshall' : 'untested'}</span>
           ${now.part === w ? '<span class="mxp-state on">✓ On your truck</span>' : `<div class="mxp-acts"><button class="btn small primary lit" data-act="mx-turret" data-part="${w}">Use this</button></div>`}</div>`).join('')}</div>
         <div class="row" style="margin-top:10px;gap:8px">${now.part ? '<button class="btn small" data-act="mx-turret" data-part="none">Take the turret off</button>' : ''}${now.pending ? '<button class="btn small" data-act="mx-turret" data-part="">Undo: keep it as it is</button>' : ''}</div></div>`; };
     const cardGrad = () => { livLoad(); if (!LIV?.items) return '<p class="muted" style="margin:12px 0">Loading…</p>';
@@ -4135,7 +4140,9 @@
     for (const [h, x] of Object.entries(g.swap[v.key] || {})) swaps[h] = x.part;
     if (X.slot && X.prev) swaps[X.slot] = X.prev;
     const fit = m3Fit(s.file, v);
-    const car = {model: v.model, words: carWords(s.file, v)}, sig = JSON.stringify([car, swaps, fit]);
+    // 1.6.26: a turret already on the truck that's coming off isn't drawn (they sit in two different slots)
+    const tOff = g.swap[v.key]?.[TURRET_SLOT]?.remove || [];
+    const car = {model: v.model, words: carWords(s.file, v).filter(w => !tOff.includes(w))}, sig = JSON.stringify([car, swaps, fit]);
     if (sig === M3SIG) return;
     const keep = !!M3SIG && JSON.parse(M3SIG)[0].model === v.model;
     M3SIG = sig;
@@ -5989,6 +5996,9 @@
     // you're done"): BUILD FROM ANY CAR.
     // 1.6.20, first built as 1.6.18 (Dec 21, Tanner: "add a feature so we can do all same color cars like this", "build the white version now"):
     // MONOCHROME (cxMono), white first.
+    // 1.6.26 (Dec 22, Tanner: "Need to add this specific turret"): the APC's weapon mount 7d49571e.
+    ['1.6.26', 'Dec 22, 2026', [
+      '<b>APC missile turret</b> (Mod shop → Turrets): the big one, with the missile box, cannon and guns. Another player has it on a ’20 Marshall in the game. We haven’t tested it ourselves, so keep a backup of your save. The old “APC turret” is only the roof hatch with a machine gun, so it’s now called <b>APC roof gun</b>.']],
     ['1.6.25', 'Dec 21, 2026', [
       '<b>Monochrome</b> (Mod shop → More for your car): one click makes the whole car one color. <b>All white</b> paints the hood, bumpers, mirrors, roof, trim and spoiler body color, and makes the brake calipers, interior stitching and rims white (exhaust tips body color, and the Tempesta’s widebody fenders too). Start from a white car, or paint the body white in the game: the editor can’t set the body color itself yet. More colors are coming. Not tested on a PS5 yet.']],
     // 1.6.24 = the alphas 1.6.21 to 1.6.23 in one release (Dec 21, Tanner: "push to everyone"). Monochrome stays alpha.
