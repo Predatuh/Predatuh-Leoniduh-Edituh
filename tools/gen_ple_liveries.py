@@ -13,6 +13,10 @@ Output: {"v": 1, "slots": {"l": "805d8f10", "v": "46268fee"}, "cars": {model: [l
 "stock": unnamed words listed by 6 or more models in a slot with no picture anywhere (4fc940e1 on 48 models,
 4488c076 on 33, feb98e92 on 22, 35755ab6 on 6): the slot's stock / no-livery option, not a livery. Left out of
 items; the page shows them as "stock" and still replaces them when a livery is picked (one option per slot).
+"more" (1.6.21): {word: name or ""}: the livery slot's other words, from the engine's shop tables (garagemods MODS and
+LOOSE): each car's shop-only liveries ("Artist 1010") and the shared wraps any car may wear ("Sunrise Fade"). Not tiles
+in the Liveries tab; the page needs them to see that a car wears one and to take it off when another is picked (no
+factory build of the 3D catalogue holds two livery words).
 """
 import json
 import pathlib
@@ -59,8 +63,20 @@ def main():
                         and (man is None or w not in pic)}) for k in SLOTS}
     sset = {(w, k) for k, ws in stock.items() for w in ws}
     items = [i for i in items if (i[0], i[2]) not in sset]
+    import garagemods as gm
+    gname = {}
+    for n, ws in gm.NAMES.items():
+        for i in range(0, len(ws), 8):
+            gname.setdefault(ws[i:i + 8], n)
+    shop = set(gm.words(gm.LOOSE.get('livery', '')))
+    for sl in gm.MODS.values():
+        if 'livery' in sl:
+            shop |= set(gm.words(sl['livery'][0]))
+    shop = {w if isinstance(w, str) else '%08x' % w for w in shop}
+    listed = {i[0] for i in items if i[2] == 'l'} | set(stock['l'])
+    more = {w: KNOWN.get(w) or names.get(w) or gname.get(w, '') for w in sorted(shop - listed)}
     out = {'v': 1, 'slots': {k: h for k, (_s, h) in SLOTS.items()}, 'cars': cars, 'items': items,
-           'pic': sorted(set(pic)) if man is not None else None, 'stock': stock}
+           'pic': sorted(set(pic)) if man is not None else None, 'stock': stock, 'more': more}
     p = ROOT / 'ui/ple/liveries.json'
     p.write_text(json.dumps(out, separators=(',', ':'), ensure_ascii=False), encoding='utf-8')
     n = {k: sum(1 for i in items if i[2] == k) for k in SLOTS}
