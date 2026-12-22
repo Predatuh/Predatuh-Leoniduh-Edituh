@@ -3922,7 +3922,7 @@
           ${cardTune()}${cardRimCol()}${cardEngine()}${cardLights()}${cardRemove()}`;
     const inCat = (name, c) => (towOk(v) && name === 'truckbed' ? 'tow' : mxCatOf(name)) === c && !MX_DUP.has(name);
     const catItems = c => ({own: own.filter(x => inCat(x.name, c)), more: more.filter(x => inCat(x.name, c)), shop: shopL.filter(x => inCat(x.slot, c))});
-    const catCount = c => { const z = catItems(c); return z.own.length + z.more.length + z.shop.length + (c === 'lights' ? Object.keys(LIGHTS).filter(k => lightShown(s.file, v, k)).length : 0) + (c === 'towing' && fifthOk(v) ? 1 : 0) + (c === 'tow' && towOk(v) ? 1 : 0) + (c === 'turret' && turretOk(v) ? TURRETS.length : 0) + (c === 'grad' ? GRADS.length : 0) + (c === 'livery' && LIV?.items ? LIV.items.length : 0); };
+    const catCount = c => { const z = catItems(c); return z.own.length + z.more.length + z.shop.length + (c === 'lights' ? Object.keys(LIGHTS).filter(k => lightShown(s.file, v, k)).length : 0) + (c === 'towing' && fifthOk(v) ? 1 : 0) + (c === 'tow' && towOk(v) ? 1 : 0) + (c === 'turret' && turretOk(v) ? TURRETS.length : 0) + (c === 'grad' ? GRADS.length : 0) + (c === 'livery' && LIV?.items ? LIV.items.filter(it => !gradOf(it[0])).length : 0); };
     const cardFifth = () => { if (!fifthOk(v)) return `<p class="muted small" style="margin:12px 0 0">The <b>5th wheel hitch</b> is only offered on the trucks it’s been tested on in the game. Your ${esc(v.appName || v.label)} has its normal hitch options above.</p>`;
       const on = fifthOn(s.file, v);
       return `<div class="card${on ? ' edited' : ''}" style="margin:0 0 12px;padding:14px"><div class="row"><h4 style="margin:0">5th wheel hitch</h4><span class="badge green">tested on a PS5</span></div>
@@ -3960,10 +3960,11 @@
     const cardLivery = () => { livLoad(); if (!LIV?.items) return '<p class="muted" style="margin:12px 0">Loading every livery in the game…</p>';
       const L = S.lv ||= {q: '', kind: '', pics: false, n: 60}, me = String(v.model).toLowerCase(), nm = esc(v.appName || v.label);
       const q = L.q.trim().toLowerCase(), cur = {l: livNow(s.file, v, 'l'), v: livNow(s.file, v, 'v')};
-      let list = LIV.items.filter(it => (!L.kind || it[2] === L.kind) && (!L.pics || !LIV.pic || LIV.pic.has(it[0]))
+      const all = LIV.items.filter(it => !gradOf(it[0]));          // the fades are in the Gradients tab only
+      let list = all.filter(it => (!L.kind || it[2] === L.kind) && (!L.pics || !LIV.pic || LIV.pic.has(it[0]))
         && (!q || `${livName(it)} ${livCar(it[1])} ${LIV.cars[it[1]]?.[1] || ''}`.toLowerCase().includes(q)));
       list.sort((a, b) => (b[1] === me) - (a[1] === me));          // your car's own first, then by car (the file's order)
-      const shown = list.slice(0, L.n), ownN = LIV.items.filter(it => it[1] === me).length;
+      const shown = list.slice(0, L.n), ownN = all.filter(it => it[1] === me).length;
       const nowRow = k => { const c = cur[k]; if (!c.part && !c.pending) return '';
         const it = c.part && LIV.items.find(x => x[0] === c.part && x[2] === k && (!c.from || x[1] === c.from));
         return `<div class="row" style="gap:8px;margin:0 0 8px;align-items:center"><span class="small">${LIV_KIND[k]} on your ${nm}${c.pending ? ' (after you save)' : ''}: <b>${c.part ? esc(it ? livName(it) : LIV.more?.[c.part] || 'a shop livery with no name') : 'none'}</b>${it && it[1] !== me ? ` <span class="muted">from the ${esc(livCar(it[1]))}</span>` : ''}</span>
@@ -3977,7 +3978,7 @@
           ${on ? '<span class="mxp-state on">✓ On your car</span>' : `<div class="mxp-acts"><button class="btn small primary lit" data-act="lv-set" data-k="${k}" data-w="${w}" data-m="${m}">Use this</button></div>`}</div>`; }).join('');
       const chip = (val, l) => `<button class="mx-cat${L.kind === val ? ' on' : ''}" data-act="lv-kind" data-k="${val}">${l}</button>`;
       return `<div class="card${cur.l.pending || cur.v.pending ? ' edited' : ''}" style="margin:0 0 12px;padding:14px"><div class="row"><h4 style="margin:0">Every livery in the game</h4><span class="badge orange">other cars’ not tested</span></div>
-        <p class="small" style="margin:8px 0 6px">${LIV.items.length.toLocaleString()} liveries and livery designs from ${Object.keys(LIV.cars).length} vehicles, each with the car it comes on. Your ${nm} has ${ownN || 'none'} of its own${ownN ? ' (shown first)' : ''}.</p>
+        <p class="small" style="margin:8px 0 6px">${all.length.toLocaleString()} liveries and livery designs from ${Object.keys(LIV.cars).length} vehicles, each with the car it comes on. Your ${nm} has ${ownN || 'none'} of its own${ownN ? ' (shown first)' : ''}.</p>
         <div class="note yellow" style="margin:0 0 10px"><b>Liveries from other cars are untested.</b> Each livery is drawn for its own car’s body. On your ${nm} it may sit in the wrong place, look stretched or not show at all, and the car <b>may not spawn</b>. Keep a backup of your save. The picture shows it on the car it comes on.</div>
         ${nowRow('l')}${nowRow('v')}
         <div class="row" style="gap:8px;flex-wrap:wrap;margin:0 0 8px"><input id="lv-q" class="input" style="flex:1;min-width:200px" placeholder="Search a car, make or livery name" value="${esc(L.q)}">
@@ -5976,6 +5977,10 @@
   const CHANGES = [
     // 1.6.17 (Dec 21, Tanner: "make it so its editable at all times and you can just save it to your builds after when
     // you're done"): BUILD FROM ANY CAR.
+    // 1.6.22 (Dec 21, Tanner: "yes add those"): the mod shop liveries the studio data didn't have.
+    ['1.6.22', 'Dec 21, 2026', [
+      '<b>Liveries</b>: 727 more liveries from the game’s mod shops that were missing from the tab: the artist ones (Tristan Eaton, D*Face, Felipe Pantone and more), race team and rally liveries, the Retro sets, Mystery Paint Jobs, <b>Acid Trip</b> for the ’95 Cheetah and more. Liveries from other cars still aren’t tested on yours.',
+      'The gradients are only in the <b>Gradients</b> tab now, not in Liveries too.']],
     // 1.6.21 (Dec 21, Tanner, with a picture of the 1010 Cheetah's blue-purple-pink fade: "make it its own tab under the
     // paint beside liveries").
     ['1.6.21', 'Dec 21, 2026', [
