@@ -1,0 +1,7 @@
+/* LEONIDUH ONLINE (Dec 15): the phone website around the app's own page (web/ple-web.js). Only the car pages are here:
+   the save pages, Home, the tutorial and the PC-only links are hidden. */
+.ple-web #nav a[href]:not([href="#/garage"]):not([href="#/mods"]):not([href="#/tune"]):not([href="#/addcar"]):not([href="#/showroom"]),
+.ple-web #nav .nav-title:not(:first-child),
+.ple-web #nav .side-open,
+.ple-web .side-foot a[data-nav="settings"],
+.ple-web #ver button[data-act="c-restart"] { display: none !important; }
