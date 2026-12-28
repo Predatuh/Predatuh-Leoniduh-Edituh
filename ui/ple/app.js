@@ -144,7 +144,7 @@
   function countEdits(seed) {
     for (const [file, d] of Object.entries(DRAFT)) {
       const g = d?.garage; if (!g) continue;
-      const keys = new Set(['swap', 'mods', 'upgrades', 'parts', 'plates', 'names', 'bp', 'finish', 'owners', 'specs', 'sirens', 'cond'].flatMap(k => Object.keys(g[k] || {})));
+      const keys = new Set(['swap', 'mods', 'upgrades', 'parts', 'plates', 'names', 'bp', 'finish', 'owners', 'specs', 'sirens', 'cond', 'drives'].flatMap(k => Object.keys(g[k] || {})));
       for (const k of keys) {
         const id = file + '|' + k;
         if (COUNTED.has(id)) continue;
@@ -163,6 +163,7 @@
     g.add ||= []; g.plates ||= {}; g.upgrades ||= {}; g.mods ||= {}; g.untrack ||= {}; g.parts ||= {}; g.own ||= {}; g.swap ||= {}; g.reset ||= {}; g.shared ||= []; g.names ||= {}; g.force ||= {}; g.remove ||= {};
     for (const sw of Object.values(g.swap)) if (sw && sw['tune:noair']) delete sw['tune:noair'];   // 1.4.13: the No air switch is gone
     g.bp ||= {}; g.finish ||= {}; g.owners ||= {}; g.specs ||= {}; g.sirens ||= {}; g.cond ||= {}; g.trunks ||= {};   // 1.2.2 car extras
+    g.drives ||= {};   // 1.6.29 drive switch
     return d;
   }
   // Every save rebuilds the save from the download with the WHOLE list of edits (engine: patch applies to the original),
@@ -1279,7 +1280,7 @@
     const inG = v => { const f = S.gGarage || ''; if (!f) return true; const sp = spotOf(v.spotId);
       return f === 'outside' ? !!sp?.ambient : f === 'other' ? !sp : sp?.property === f && !sp.ambient; };
     const cards = (G.vehicles || []).filter(v => (!S.gFav || isFav('cars', carFavKey(v))) && inG(v)).map(v => {
-      const id = v.key || v.guid, edited = d.plates[v.key] || d.upgrades[v.key]?.length || Object.keys(d.mods[v.key] || {}).length || d.untrack[v.key] || ['bp', 'finish', 'owners', 'specs', 'sirens', 'cond'].some(k => v.key in (d[k] || {})) || d.trunks?.[v.guid];
+      const id = v.key || v.guid, edited = d.plates[v.key] || d.upgrades[v.key]?.length || Object.keys(d.mods[v.key] || {}).length || d.untrack[v.key] || ['bp', 'finish', 'owners', 'specs', 'sirens', 'cond', 'drives'].some(k => v.key in (d[k] || {})) || d.trunks?.[v.guid];
       const tunable = v.key && v.partsEdit, del = canDelete(v) && d.remove?.[v.key], by = del && d.add.find(a => a.replaces === v.key), copy = !tunable && buildCopy(G, v);
       return `<div class="car ${v.policeLook ? 'purple' : 'cyan'}${S.sel === id ? ' sel' : ''}${del ? ' car-del' : ''}" data-act="car" data-id="${esc(id)}" role="button" tabindex="0">
         <div class="pic" ${carPic(G, v.model)}>${carPic(G, v.model) ? '' : 'NO PHOTO'}</div>
@@ -1813,7 +1814,7 @@
       case 'cx-owner': { if (!v) return true; const val = b.dataset.v;
         if (val === 'undo' || val === (v.owner || '')) delete g.owners[v.key]; else g.owners[v.key] = val; saveDraft(); render(true); return true; }
       case 'cx-spec': { if (!v) return true; const want = b.dataset.v === '1';
-        if (want === !!v.policeSpec) delete g.specs[v.key]; else g.specs[v.key] = want; saveDraft(); render(true); return true; }
+        if (want === !!v.policeSpec) delete g.specs[v.key]; else { g.specs[v.key] = want; if (want) delete g.drives[v.key]; } saveDraft(); render(true); return true; }
       case 'cx-police-undo': if (v) { delete g.specs[v.key]; delete g.sirens[v.key]; saveDraft(); render(true); } return true;
       case 'cx-tsize': { const car = (S.garage[file]?.vehicles || []).find(c => c.guid === b.dataset.guid); if (car) { cxTrunkSet(file, car, t => { t.size = +b.dataset.n; }); render(true); } return true; }
       case 'cx-tundo': delete g.trunks[b.dataset.guid]; saveDraft(); render(true); return true;
@@ -1889,6 +1890,8 @@
     if (own.length) { garage.owners = own; garage.experimental = true; }
     const specs = keyed(g.specs).map(([key, police]) => ({key, police}));
     if (specs.length) { garage.specs = specs; garage.experimental = true; }
+    const drv = keyed(g.drives).map(([key, set]) => ({key, set: set || null}));
+    if (drv.length) { garage.drives = drv; garage.experimental = true; }
     const sir = keyed(g.sirens).filter(([, x]) => Object.keys(x).length).map(([key, x]) => ({key, ...x}));
     if (sir.length) { garage.sirens = sir; garage.experimental = true; }
     const cond = keyed(g.cond).filter(([, x]) => x.repair || x.refuel || x.clean).map(([key, x]) => ({key, repair: !!x.repair, refuel: !!x.refuel, clean: !!x.clean}));
@@ -1903,12 +1906,13 @@
     for (const [k, f] of Object.entries(g.finish || {})) out.push(`${carName(k)}: paint finish → ${cxFinishName(G, f)} (experimental)`);
     for (const [k, o] of Object.entries(g.owners || {})) out.push(`${carName(k)}: registered to ${o ? o[0].toUpperCase() + o.slice(1) : 'both'} (experimental)`);
     for (const [k, p] of Object.entries(g.specs || {})) out.push(`${carName(k)}: ${p ? 'police' : 'normal'} spec (experimental)`);
+    for (const [k, set] of Object.entries(g.drives || {})) { const d = G?.drives?.sets?.[set]; out.push(`${carName(k)}: ${d ? `${tnDriveSay(d.share)}, the ${d.label}’s setup` : 'back on its own drive'} (experimental)`); }
     for (const k of Object.keys(g.sirens || {})) out.push(`${carName(k)}: police lights / siren changed (experimental)`);
     for (const [k, x] of Object.entries(g.cond || {})) out.push(`${carName(k)}: ${['repair', 'refuel', 'clean'].filter(f => x[f]).join(', ')} (experimental)`);
     for (const [guid, t] of Object.entries(g.trunks || {})) { const c = (G?.vehicles || []).find(x => x.guid === guid); out.push(`${c ? c.label : 'A car'}: trunk ${t.size ? `${t.size} slots, ${t.slots.length} filled` : 'taken out'} (experimental)`); }
     return out;
   }
-  const cxCount = g => ['bp', 'finish', 'owners', 'specs', 'sirens', 'cond', 'trunks'].reduce((n, k) => n + Object.keys(g[k] || {}).length, 0);
+  const cxCount = g => ['bp', 'finish', 'owners', 'specs', 'sirens', 'cond', 'trunks', 'drives'].reduce((n, k) => n + Object.keys(g[k] || {}).length, 0);
 
   // ---- HANDLING FROM OTHER CARS (Save Garage 1.57.0, expcodes' idea; ui/studio/studio-handling.json): the game's
   // "Swap the handling ID" list (grip and drag, kind profile) and traction list (tire grip, kind traction). Each option
@@ -2805,6 +2809,38 @@
       <div class="tn-segs">${btn('', `Stock${stock}`)}${btn('831d42b5', '54°')}${btn('ae9699a7', '75° drift')}</div>
       <p class="tn-note">For drifting and tight turns: the front wheels turn further, the grip stays the same. These are the game’s own steering options; 75° is what the game’s special ’90 Elegy drift build carries, and Save Garage tested it on a PS5 on another car. The save keeps which option is on, not a number, so there is nothing between or past these (stock cars turn about 26–48°).</p></div>`;
   }
+  // ---- DRIVE SWITCH (1.6.29, Dec 27, Tanner: "add 1 and 2"; Save Garage 1.69.0, engine/garagedrive.py). A save has no
+  // RWD / AWD number: a car's record names one of the game's handling sets, so each choice is another car's whole set
+  // (weight, power, top speed, gears, grip, brakes, suspension), picked by the engine (garage.drives.offers). The draft keeps
+  // g.drives[key] = that set, or null for the car's own. Tested: one Sugoi on its own rally version's set (5b653ef6).
+  const tnDriveSay = sh => sh <= 0 ? 'Rear-wheel drive' : sh >= 1000 ? 'Front-wheel drive' : `All-wheel drive, ${Math.round((1000 - sh) / 10)}% rear`;
+  const tnDriveNow = (file, v) => { const g = draft(file).garage; return v.key in g.drives ? g.drives[v.key] || v.model : v.driveSet || v.model; };
+  // the handling numbers a car has on a set: the set's own car's, with the set's figures
+  function tnDriveH(file, v, set) {
+    const own = vhOf(v.model), d = set && set !== v.model ? S.garage[file]?.drives?.sets?.[set] : null, h = d && vhOf(d.model);
+    return h ? {...h, mass: d.mass, torque: d.torque, drive: d.share / 1000} : own;
+  }
+  function tnDriveSet(file, v, set) {
+    const g = draft(file).garage;
+    if (set === (v.driveSet || v.model)) delete g.drives[v.key]; else g.drives[v.key] = set === v.model ? null : set;
+    if (g.drives[v.key] && g.specs[v.key] === true) delete g.specs[v.key];   // a car is on its police spec or on another drive, not both
+    saveDraft();
+  }
+  function tnDriveRow(file, v) {
+    const D = S.garage[file]?.drives, head = x => `<div class="tn-row"><div class="tn-rh"><b>Drive</b><span class="muted small">rear, all or front-wheel drive</span>${x}</div>`;
+    if (v.virtual) return `${head('')}<p class="tn-note">Save this car into the save first. Then you can switch its drive here.</p></div>`;
+    if (!D || v.driveWhy === 'no_drive_sets') return '';
+    if (!v.driveEdit) return v.driveWhy === 'police_spec' ? `${head('')}<p class="tn-note">This car is on its police spec. Switch it back to normal and save, then change its drive.</p></div>` : '';
+    const now = tnDriveNow(file, v), own = D.sets[v.model], on = D.sets[now], k = esc(v.key);
+    const sets = [...new Set([v.model, ...(D.offers?.[v.model] || []), v.driveSet, now])].filter(x => x && D.sets[x]).sort((a, b) => D.sets[a].share - D.sets[b].share);
+    const btn = x => { const d = D.sets[x], n = d.share <= 0 ? 'RWD' : d.share >= 1000 ? 'FWD' : `AWD ${Math.round((1000 - d.share) / 10)}% rear`;
+      return `<button class="tn-seg${x === now ? ' on' : ''}" data-act="tn-drive" data-key="${k}" data-w="${x}">${n} <span class="muted small">${x === v.model ? 'stock' : esc(d.label)}</span></button>`; };
+    const num = (label, f, mul, unit) => { const a = Math.round(on[f] * mul), b = Math.round(own[f] * mul); return `${label} <b>${nf.format(a)}</b> ${unit}${a === b ? '' : ` (stock ${nf.format(b)})`}`; };
+    return `${head(`<span class="tn-x">experimental</span>${v.key in draft(file).garage.drives ? `<button class="tn-undo" data-act="tn-drive-undo" data-key="${k}">Undo</button>` : ''}`)}
+      <div class="tn-segs">${sets.map(btn).join('')}</div>
+      ${now !== v.model && on && own ? `<p class="tn-note"><b>${esc(tnDriveSay(on.share))}</b>, using the ${esc(on.label)}’s setup: ${num('weight', 'mass', 2.20462, 'lb')} · ${num('torque', 'torque', 0.737562, 'lb-ft')} · ${num('top speed', 'top', 0.621371, 'mph')}.</p>` : ''}
+      <p class="tn-note">Each choice puts another car’s whole setup on this one: weight, power, gears, grip, brakes and suspension come with it, so ride height can change a little too. Your looks and parts stay. Only one car has been tested on a PS5 so far (a Sugoi on its rally version’s setup), so keep a backup. Build and share codes don’t carry the drive.</p></div>`;
+  }
   // ---- MOD SHOP HIGHEST LIFT + EXTRA HEIGHT (Dec 14, Tanner: "a button for install mod shop highest lift and just have a
   // mini slider right beside the option to install the biggest kit with an additional height slider on it to add even
   // more"). Install = the Full lift kit add-on (ADDONS.liftkit: the off-road shop's 8 parts: raise 20, offset +10, width +2,
@@ -3076,9 +3112,9 @@
   }
   function tnStats(file, v) {
     vhLoad();
-    const h = vhOf(v.model);
-    if (!vhPool(h)) return `<p class="muted small">${VH?.loading ? '<span class="spin"></span> Loading the stats…' : 'No handling numbers for this vehicle, so no stat estimate.'}</p>`;
-    const L = tnLevels(file, v), stock = vhScore(h), base = v.virtual ? stock : vhScore(h, tnLevelsSaved(file, v)), now = vhScore(h, L);
+    const h0 = vhOf(v.model), h = v.virtual ? h0 : tnDriveH(file, v, tnDriveNow(file, v)), hs = v.virtual ? h0 : tnDriveH(file, v, v.driveSet);   // 1.6.29: on the drive set picked / saved
+    if (!vhPool(h) || !vhPool(h0)) return `<p class="muted small">${VH?.loading ? '<span class="spin"></span> Loading the stats…' : 'No handling numbers for this vehicle, so no stat estimate.'}</p>`;
+    const L = tnLevels(file, v), stock = vhScore(h0), base = v.virtual ? stock : vhScore(hs || h0, tnLevelsSaved(file, v)), now = vhScore(h, L);
     const bars = [['speed', 'Top speed'], ['accel', 'Acceleration'], ['handling', 'Handling'], ['brake', 'Braking']].map(([k, label]) => ({k, label, b: vhRank(k, base[k]), n: vhRank(k, now[k])}));
     const piOf = k => Math.round(100 + 8.99 * bars.reduce((s, x) => s + x[k], 0) / bars.length), piStock = Math.round(100 + 8.99 * ['speed', 'accel', 'handling', 'brake'].reduce((s, k) => s + vhRank(k, stock[k]), 0) / 4);
     const pi = piOf('n'), pi0 = piOf('b');
@@ -3413,7 +3449,7 @@
     if (!v) return `<div class="page">${pageHead('Tuning', 'cyan')}<p class="empty">${s.workbench ? 'Build mode (no save open): pick a car to build first. <a href="#/addcar">Add a car</a>' : 'No car parked in a garage spot with a record of its own. Park one and save first.'}</p></div>`;
     X.key = v.key;
     const d = draft(s.file).garage, tab = S.tnTab || 'up';
-    const carRow = cars.map(c => `<button class="car mini ${c.key === v.key ? 'sel' : ''}${c.virtual ? ' new' : ''}" data-act="mx-car" data-key="${esc(c.key)}"><div class="pic" ${carPic(G, c.model)}></div><div class="nm">${c.virtual ? '<span class="badge green">new</span> ' : ''}${esc(c.appName || c.label)}</div>${Object.keys(d.swap[c.key] || {}).some(k => k.startsWith('tune:') || k === 'perf:engine' || k === 'addon:liftkit') || d.upgrades[c.key]?.length ? '<span class="badge yellow">tuned</span>' : ''}</button>`).join('');
+    const carRow = cars.map(c => `<button class="car mini ${c.key === v.key ? 'sel' : ''}${c.virtual ? ' new' : ''}" data-act="mx-car" data-key="${esc(c.key)}"><div class="pic" ${carPic(G, c.model)}></div><div class="nm">${c.virtual ? '<span class="badge green">new</span> ' : ''}${esc(c.appName || c.label)}</div>${Object.keys(d.swap[c.key] || {}).some(k => k.startsWith('tune:') || k === 'perf:engine' || k === 'addon:liftkit') || d.upgrades[c.key]?.length || c.key in d.drives ? '<span class="badge yellow">tuned</span>' : ''}</button>`).join('');
     let body = '';
     if (tab === 'up') {
       const noRows = (v.virtual && v.build) || s.workbench;   // a build goes in from its share code: its engine and upgrades go on once it's in
@@ -3431,6 +3467,7 @@
           <p class="tn-note">One or the other: they go in the same slot. The turbo is tested on a PS5; the supercharger is written as its part alone (no shop sells it in the game’s data) and isn’t tested yet.${turboFitted ? ' This car has a turbo fitted already.' : ''}</p></div>
         <div class="tn-row"><div class="tn-rh"><b>Transmission &amp; boost</b></div><div class="tn-segs">${upBtn('transmission')}${upBtn('nitrous')}</div>
           <p class="tn-note">${v.upgradeEdit ? 'Click to add, click again to take it back off.' : esc(G.upgrades?.why || 'This car can’t take these here.')}</p></div>
+        ${tnDriveRow(s.file, v)}
         ${tnCoalRow(s.file, v)}
         ${v.virtual ? '' : tnHandlingRows(s.file, v, 'up')}`;
     } else if (tab === 'wheels') {
@@ -3443,7 +3480,7 @@
         <select id="tn-preset" data-act="tn-preset" data-key="${esc(v.key)}"><option value="">${PRESETS?.loading ? 'Loading the kits…' : 'Pick a kit to move the sliders there…'}</option><option value="stock">Stock stance (ride height, camber, offset, tire width back to 0)</option>
           ${groups.map(gname => `<optgroup label="${esc(gname)}">${pres.filter(p => p.group === gname).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}</select>
         <span class="muted small">Moves the ride height, offset and tire / wheel width sliders to that kit. Camber stays where you set it, and your wheels and tires stay; edit from there.</span></div>`;
-    const changes = Object.keys(d.swap[v.key] || {}).filter(k => k.startsWith('tune:') || k === 'perf:engine' || k === 'addon:liftkit').length + (d.upgrades[v.key]?.length || 0);
+    const changes = Object.keys(d.swap[v.key] || {}).filter(k => k.startsWith('tune:') || k === 'perf:engine' || k === 'addon:liftkit').length + (d.upgrades[v.key]?.length || 0) + (v.key in d.drives ? 1 : 0);
     return `<div class="page">${pageHead('Tuning', 'cyan', `Forza-style tuning: pick a suspension kit or drag a slider, see the number, then ${slot()?.workbench ? 'Save to My Builds' : 'Save &amp; download'}.`)}
       <div class="note yellow small"><b>Experimental.</b> Every number here is a part in the car’s record. Past the blue part of a slider is untested: the game may ignore it. Try it on a backup.</div>
       <div class="cars mini-row">${carRow}</div>
@@ -5996,6 +6033,10 @@
     // you're done"): BUILD FROM ANY CAR.
     // 1.6.20, first built as 1.6.18 (Dec 21, Tanner: "add a feature so we can do all same color cars like this", "build the white version now"):
     // MONOCHROME (cxMono), white first.
+    ['1.6.29', 'Dec 27, 2026', [
+      '<b>Drive switch</b> (Tuning → Upgrades): make a car <b>RWD, AWD or FWD</b>. Each choice puts another car’s whole setup on yours, so weight, power, grip and suspension change with it, while your looks and parts stay. Experimental: only one car has been tested on a PS5 so far.',
+      'Fixed: some of Jason’s looks wouldn’t save together with a body code.',
+      'Fixed: ticking a safehouse in the classic editor did nothing.']],
     ['1.6.28', 'Dec 22, 2026', [
       '<b>Monochrome</b> (Mod shop → More for your car): one click makes the whole car one color. <b>All white</b> paints the hood, bumpers, mirrors, roof, trim and spoiler body color, and makes the brake calipers, interior stitching and rims white (exhaust tips body color, and the Tempesta’s widebody fenders too). Start from a white car, or paint the body white in the game: the editor can’t set the body color itself yet. More colors are coming. Not tested on a PS5 yet.']],
     // 1.6.27 = the alpha 1.6.26 for everyone (Dec 22, Tanner: "Push to everyone"): the APC's weapon mount 7d49571e.
@@ -6821,6 +6862,8 @@
       case 'tn-steer': case 'tn-steer-undo': { const v = carOf(s.file, b.dataset.key); if (!v) break;
         if (a === 'tn-steer-undo') { const g = draft(s.file).garage; delete g.swap[v.key]?.['tune:steer']; if (g.swap[v.key] && !Object.keys(g.swap[v.key]).length) delete g.swap[v.key]; saveDraft(); }
         else tnSteerSet(s.file, v, b.dataset.w || ''); render(true); break; }
+      case 'tn-drive': case 'tn-drive-undo': { const v = carOf(s.file, b.dataset.key); if (!v) break;
+        if (a === 'tn-drive-undo') { delete draft(s.file).garage.drives[v.key]; saveDraft(); } else tnDriveSet(s.file, v, b.dataset.w); render(true); break; }
       case 'tn-ind': { const G = S.garage[s.file], v = carOf(s.file, b.dataset.key); if (v) { tnInductionSet(s.file, v, b.dataset.k || ''); render(true); } break; }
       case 'tn-tire': { const G = S.garage[s.file], v = carOf(s.file, b.dataset.key), w = b.dataset.w || ''; if (!v) break;
         const mt = w && mxTireOf(s.file, v);
