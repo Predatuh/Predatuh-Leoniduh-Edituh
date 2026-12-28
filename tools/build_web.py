@@ -1,5 +1,5 @@
-# Predatuh's Leoniduh Edituh - GNU GPL v3 with the additional terms in Save Garage's NOTICE; see LICENSE.
-"""LEONIDUH ONLINE (Dec 15): builds the phone website into one folder of static files (GitHub Pages serves it; see
+# Pred's Mod Garage - GNU GPL v3 with the additional terms in Save Garage's NOTICE; see LICENSE.
+"""MOD GARAGE ONLINE (Dec 15): builds the phone website into one folder of static files (GitHub Pages serves it; see
 .github/workflows/web.yml).
 
 The website is the app's own page (ui/) with web/ple-web.js in front of it, which answers the page's /api/ calls in the
@@ -100,9 +100,9 @@ def index_html(ui_index, version):
     s = ui_index.read_text('utf-8')
     head = ('  <script src="ple-web/ple-web.js?v=%s"></script>\n' % version)
     s = s.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + head, 1)
-    s = s.replace('<title>Predatuh’s Leoniduh Edituh</title>',
-                  '<title>Leoniduh Online · Predatuh’s Leoniduh Edituh</title>\n'
-                  '  <meta name="description" content="Build GTA VI cars on your phone with Predatuh’s Leoniduh Edituh: the same Mod shop and Tuning, then open the build in the desktop app.">', 1)
+    s = s.replace('<title>Pred’s Mod Garage</title>',
+                  '<title>Mod Garage Online · Pred’s Mod Garage</title>\n'
+                  '  <meta name="description" content="Build GTA VI cars on your phone with Pred’s Mod Garage: the same Mod shop and Tuning, then open the build in the desktop app.">', 1)
     css = '  <link rel="stylesheet" href="ple/mobile.css">\n  <link rel="stylesheet" href="ple-web/ple-web.css?v=%s">\n' % version
     s = s.replace('  <script type="importmap">', css + '  <script type="importmap">', 1)
     s = s.replace('  <script defer src="ple/app.js"></script>', '  <script defer src="ple/app.js?v=%s"></script>\n  <script defer src="ple/mobile.js"></script>' % version, 1)
@@ -119,7 +119,7 @@ def main():
     if out.exists():
         shutil.rmtree(out)
     version = json.loads((ROOT / 'ple.json').read_text('utf-8'))['version']
-    print('Leoniduh Online %s -> %s' % (version, out))
+    print('Mod Garage Online %s -> %s' % (version, out))
     # the page's files, less what the website never opens: the classic editor and its translations, the teleport
     # map (it needs a save) and the PS5 tutorial's pictures (the tutorial isn't on the website)
     skip = {ROOT / 'ui' / x for x in ('i18n', 'map', 'map3d', 'classic.html', 'i18n.js', 'ple/tutorial')}

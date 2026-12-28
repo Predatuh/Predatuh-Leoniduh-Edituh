@@ -73,7 +73,7 @@ VERSION = '1.66.0'                              # the save engine this build is 
 
 
 def _ple_info():
-    """Predatuh’s Leoniduh Edituh's own name, version and update repo (ple.json next to engine/, or in the bundle)."""
+    """Pred’s Mod Garage's own name, version and update repo (ple.json next to engine/, or in the bundle)."""
     base = Path(os.environ.get('PLE_ROOT') or getattr(sys, '_MEIPASS', None) or Path(__file__).resolve().parent.parent)
     try:
         return json.loads((base / 'ple.json').read_text('utf-8'))
@@ -144,9 +144,9 @@ SHELL = SHELL if re.fullmatch(r'[a-z][a-z-]{0,15}/[0-9][0-9.]{0,15}', SHELL) els
 # in the default browser instead: what went wrong (state.browserFallback; the page then shows its own Quit)
 BROWSER_FALLBACK = ''
 # what a browser without the session cookie gets for a page: an old tab of a desktop app's session, or a copied address
-CLOSED_PAGE = ('<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>Predatuh’s Leoniduh Edituh</title>'
+CLOSED_PAGE = ('<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>Pred’s Mod Garage</title>'
                '<body style="font:16px system-ui,sans-serif;background:#100f27;color:#f8f0e8;margin:3em">'
-               '<h1>This Predatuh’s Leoniduh Edituh page has closed</h1><p>Open Predatuh’s Leoniduh Edituh again from its app.</p></body>').encode('utf-8')
+               '<h1>This Pred’s Mod Garage page has closed</h1><p>Open Pred’s Mod Garage again from its app.</p></body>').encode('utf-8')
 # the page's own file types, named here rather than by the system's MIME table (Windows can map .js to text/plain, which
 # a module script with nosniff refuses)
 STATIC_TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
@@ -4502,7 +4502,7 @@ def slot_items(slot):
         except Exception as e:                  # a save this can't read leaves the rest of the section working
             out['charLooks'] = None
             out['errors']['charLooks'] = repr(e)[:200]
-        # Predatuh's Leoniduh Edituh 1.6.11: Save Garage 1.65/1.66's engine-only features, read for the neon pages
+        # Pred's Mod Garage 1.6.11: Save Garage 1.65/1.66's engine-only features, read for the neon pages
         # (eye colour, a curated NPC garment worn now, Jason's Key Lento house); each fails on its own
         for key, mod in (('eyeColour', 'eyecolour'), ('npcWear', 'npcwear'), ('safehouse', 'safehouse')):
             try:
@@ -9869,7 +9869,7 @@ import xboxsave
 
 XBOX_KEEP = 20                                  # imports kept in the data folder; the oldest go first
 XBOX_ID_RE = re.compile(r'[0-9a-f]{24}')
-XBOX_NOTE = '''GTA VI story save in the Xbox Series format, made by Predatuh’s Leoniduh Edituh {version}.
+XBOX_NOTE = '''GTA VI story save in the Xbox Series format, made by Pred’s Mod Garage {version}.
 
 EXPERIMENTAL: NOT TESTED ON AN XBOX. Keep a copy of anything you replace with it.
 
@@ -10051,7 +10051,7 @@ PLATFORM_MODES = {'xbox': ('blobs',), 'victory': ('profile', 'alone', 'folder'),
 PLATFORM_NAMES = {'ps5': 'PS5', 'xbox': 'Xbox Series', 'victory': 'VIctory', 'whiplash': 'Whiplash', 'pcport': 'PC port',
                   'vodka': 'VODKA'}
 PLATFORM_README = {
-    'victory': '''GTA VI story save for VIctory, made by Predatuh’s Leoniduh Edituh {version}: {what}.
+    'victory': '''GTA VI story save for VIctory, made by Pred’s Mod Garage {version}: {what}.
 
 EXPERIMENTAL: NOT TESTED ON VICTORY YET. Keep the zip VIctory makes of your saves before an import.
 
@@ -10067,7 +10067,7 @@ Save Garage dates an edited save with the time you made it, so it is the newest 
 
 {keeps}
 ''',
-    'victory-folder': '''GTA VI story save, made by Predatuh’s Leoniduh Edituh {version}: {what}.
+    'victory-folder': '''GTA VI story save, made by Pred’s Mod Garage {version}: {what}.
 
 EXPERIMENTAL: NOT TESTED ON VICTORY OR WHIPLASH YET. Keep a copy of your saves folder first.
 
@@ -10075,7 +10075,7 @@ The zip holds one slot's folder, {folder}, with a newer version (v{n}) than the
 one you have. With the game closed, copy the 7952987A folder in this zip into the game's data folder (the one that holds
 7952987A), and let it merge with the folders there or replace that slot's folder. The game reads the newest version.
 ''',
-    'whiplash': '''GTA VI story save for Whiplash, made by Predatuh’s Leoniduh Edituh {version}: {what}.
+    'whiplash': '''GTA VI story save for Whiplash, made by Pred’s Mod Garage {version}: {what}.
 
 EXPERIMENTAL: NOT TESTED ON WHIPLASH YET.
 
@@ -10087,7 +10087,7 @@ This is your backup of the game's 7952987A folder with that one save changed: {k
 
 A build with VIctory's F1 > IMPORT SAVE can import this zip instead: put it in the Saves folder beside the game.
 ''',
-    'xbox': '''GTA VI story save in the Xbox Series format, made by Predatuh’s Leoniduh Edituh {version}: {what}.
+    'xbox': '''GTA VI story save in the Xbox Series format, made by Pred’s Mod Garage {version}: {what}.
 
 EXPERIMENTAL: NOT TESTED ON AN XBOX.
 
@@ -10355,24 +10355,24 @@ def platform_export(body):
             readme = PLATFORM_README['pcport-folder' if target == 'pcport' else 'victory-folder'].format(
                 version=VERSION, what=what, folder=folder, n=platforms.folder_version(profile, dest))
             data, summary = platforms.slot_folder_zip(asav, dest, jsav, keys, profile, readme)
-            name = 'Predatuhs Leoniduh Edituh - %s folder.zip' % dest
+            name = 'Preds Mod Garage - %s folder.zip' % dest
         elif target == 'pcport':
             readme = PLATFORM_README['pcport'].format(version=VERSION, what=what,
                                                       keeps='every other save, your profile and storage stay as they were in it.')
             data, summary = platforms.whiplash_backup(asav, dest, jsav, keys, profile, readme)
-            name = 'Predatuhs Leoniduh Edituh - %s PC port.zip' % dest
+            name = 'Preds Mod Garage - %s PC port.zip' % dest
         elif target == 'victory':
-            keeps = ('It keeps your other saves and your VIctory profile as they were in the zip you gave Predatuh’s Leoniduh Edituh.'
+            keeps = ('It keeps your other saves and your VIctory profile as they were in the zip you gave Pred’s Mod Garage.'
                      if mode == 'profile' else
                      'It holds only this save: VIctory replaces all your saves with it, and makes a new profile.')
             readme = PLATFORM_README['victory'].format(version=VERSION, what=what, keeps=keeps)
             data, summary = platforms.victory_import(asav, dest, jsav, keys, profile if mode == 'profile' else None, readme)
-            name = 'Predatuhs Leoniduh Edituh - %s for VIctory.zip' % dest
+            name = 'Preds Mod Garage - %s for VIctory.zip' % dest
         else:
             readme = PLATFORM_README['whiplash'].format(version=VERSION, what=what,
                                                          keeps='every other save, your profile and storage stay as they were in it.')
             data, summary = platforms.whiplash_backup(asav, dest, jsav, keys, profile, readme)
-            name = 'Predatuhs Leoniduh Edituh - %s for Whiplash.zip' % dest
+            name = 'Preds Mod Garage - %s for Whiplash.zip' % dest
         summary.update(title=h.title, header='container' if container is not None else 'template' if template is not None else 'made',
                        unchanged=unchanged and dest == src['slot'], time=h.time, dated=fresh)
     root = platform_dir() / 'exports'
@@ -10919,7 +10919,7 @@ class H(BaseHTTPRequestHandler):
                     return self._send(200, raw=got[0], ctype=got[1], headers={'X-Content-Type-Options': 'nosniff'})
                 if path == '/api/favs':
                     return self._send(200, C.favs(DATA))
-                if path == '/api/phone':                     # PHONE (Dec 15): the phones linked to this PC (Leoniduh Online)
+                if path == '/api/phone':                     # PHONE (Dec 15): the phones linked to this PC (Mod Garage Online)
                     return self._send(200, C.phone_status(DATA, PLE))
                 return self._send(404, {'error': 'not_found'})
             if path == '/api/build-art':                 # a picture for a build (raw image bytes; ?key=)
@@ -12076,7 +12076,7 @@ class H(BaseHTTPRequestHandler):
                 try:
                     if path == '/api/builds/import':
                         import community as _C
-                        if _C.ple_code(body.get('code')):     # PHONE (Dec 15): a build code from Leoniduh Online
+                        if _C.ple_code(body.get('code')):     # PHONE (Dec 15): a build code from Mod Garage Online
                             try:
                                 return self._send(200, _C.open_code(DATA, PLE, body.get('code')))
                             except _C.Refused as e:
@@ -12573,7 +12573,7 @@ def main():
         faulthandler.cancel_dump_traceback_later()
     except Exception:
         pass
-    print('Predatuh’s Leoniduh Edituh running: ' + url, flush=True)
+    print('Pred’s Mod Garage running: ' + url, flush=True)
     pagecheck.problems(UI, fresh=True, say=say_log)     # the page's own files missing: said in the log at once
     if DEV_KEY:
         print('Using the worker key in %s (development and tests only).' % garlic.DEV_KEY_ENV, flush=True)
@@ -12583,7 +12583,7 @@ def main():
         threading.Thread(target=idle_watch, daemon=True).start()
     if open_ui:
         open_browser(url)
-    # Predatuh’s Leoniduh Edituh updates itself from its own GitHub releases (engine/pleupdate.py, the desktop app),
+    # Pred’s Mod Garage updates itself from its own GitHub releases (engine/pleupdate.py, the desktop app),
     # so the original updater never starts
     AWAKE.enable()                              # awake-161: from now on a job keeps the computer from sleeping
     ACCOUNT_INFO['live'] = True
@@ -12599,7 +12599,7 @@ def main():
         kill_proc()
         cleanup_session_pairings()
         awake_off()
-        print('Predatuh’s Leoniduh Edituh is restarting to install %s' % (UPDATER.public().get('latest') or 'the update'), flush=True)
+        print('Pred’s Mod Garage is restarting to install %s' % (UPDATER.public().get('latest') or 'the update'), flush=True)
         updater.restart_process(chosen=UPDATER.chosen)
 
 

@@ -1,4 +1,4 @@
-# Predatuh's Leoniduh Edituh - GNU GPL v3 with the additional terms in Save Garage's NOTICE; see LICENSE.
+# Pred's Mod Garage - GNU GPL v3 with the additional terms in Save Garage's NOTICE; see LICENSE.
 """COMMUNITY BUILDS: the app's side of the community server (community/worker.js, a Cloudflare Worker).
 
 The page never talks to the server itself: it asks the engine (/api/community/...), and the engine adds this PC's
@@ -425,7 +425,7 @@ def share(data_dir, ple, car, model_label, body, maker=None):
         'descr': descr, 'code': vehicleshare.encode(car), 'photos': [p.split(',', 1)[-1] for p in sent]}, timeout=90)
 
 
-# ------------------------------------------------------------------ PHONE (Dec 15): Leoniduh Online, the phone website
+# ------------------------------------------------------------------ PHONE (Dec 15): Mod Garage Online, the phone website
 # Tanner: "people that want to create cars when they're not home": the website (web/ in the repo) builds cars with the
 # same Tuning and Mod shop as this app and keeps them under build codes (PLE-XXXX-XXXX) on the community server. This
 # PC can be linked to a phone once (a 6-letter code the phone types); then every build the phone saves waits in this

@@ -1,4 +1,4 @@
-"""Predatuh's Leoniduh Edituh: engine/ple_makes.json, each road model's make (brand), for Add a car's "By make".
+"""Pred's Mod Garage: engine/ple_makes.json, each road model's make (brand), for Add a car's "By make".
 
 1.4.17: first the game's own make of each vehicle, from Save Garage's 3D assets manifest (vehicles[model].make and
 vehicle_aliases; give its path, or it's fetched from https://savegarage.dev/assets3d/manifest.json): 225 of the 229 road

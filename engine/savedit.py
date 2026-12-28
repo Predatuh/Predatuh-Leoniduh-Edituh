@@ -1264,7 +1264,7 @@ def stunt_edits(sec_txt, ids, options=None, picks=None):
 
 
 def _naked(b, whos, evidence=None):
-    """Take off everything a character is wearing (Predatuh's Leoniduh Edituh). whos: ['lucia', 'jason']. Each worn
+    """Take off everything a character is wearing (Pred's Mod Garage). whos: ['lucia', 'jason']. Each worn
     kit the equip module recognises is unequipped; a kit it refuses (piercings, odd jewellery) is left on."""
     import equip, outfiteditor
     if not isinstance(whos, list) or not whos or any(w not in ('lucia', 'jason') for w in whos):

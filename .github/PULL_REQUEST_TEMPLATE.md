@@ -34,7 +34,7 @@ If tested on a console:
 
 - Console, system software and game version:
 - Before: what the game showed for the thing this changes:
-- What was done in Predatuh’s Leoniduh Edituh:
+- What was done in Pred’s Mod Garage:
 - After: what the game showed once the edited save loaded:
 - Screenshots or a clip from the console:
 

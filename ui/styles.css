@@ -459,7 +459,7 @@ h2.h3 { font-size: calc(var(--sg-display-scale) * var(--sg-text-h3)); }
 @media (prefers-reduced-motion: reduce) { .pl-st-running .pl-pi svg { animation: none; } }
 @media (forced-colors: active) { .stages.pl-pipe li::after { background: CanvasText; } }
 
-/* the crypt service rail (pipelineanim-166): which service has the save now, GarlicSaves -> Velocity -> Predatuh’s Leoniduh Edituh, the
+/* the crypt service rail (pipelineanim-166): which service has the save now, GarlicSaves -> Velocity -> Pred’s Mod Garage, the
    marker sliding to the active node when it hands off. Reuses the pipeline's palette (--pp-run the service working now)
    and the night surfaces, no new style system. The names are proper nouns (data-no-i18n); the line below says the rest. */
 .pl-svc { position: relative; margin: 0 0 .45rem; padding: 0 .1rem; }

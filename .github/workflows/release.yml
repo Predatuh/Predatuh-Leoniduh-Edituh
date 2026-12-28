@@ -1,5 +1,5 @@
 # Builds the Windows installer and the Mac apps on GitHub's servers and publishes them: TEST FIRST, then everyone.
-# Every build carries PredatuhLeoniduhEdituh-<v>-Setup.exe (Windows) and -macOS-AppleSilicon.dmg / -macOS-Intel.dmg
+# Every build carries PredsModGarage-<v>-Setup.exe (Windows) and -macOS-AppleSilicon.dmg / -macOS-Intel.dmg
 # (Dec 15, Mac support), each checked by its packed app's self-check before anything is published. A Mac build that
 # fails doesn't hold back Windows: the release then goes out without it, and the job log says why.
 # Mac signing and notarizing (Apple Developer account) use repo secrets; without them the Mac apps are signed ad hoc:
@@ -23,7 +23,7 @@
 #
 # Raise "version" in ple.json for every new test build that follows a release.
 # Download link that never changes (newest public installer):
-#   https://github.com/Predatuh/Predatuh-Leoniduh-Edituh/releases/latest/download/PredatuhLeoniduhEdituh-Setup.exe
+#   https://github.com/Predatuh/Predatuh-Leoniduh-Edituh/releases/latest/download/PredsModGarage-Setup.exe
 # Discord: each test build posts to #alpha-builds and each promoted release to #releases (tools/discord_release.py,
 # repo secrets DISCORD_ALPHA_WEBHOOK and DISCORD_RELEASES_WEBHOOK; with no secret set, nothing is posted).
 name: Release
@@ -118,7 +118,7 @@ jobs:
         shell: pwsh
         run: |
           $v = "${{ needs.version.outputs.version }}"
-          $setup = (Resolve-Path "build_out/installer/PredatuhLeoniduhEdituh-$v-Setup.exe").Path
+          $setup = (Resolve-Path "build_out/installer/PredsModGarage-$v-Setup.exe").Path
           $exe = Join-Path $env:LOCALAPPDATA "Programs\PredatuhLeoniduhEdituh\PredatuhLeoniduhEdituh.exe"
           function Run-Setup([string]$log) {
             $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=`"$log`"" -PassThru
@@ -145,7 +145,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: build_out/installer/PredatuhLeoniduhEdituh-${{ needs.version.outputs.version }}-Setup.exe
+          path: build_out/installer/PredsModGarage-${{ needs.version.outputs.version }}-Setup.exe
           if-no-files-found: error
 
   mac:
@@ -238,7 +238,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: mac-${{ matrix.chip }}
-          path: build_out/installer/PredatuhLeoniduhEdituh-${{ needs.version.outputs.version }}-macOS-${{ matrix.chip }}.dmg
+          path: build_out/installer/PredsModGarage-${{ needs.version.outputs.version }}-macOS-${{ matrix.chip }}.dmg
           if-no-files-found: error
 
       - name: Remove the signing keychain
@@ -266,10 +266,10 @@ jobs:
           STATE: ${{ needs.version.outputs.state }}
         run: |
           ls -la dist
-          files=("dist/PredatuhLeoniduhEdituh-$V-Setup.exe")
+          files=("dist/PredsModGarage-$V-Setup.exe")
           missing=""
           for chip in AppleSilicon Intel; do
-            f="dist/PredatuhLeoniduhEdituh-$V-macOS-$chip.dmg"
+            f="dist/PredsModGarage-$V-macOS-$chip.dmg"
             if [ -f "$f" ]; then files+=("$f"); else missing="$missing $chip"; fi
           done
           # Dec 16: the Mac first-open steps next to the downloads too (also inside each .dmg)
@@ -277,16 +277,16 @@ jobs:
           if [ "$STATE" = "test" ]; then gh release delete "v$V" --yes --cleanup-tag; fi
           notes="TEST BUILD of $V, not released to everyone yet: installed copies don't update to it. Install it to try exactly what people will get. When it works, release it: Actions -> Release -> Run workflow -> promote: $V.
 
-          Windows: PredatuhLeoniduhEdituh-$V-Setup.exe. Mac: the .dmg for your Mac's chip (Apple menu -> About This Mac: Apple M1/M2/M3/M4 = AppleSilicon, Intel = Intel); open it and drag the app into Applications. First open on a Mac: READ-ME-Mac.txt."
+          Windows: PredsModGarage-$V-Setup.exe. Mac: the .dmg for your Mac's chip (Apple menu -> About This Mac: Apple M1/M2/M3/M4 = AppleSilicon, Intel = Intel); open it and drag the app into Applications. First open on a Mac: READ-ME-Mac.txt."
           if [ -n "$missing" ]; then
             echo "::warning::No Mac build for:$missing (see the mac job's log). Published without it."
             notes="$notes No Mac download for:$missing in this build."
           fi
-          gh release create "v$V" "${files[@]}" --prerelease --target "${{ github.sha }}" --title "Predatuh's Leoniduh Edituh $V (TEST BUILD)" --notes "$notes"
+          gh release create "v$V" "${files[@]}" --prerelease --target "${{ github.sha }}" --title "Pred's Mod Garage $V (TEST BUILD)" --notes "$notes"
 
       # Dec 18 (Tanner: one link for alpha testers that never changes): every test build also puts its installers, with no
       # version in the name, on ONE fixed pre-release tagged "alpha", so
-      #   .../releases/download/alpha/PredatuhLeoniduhEdituh-Alpha-Setup.exe (and -Alpha-macOS-AppleSilicon.dmg /
+      #   .../releases/download/alpha/PredsModGarage-Alpha-Setup.exe (and -Alpha-macOS-AppleSilicon.dmg /
       #   -Alpha-macOS-Intel.dmg) always get the newest test build. The tag "alpha" isn't a version, so the updater
       # (pleupdate.parse) and tools/discord_release.py skip it; a copy installed from it joins the alpha channel by itself
       # (its version is newer than the latest public one). A chip with no Mac build this time keeps its older copy.
@@ -298,13 +298,17 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/alpha"; up=()
           for pair in "Setup.exe:Alpha-Setup.exe" "macOS-AppleSilicon.dmg:Alpha-macOS-AppleSilicon.dmg" "macOS-Intel.dmg:Alpha-macOS-Intel.dmg"; do
-            src="dist/PredatuhLeoniduhEdituh-$V-${pair%%:*}" dst="$RUNNER_TEMP/alpha/PredatuhLeoniduhEdituh-${pair##*:}"
-            [ -f "$src" ] && cp "$src" "$dst" && up+=("$dst")
+            src="dist/PredsModGarage-$V-${pair%%:*}"
+            [ -f "$src" ] || continue
+            # the old name's links (PredatuhLeoniduhEdituh-Alpha-…) were given out before 1.6.32: they keep working
+            for name in PredsModGarage PredatuhLeoniduhEdituh; do
+              dst="$RUNNER_TEMP/alpha/$name-${pair##*:}"; cp "$src" "$dst"; up+=("$dst")
+            done
           done
           [ -f dist/READ-ME-Mac.txt ] && up+=("dist/READ-ME-Mac.txt")
           notes="The newest TEST BUILD for alpha testers: $V. This page and its download links never change; each new test build replaces the files here.
 
-          Windows: PredatuhLeoniduhEdituh-Alpha-Setup.exe. Mac: PredatuhLeoniduhEdituh-Alpha-macOS-AppleSilicon.dmg (Apple M1/M2/M3/M4) or -Alpha-macOS-Intel.dmg. A copy installed from here updates itself to every new test build (Settings -> Updates -> Alpha tester; untick it for public releases only). This build's own page: https://github.com/${{ github.repository }}/releases/tag/v$V"
+          Windows: PredsModGarage-Alpha-Setup.exe. Mac: PredsModGarage-Alpha-macOS-AppleSilicon.dmg (Apple M1/M2/M3/M4) or -Alpha-macOS-Intel.dmg. A copy installed from here updates itself to every new test build (Settings -> Updates -> Alpha tester; untick it for public releases only). This build's own page: https://github.com/${{ github.repository }}/releases/tag/v$V"
           if gh release view alpha >/dev/null 2>&1; then
             gh api -X PATCH "repos/${{ github.repository }}/git/refs/tags/alpha" -f sha="${{ github.sha }}" -F force=true >/dev/null
             gh release upload alpha "${up[@]}" --clobber
@@ -341,15 +345,18 @@ jobs:
           V="${V#v}"
           pre=$(gh release view "v$V" --json isPrerelease --jq .isPrerelease) || { echo "No test build v$V."; exit 1; }
           # the permanent download links: every public release also carries its installers with no version in the name,
-          # so .../releases/latest/download/PredatuhLeoniduhEdituh-Setup.exe (and, with the Mac app released,
-          # PredatuhLeoniduhEdituh-macOS-AppleSilicon.dmg / -macOS-Intel.dmg) always start the newest one. Running promote
+          # so .../releases/latest/download/PredsModGarage-Setup.exe (and, with the Mac app released,
+          # PredsModGarage-macOS-AppleSilicon.dmg / -macOS-Intel.dmg) always start the newest one. Running promote
           # again on a version that's already public only adds the missing copies (no Discord post).
           link_copy() {
             local have; have=$(gh release view "v$V" --json assets --jq '.assets[].name')
             mkdir -p "$RUNNER_TEMP/dl"
-            for pair in "PredatuhLeoniduhEdituh-$V-Setup.exe:PredatuhLeoniduhEdituh-Setup.exe" \
-                        "PredatuhLeoniduhEdituh-$V-macOS-AppleSilicon.dmg:PredatuhLeoniduhEdituh-macOS-AppleSilicon.dmg" \
-                        "PredatuhLeoniduhEdituh-$V-macOS-Intel.dmg:PredatuhLeoniduhEdituh-macOS-Intel.dmg"; do
+            for pair in "PredsModGarage-$V-Setup.exe:PredsModGarage-Setup.exe" \
+                        "PredsModGarage-$V-macOS-AppleSilicon.dmg:PredsModGarage-macOS-AppleSilicon.dmg" \
+                        "PredsModGarage-$V-macOS-Intel.dmg:PredsModGarage-macOS-Intel.dmg" \
+                        "PredsModGarage-$V-Setup.exe:PredatuhLeoniduhEdituh-Setup.exe" \
+                        "PredsModGarage-$V-macOS-AppleSilicon.dmg:PredatuhLeoniduhEdituh-macOS-AppleSilicon.dmg" \
+                        "PredsModGarage-$V-macOS-Intel.dmg:PredatuhLeoniduhEdituh-macOS-Intel.dmg"; do   # the old name's links, still posted around
               src="${pair%%:*}" dst="${pair##*:}"
               echo "$have" | grep -qx "$src" || continue          # not in this release (the Mac app held back)
               if echo "$have" | grep -qx "$dst"; then echo "v$V already has $dst."; continue; fi
@@ -368,7 +375,7 @@ jobs:
           git fetch --tags --force origin
           sha=$(git rev-list -n 1 "v$V")
           git merge-base --is-ancestor origin/main "$sha" || { echo "main has commits the test build doesn't. Push them to test and make a new test build first."; exit 1; }
-          notes="Version $V. Installed copies update themselves the next time they start. Windows: PredatuhLeoniduhEdituh-$V-Setup.exe."
+          notes="Version $V. Installed copies update themselves the next time they start. Windows: PredsModGarage-$V-Setup.exe."
           if [ "$MAC" = "true" ]; then
             notes="$notes Mac: the .dmg for your Mac's chip (Apple menu > About This Mac: Apple M1/M2/M3/M4 = AppleSilicon, Intel = Intel); open it and drag the app into Applications. The first time, macOS asks you to allow it: open the app once, then System Settings > Privacy & Security > Open Anyway (READ-ME-Mac.txt has every step)."
           else
@@ -378,7 +385,7 @@ jobs:
               echo "Took Mac download $id off v$V."
             done
           fi
-          gh release edit "v$V" --prerelease=false --latest --title "Predatuh's Leoniduh Edituh $V" --notes "$notes"
+          gh release edit "v$V" --prerelease=false --latest --title "Pred's Mod Garage $V" --notes "$notes"
           link_copy
           echo "fresh=true" >> "$GITHUB_OUTPUT"
           git push origin "$sha:refs/heads/main"

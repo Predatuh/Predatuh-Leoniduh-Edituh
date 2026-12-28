@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-<!-- Predatuh Leoniduh Edituh app icon: a striped Miami sun over a neon grid with a P. Modified version of Save Garage; not the Save Garage icon. -->
+<!-- Pred's Mod Garage app icon: a striped Miami sun over a neon grid with a P. Modified version of Save Garage; not the Save Garage icon. -->
 <defs><clipPath id="t"><rect width="512" height="512" rx="114"/></clipPath>
 <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#051a24"/><stop offset=".45" stop-color="#0d4a63"/><stop offset=".62" stop-color="#ff4fa8"/></linearGradient>
 <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#ff3fa0"/></linearGradient>

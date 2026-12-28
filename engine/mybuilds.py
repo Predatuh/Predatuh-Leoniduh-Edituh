@@ -1,4 +1,4 @@
-# Predatuh's Leoniduh Edituh - GNU GPL v3 with the additional terms in Save Garage's NOTICE; see LICENSE.
+# Pred's Mod Garage - GNU GPL v3 with the additional terms in Save Garage's NOTICE; see LICENSE.
 """MY BUILDS: cars the player saved from a save as their own ready-made builds (Add a car → Builds → My Builds), kept on
 this PC in builds.json in the app's data folder, to put into any other save or in place of one of its cars.
 
@@ -108,7 +108,7 @@ def from_parts(data_dir, model, words, label=None, tags=None, plate=None, bg=Non
 
 
 def from_web(data_dir, b):
-    """PHONE (Predatuh, Dec 15): a build made on Leoniduh Online, the phone website (community/worker.js keeps it under
+    """PHONE (Predatuh, Dec 15): a build made on Mod Garage Online, the phone website (community/worker.js keeps it under
     its build code PLE-XXXX-XXXX), as a build here: the same car shape from_parts makes, with every check a new build
     gets. The same code again (the player updated it on the phone) replaces that build instead of adding another."""
     if not isinstance(b, dict) or not isinstance(b.get('car'), dict):
@@ -141,7 +141,7 @@ def _add(data_dir, car, label, tags, source, web=None, bg=None):
         b = {'id': 'b' + secrets.token_hex(5), 'label': _label(label, g.model_label(int(car['model'], 16))),
              'tags': _tags(tags), 'source': source, 'created': int(time.time()), 'car': car}
         if web:
-            b['web'] = web                                  # its build code on Leoniduh Online (from_web)
+            b['web'] = web                                  # its build code on Mod Garage Online (from_web)
         if background(bg):
             b['bg'] = bg
         builds.insert(0, b)

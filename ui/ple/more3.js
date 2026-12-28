@@ -1,4 +1,4 @@
-// Predatuh’s Leoniduh Edituh: the classic editor's wardrobe-and-gear and garage tools that the neon pages didn't have
+// Pred’s Mod Garage: the classic editor's wardrobe-and-gear and garage tools that the neon pages didn't have
 // yet (Predatuh): add any catalogue item, saved outfits, share codes, an outfit builder, Lucia's story hair, tattoos,
 // shop cosmetics, inventory repair, equip by hash; and garages and properties, standout vehicles, police and
 // emergency vehicles, edition cars and removing cars.

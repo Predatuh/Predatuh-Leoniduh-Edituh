@@ -1,4 +1,4 @@
-// Predatuh’s Leoniduh Edituh, 1.4.2 (Dec 16 2026, Tanner: "add save garages character swap feature into mine a lot of
+// Pred’s Mod Garage, 1.4.2 (Dec 16 2026, Tanner: "add save garages character swap feature into mine a lot of
 // people asking for it also a delete saves button and or previous downloads button"):
 //  CHARACTER SWAP: Save Garage's NPC swap in the neon interface. Another character's face, hair and body (and for the
 //    looks confirmed by working saves, her clothes) on Lucia or Jason, their own look put back, and under Advanced the

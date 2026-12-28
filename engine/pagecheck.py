@@ -24,11 +24,11 @@ _last = {'at': 0.0, 'root': None, 'problems': [], 'said': None}
 
 SITE = ('https://github.com/Predatuh/Predatuh-Leoniduh-Edituh', 'github.com/Predatuh/Predatuh-Leoniduh-Edituh')
 RELEASES = ('https://github.com/Predatuh/Predatuh-Leoniduh-Edituh/releases', 'github.com/Predatuh/Predatuh-Leoniduh-Edituh/releases')
-TITLE = 'Predatuh’s Leoniduh Edituh’s page didn’t load completely'
+TITLE = 'Pred’s Mod Garage’s page didn’t load completely'
 LEAD = 'Some of the page’s files didn’t load, so it can’t be shown. Nothing on your PS5 or in your saves was changed.'
 REASON = 'Reason:'
 FIX = 'To fix it:'
-STEPS = ('Close Predatuh’s Leoniduh Edituh completely and start it again.',
+STEPS = ('Close Pred’s Mod Garage completely and start it again.',
          'If it keeps happening, download the latest installer or zip and install it over this copy. Your saves and settings stay.',
          'Check that your antivirus didn’t quarantine or block files in the app’s folder. If it did, restore them or allow the app, then install it again.')
 RELOAD = 'Reload'
@@ -140,7 +140,7 @@ def page(found, accept='', ui_dir=None):
                     for i, s in enumerate(STEPS))
     return ('<!doctype html><html lang="%s" dir="%s"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark">'
-            '<title>Predatuh’s Leoniduh Edituh</title></head>'
+            '<title>Pred’s Mod Garage</title></head>'
             '<body style="margin:0;padding:24px 16px;background:#100f27;color:#f8f0e8;'
             'font:16px/1.5 system-ui,-apple-system,&quot;Segoe UI&quot;,Roboto,&quot;Noto Sans&quot;,Arial,sans-serif">'
             '<main role="alert" data-page-check style="max-width:44rem;margin:0 auto;padding:20px 24px;'

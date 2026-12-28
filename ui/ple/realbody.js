@@ -1,4 +1,4 @@
-// Predatuh’s Leoniduh Edituh, 1.4.2 (Dec 16 2026; 1.4.21: hair with no colour shown dark brown, tintHair), Tanner: "Can we do the 3d model with the actual character that's
+// Pred’s Mod Garage, 1.4.2 (Dec 16 2026; 1.4.21: hair with no colour shown dark brown, tintHair), Tanner: "Can we do the 3d model with the actual character that's
 // selected instead of a doll?"): Character swap's body sliders on the REAL character in 3D, not body3d.js's doll.
 //
 // THE MODELS: Save Garage's 3D assets (the address GET /api/models3d names, as the Mod shop reads them), exported from the

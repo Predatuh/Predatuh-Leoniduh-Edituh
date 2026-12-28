@@ -1,4 +1,4 @@
-"""Predatuh's Leoniduh Edituh, 1.4.21: makes the Character swap card pictures (ui/art/people/<who>/<look>.webp, 320x180,
+"""Pred's Mod Garage, 1.4.21: makes the Character swap card pictures (ui/art/people/<who>/<look>.webp, 320x180,
 like Save Garage's car pictures) from each look's own 3D model, with render.html in the app's own viewer.
 
     python tools/people_pics/render.py [--only jason:cal,lucia:mandy] [--limit N] [--out ui/art/people]

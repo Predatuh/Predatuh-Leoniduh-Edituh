@@ -2938,7 +2938,7 @@ def _short(p):
             **pieces_entry(p), **look_note(p), **ple_mix(p)}
 
 
-# MIX LOOKS (Predatuh's Leoniduh Edituh 1.4.19, Tanner: "use multiple characters features and mix it. so like if i
+# MIX LOOKS (Pred's Mod Garage 1.4.19, Tanner: "use multiple characters features and mix it. so like if i
 # want to use cal for body and face but with kodaks hair and chain"). Every look's kits that can go on ANOTHER look as
 # Save Garage's custom kits (charlookshash: one kit per part, written after the look in the same edit): the first kit
 # of the look's face and hair groups that charlookshash.verdict() calls 'ok' for the part ('hair' only a hairstyle:
@@ -3042,7 +3042,7 @@ def cache_missing(t, who):
     return not (worn & have)
 
 
-# Predatuh's Leoniduh Edituh (1.4.14, Tanner: "add kodak on the main list of npc available for jason"): generated looks
+# Pred's Mod Garage (1.4.14, Tanner: "add kodak on the main list of npc available for jason"): generated looks
 # that players use, put on the page's main list (read()'s 'presets', with 'featured': True) and not only behind the
 # search of the game's people. The write is the generated look's, unchanged. Kodak: Save Garage's notes (PLAYER_CONFIRMED
 # comment) say his face and hair show for most players, and several loaded in as plain Jason (the load steps help).

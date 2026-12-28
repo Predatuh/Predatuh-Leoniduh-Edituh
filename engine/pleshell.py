@@ -1,4 +1,4 @@
-"""Predatuh Leoniduh Edituh's desktop app itself: the engine's local service in this process, shown in a window of its
+"""Pred's Mod Garage's desktop app itself: the engine's local service in this process, shown in a window of its
 own (pywebview, Microsoft Edge WebView2 on Windows), with the app's updater and its live-code switch.
 
 engine/desktop.py (the .exe's built-in start-up code) loads this module, from the project folder when live code is on
@@ -229,8 +229,8 @@ class Api:
 
 
 FIX_STEPS = ('To get the app’s own window back: your antivirus may have removed one of the app’s files. Open Windows '
-             'Security > Virus & threat protection > Protection history and restore anything from Predatuh Leoniduh '
-             'Edituh (or allow it in your antivirus), then download the latest Setup.exe and run it again. Your saves '
+             'Security > Virus & threat protection > Protection history and restore anything from PredatuhLeoniduhEdituh '
+             '(or allow it in your antivirus), then download the latest Setup.exe and run it again. Your saves '
              'and settings stay.')
 
 
@@ -293,7 +293,7 @@ def _quit(app_mod):
 def main():
     global UP
     info = _info()
-    name = info.get('name') or 'Predatuh Leoniduh Edituh'
+    name = info.get('name') or 'Pred’s Mod Garage'
     if DEV:
         name += ' — DEV COPY'
     guard = _single_instance()

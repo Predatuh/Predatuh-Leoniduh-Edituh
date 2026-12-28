@@ -1,7 +1,7 @@
 #!/bin/bash
-# Builds Predatuh Leoniduh Edituh for the Mac it runs on (Apple Silicon or Intel):
+# Builds Pred's Mod Garage for the Mac it runs on (Apple Silicon or Intel):
 #   build_out/dist/PredatuhLeoniduhEdituh.app                                       the app
-#   build_out/installer/PredatuhLeoniduhEdituh-<version>-macOS-<AppleSilicon|Intel>.dmg   what people download
+#   build_out/installer/PredsModGarage-<version>-macOS-<AppleSilicon|Intel>.dmg   what people download
 # Needs Python 3.10+ (python.org or Homebrew). The rest goes into .venv on the first run.
 #
 # Signing (Dec 15, Tanner has an Apple Developer account):
@@ -28,7 +28,7 @@ if ! .venv/bin/python -c "import psutil, cryptography, PyInstaller, webview" 2>/
 fi
 VERSION=$(.venv/bin/python -c "import json; print(json.load(open('ple.json'))['version'])")
 case "$(uname -m)" in arm64) CHIP=AppleSilicon ;; *) CHIP=Intel ;; esac
-echo "Predatuh Leoniduh Edituh $VERSION for macOS ($CHIP)"
+echo "Pred's Mod Garage $VERSION for macOS ($CHIP)"
 
 # Live code (as build_windows.bat): a local build remembers this folder; not for GitHub builds.
 mkdir -p build_out
@@ -59,7 +59,7 @@ echo "Building the app..."
 
 APP="$ROOT/build_out/dist/$NAME.app"
 PLIST="$APP/Contents/Info.plist"
-plutil -replace CFBundleDisplayName -string "Predatuh’s Leoniduh Edituh" "$PLIST"
+plutil -replace CFBundleDisplayName -string "Pred’s Mod Garage" "$PLIST"
 plutil -replace CFBundleShortVersionString -string "$VERSION" "$PLIST"
 plutil -replace CFBundleVersion -string "$VERSION" "$PLIST"
 # macOS asks once before the app may reach the PS5 on the home network (pairing, download, send-back)
@@ -116,13 +116,13 @@ fi
 
 echo "Building the disk image..."
 mkdir -p build_out/installer
-DMG="$ROOT/build_out/installer/$NAME-$VERSION-macOS-$CHIP.dmg"
+DMG="$ROOT/build_out/installer/PredsModGarage-$VERSION-macOS-$CHIP.dmg"
 STAGE=$(mktemp -d)
 ditto "$APP" "$STAGE/$NAME.app"
 ln -s /Applications "$STAGE/Applications"
 cp "$ROOT/installer/mac-READ-ME.txt" "$STAGE/READ ME - How to open.txt"   # Dec 16: the first-open steps (not notarized yet)
 rm -f "$DMG"
-hdiutil create -volname "Predatuh’s Leoniduh Edituh $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
+hdiutil create -volname "Pred’s Mod Garage $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
 rm -rf "$STAGE"
 if [ -n "${SIGN_ID:-}" ]; then
   codesign --force --timestamp --sign "$SIGN_ID" ${KC[@]+"${KC[@]}"} "$DMG"

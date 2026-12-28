@@ -100,7 +100,7 @@ def failover_on(env=None):
     one of _OFF ("off", "0", "false", ...). This is the default-on, no-consent-toggle switch engine/app.py reads to
     decide whether to slot VelocityCrypt into the crypt chain behind GarlicSaves; the priority guard is separate."""
     env = os.environ if env is None else env
-    # Predatuh's Leoniduh Edituh 1.6.10: OFF by default here (saves only go to api.vty.dev when Tanner turns it on);
+    # Pred's Mod Garage 1.6.10: OFF by default here (saves only go to api.vty.dev when Tanner turns it on);
     # SAVEGARAGE_VELOCITY=on turns it on.
     v = (env.get(ENV_FAILOVER, '') or '').strip().lower()
     return bool(v) and v not in _OFF

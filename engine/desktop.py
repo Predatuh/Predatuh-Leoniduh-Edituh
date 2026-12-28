@@ -1,4 +1,4 @@
-"""Predatuh Leoniduh Edituh's desktop app: start-up code built into the .exe.
+"""Pred's Mod Garage's desktop app: start-up code built into the .exe.
 
     PredatuhLeoniduhEdituh.exe              the app
     PredatuhLeoniduhEdituh.exe --mod <m>    a helper module, as engine/main.py runs them (the engine starts its

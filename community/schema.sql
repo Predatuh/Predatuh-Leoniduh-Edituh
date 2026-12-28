@@ -1,4 +1,4 @@
--- Predatuh's Leoniduh Edituh: the community builds database (Cloudflare D1). Run once:
+-- Pred's Mod Garage: the community builds database (Cloudflare D1). Run once:
 --   npx wrangler d1 execute ple-community --remote --file community/schema.sql
 -- (or paste it into the database's Console in the Cloudflare dashboard).
 
@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS counts  (day TEXT NOT NULL, kind TEXT NOT NULL, n INT
 CREATE TABLE IF NOT EXISTS log     (at INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, by TEXT NOT NULL, detail TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS log_at ON log (at DESC);
 
--- version 4 (Dec 15): LEONIDUH ONLINE, the phone website (see worker.js)
+-- version 4 (Dec 15): MOD GARAGE ONLINE, the phone website (see worker.js)
 -- a build made on the website: its code (8 letters, shown PLE-XXXX-XXXX), the hash of the phone's id, the build as JSON
 CREATE TABLE IF NOT EXISTS web_builds (code TEXT PRIMARY KEY, owner TEXT NOT NULL, model TEXT NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS web_builds_owner ON web_builds (owner);

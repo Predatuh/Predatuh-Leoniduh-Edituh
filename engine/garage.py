@@ -1750,7 +1750,7 @@ SLOT_DEFAULT = 0xc1e908d2                                # the Banshee, the slot
 CRASH_WARN_TEXT = ('Some players report this can crash the game when it is spawned or called in game. Keep a backup of '
                    'your save before you load it.')
 CRASH_WARN_MODELS = frozenset({J('marshall'), J('pulsebike'), J('riot')})
-# Predatuh's Leoniduh Edituh (1.4.15, Tanner: "make these be by like brand"): each model's make (brand), for Add a car's
+# Pred's Mod Garage (1.4.15, Tanner: "make these be by like brand"): each model's make (brand), for Add a car's
 # By make; built by tools/gen_ple_makes.py from the game's own vehicle names (the map's spawns). Every catalogue entry
 # carries 'make' (None: no make known).
 try:
@@ -4169,7 +4169,7 @@ def _apply_sirens(b, req):
                     'from': old_bar, 'to': new_bar})
     return out, log
 
-# ---------------------------------------------------------------- part transplant (Predatuh's Leoniduh Edituh)
+# ---------------------------------------------------------------- part transplant (Pred's Mod Garage)
 # PART TRANSPLANT ("parts": [{"key", "add": [part hex], "remove": [part hex]}]; EXPERIMENTAL, NOT TESTED ON A PS5: only
 #   with "experimental": true). Adds part words another build carries (a standout recipe or a model's stock build, from
 #   part_donors()) to a parked car's record and/or takes words out, every other word kept in its order, the new ones at
@@ -8290,7 +8290,7 @@ def _write_repair_costs(t, v, plan):
 
 
 def _drop_ple_edits_for_removed(req, log, rm_keys, rm_guids):
-    """Predatuh's Leoniduh Edituh: the same as _drop_edits_for_removed for this app's own in-place edits (parts copied
+    """Pred's Mod Garage: the same as _drop_edits_for_removed for this app's own in-place edits (parts copied
     from a build, a reset to stock parts, a phone name), so deleting or replacing a car never fails the save."""
     for name, step, what in (('parts', 'parts', 'part copy'), ('reset', 'parts', 'reset to stock parts')):
         lst = req.get(name)

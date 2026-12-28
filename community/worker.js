@@ -1,4 +1,4 @@
-// Predatuh's Leoniduh Edituh: the community builds server (a Cloudflare Worker with one D1 database bound as DB).
+// Pred's Mod Garage: the community builds server (a Cloudflare Worker with one D1 database bound as DB).
 // GNU GPL v3 with the additional terms in Save Garage's NOTICE; see LICENSE.
 //
 // Every copy of the app talks to this through its own engine (engine/community.py), never from the page itself.
@@ -47,7 +47,7 @@
 //   POST /admin/mods/remove           (admin) {id}  the key stops working
 // GET /admin/reported and POST /admin/hide also take a mod key.
 //
-// Version 4 (Dec 15): LEONIDUH ONLINE, the phone website (web/ in the repo, on GitHub Pages). The website calls this
+// Version 4 (Dec 15): MOD GARAGE ONLINE, the phone website (web/ in the repo, on GitHub Pages). The website calls this
 // server straight from the browser (CORS open: no cookies, keys only in headers). A phone is known by its own random
 // id (header X-PLE-Web, 32 hex), hashed with SALT like an install id. A build made on the website gets a build code
 // (PLE-XXXX-XXXX) anyone can open in the desktop app; a phone linked to a PC also drops each build in that PC's inbox.
@@ -200,7 +200,7 @@ async function discordCount(env) {
   return r.ok ? {renamed: name} : {error: r.status === 429 ? 'rate_limited' : 'cant_rename', status: r.status};
 }
 
-// ---- version 4: LEONIDUH ONLINE (the phone website): build codes, linking a phone to a PC, the PC's inbox
+// ---- version 4: MOD GARAGE ONLINE (the phone website): build codes, linking a phone to a PC, the PC's inbox
 const WEBID = /^[0-9a-f]{32}$/, ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';     // no I, O, 0 or 1
 const BCODE = /^[A-HJ-NP-Z2-9]{8}$/, LCODE = /^[A-HJ-NP-Z2-9]{6}$/;
 const rcode = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => ALPHA[x % 32]).join('');

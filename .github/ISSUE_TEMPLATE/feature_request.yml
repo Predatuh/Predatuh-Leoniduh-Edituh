@@ -1,15 +1,15 @@
 name: Idea or request
-description: Suggest something Predatuh’s Leoniduh Edituh could edit, or a way to make it easier to use.
+description: Suggest something Pred’s Mod Garage could edit, or a way to make it easier to use.
 labels: [enhancement]
 body:
   - type: markdown
     attributes:
       value: |
-        Predatuh’s Leoniduh Edituh edits **GTA VI story-mode saves** only. Requests for GTA Online, trophies or PSN data can't be taken on.
+        Pred’s Mod Garage edits **GTA VI story-mode saves** only. Requests for GTA Online, trophies or PSN data can't be taken on.
 
         Want to build it yourself? Read [CONTRIBUTING.md](https://github.com/NotHGM/save-garage/blob/main/CONTRIBUTING.md) first: pull requests need full test results and say which AI tools were used.
 
-        **Nobody from Predatuh’s Leoniduh Edituh will ask you to paste a command or run a script.** If a comment asks you to, it's malware. Don't run it, and report the comment.
+        **Nobody from Pred’s Mod Garage will ask you to paste a command or run a script.** If a comment asks you to, it's malware. Don't run it, and report the comment.
   - type: textarea
     id: idea
     attributes:

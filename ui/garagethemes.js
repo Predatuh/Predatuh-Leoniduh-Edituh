@@ -1,4 +1,4 @@
-// Predatuh's Leoniduh Edituh - GNU GPL v3 with the additional terms in Save Garage's NOTICE; see LICENSE.
+// Pred's Mod Garage - GNU GPL v3 with the additional terms in Save Garage's NOTICE; see LICENSE.
 //
 // GARAGE THEMES (1.4.0, Predatuh, Dec 16 2026): rooms drawn behind a car in the 3D views, each built here in code like
 // the Studio hall (viewer3d.js garageRoom): nothing is downloaded, every picture is drawn on a canvas. Each room is a
@@ -134,7 +134,7 @@ function customShop(aniso = 1, T = 1024) {
   const slats = tex(64, 64, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h);
     q.addColorStop(0, '#5a5e64'); q.addColorStop(0.15, '#b9bdc2'); q.addColorStop(0.7, '#9da1a6'); q.addColorStop(1, '#3d4045');
     g.fillStyle = q; g.fillRect(0, 0, w, h); });
-  const sign = words(2048, 300, [{text: 'LEONIDUH CUSTOMS', font: 'bold 170px "Arial Black", Arial, sans-serif', y: 0.52, fill: '#ffffff', bg: '#b3141c', shine: 'rgba(255,255,255,0.6)', blur: 18}]);
+  const sign = words(2048, 300, [{text: 'PRED’S MOD GARAGE', font: 'bold 140px "Arial Black", Arial, sans-serif', y: 0.52, fill: '#ffffff', bg: '#b3141c', shine: 'rgba(255,255,255,0.6)', blur: 18}]);
   const M = {
     red: std({color: 0xa8161e, roughness: 0.28, metalness: 0.25}), trim: std({color: 0xb9bcc0, roughness: 0.3, metalness: 0.9}),
     kick: std({color: 0x202226, roughness: 0.6}), steel: std({color: 0x2a2d32, roughness: 0.45, metalness: 0.7}),
@@ -308,8 +308,8 @@ function neonGarage(aniso = 1, T = 1024) {
     for (let x = 0; x < w; x += 128) { g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(x, 0, 3, h); g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(x + 3, 0, 1, h); }
   });
   const sign = words(1536, 576, [
-    {text: 'LEONIDUH', font: 'italic bold 210px "Arial Black", Arial, sans-serif', y: 0.38, stroke: '#ff2f9a', width: 16, shine: '#ff2f9a', blur: 40},
-    {text: 'LEONIDUH', font: 'italic bold 210px "Arial Black", Arial, sans-serif', y: 0.38, stroke: '#ffd2ea', width: 5},
+    {text: 'PRED’S', font: 'italic bold 210px "Arial Black", Arial, sans-serif', y: 0.38, stroke: '#ff2f9a', width: 16, shine: '#ff2f9a', blur: 40},
+    {text: 'PRED’S', font: 'italic bold 210px "Arial Black", Arial, sans-serif', y: 0.38, stroke: '#ffd2ea', width: 5},
     {text: 'NIGHT GARAGE', font: 'bold 110px Arial, sans-serif', y: 0.8, stroke: '#22e5ff', width: 10, shine: '#22e5ff', blur: 30},
     {text: 'NIGHT GARAGE', font: 'bold 110px Arial, sans-serif', y: 0.8, stroke: '#d8fbff', width: 3},
   ]);

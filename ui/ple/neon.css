@@ -1,4 +1,4 @@
-/* Predatuh’s Leoniduh Edituh: the neon look. Words and outlines are glass tubes like the old Vice City signs: a pale hot
+/* Pred’s Mod Garage: the neon look. Words and outlines are glass tubes like the old Vice City signs: a pale hot
    core, the colour glowing around it, dark brick behind. A tube that isn't in use is unlit glass (dim, no glow).
    Fonts: Neonderthaw (script sign), Monoton (tube capitals, unmodified), Tilt Neon (labels), Onest (reading text);
    all SIL Open Font License 1.1, licences next to the files. */
@@ -225,7 +225,7 @@ pre.log { max-height: 220px; overflow: auto; padding: 12px; border-radius: 10px;
 .hero { position: relative; overflow: hidden; border-radius: 24px; padding: 40px 36px; min-height: 260px; display: grid; align-content: center; gap: 6px;
   background: linear-gradient(90deg, rgb(7 5 15 / .92) 30%, rgb(7 5 15 / .35)), url("../art/texture-night-city-1600.webp") center 62% / cover; }
 .hero .sign-script { transform: rotate(-4deg); transform-origin: left; }
-.hero .sign { word-spacing: .5em; }   /* Monoton’s own space is narrow: keep LEONIDA and EDITUH apart */
+.hero .sign { word-spacing: .5em; }   /* Monoton’s own space is narrow: keep MOD and GARAGE apart */
 .drop { display: grid; place-items: center; gap: 8px; padding: 26px; border-radius: 16px; border: 2px dashed #4a3a70; text-align: center; color: var(--text-2); cursor: pointer; }
 .drop.over { border-color: var(--pink-core); box-shadow: 0 0 12px var(--pink); }
 .tools { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }

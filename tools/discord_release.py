@@ -1,4 +1,4 @@
-"""Post a release of Predatuh's Leoniduh Edituh to the Discord server.
+"""Post a release of Pred's Mod Garage to the Discord server.
 
     python tools/discord_release.py --version 1.2.8 --alpha      # test build  -> #alpha-builds
     python tools/discord_release.py --version 1.2.8 --public     # promoted    -> #releases
@@ -27,7 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_JS = ROOT / "ui" / "ple" / "app.js"
-NAME = "Predatuh's Leoniduh Edituh"
+NAME = "Pred's Mod Garage"
 PUBLIC_COLOR = 0x00E5C7   # teal
 ALPHA_COLOR = 0xFF9F1C    # orange
 

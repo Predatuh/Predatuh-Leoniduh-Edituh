@@ -1,4 +1,4 @@
-# Predatuh's Leoniduh Edituh - GNU GPL v3 with the additional terms in Save Garage's NOTICE; see LICENSE.
+# Pred's Mod Garage - GNU GPL v3 with the additional terms in Save Garage's NOTICE; see LICENSE.
 """PHONE ↔ PC (Dec 15): website build codes (community.ple_code) and builds from the phone into My Builds
 (mybuilds.from_web): a phone build goes in with the same checks as a new build, and the same code again replaces it."""
 import pathlib

@@ -1,4 +1,4 @@
-// Predatuh’s Leoniduh Edituh 1.6.11 (Dec 20 2026, Tanner: "Can we add the classic editor features to mine so they
+// Pred’s Mod Garage 1.6.11 (Dec 20 2026, Tanner: "Can we add the classic editor features to mine so they
 // don't have to go to the classic"): Save Garage's 3D Wardrobe (ui/wardrobe/, GPL v3, NotHGM; the "new Wardrobe") as a
 // page of the neon app, #/wardrobe3d. The wardrobe mounts through its host bridge (ui/wardrobe/CONTRACT.md section 3);
 // this file is the neon side of that bridge, in place of the classic page's nw3Host:

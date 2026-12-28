@@ -1,4 +1,4 @@
-"""Predatuh’s Leoniduh Edituh's updater: checks the app's own GitHub repository for a newer release and installs it.
+"""Pred’s Mod Garage's updater: checks the app's own GitHub repository for a newer release and installs it.
 
 Every push to the repository's main branch that raises "version" in ple.json makes GitHub Actions build the installer
 and publish it as the release v<version> (.github/workflows/release.yml). On every start the desktop app asks GitHub
@@ -16,7 +16,7 @@ first time it finds it is a test build (its version is newer than the latest rel
 build's link), unless it was switched off before; Settings → Updates shows the switch on copies that are in it.
 
 MAC (Dec 15, Tanner: "can i setup support for macs so it works on them?"): every release also carries
-PredatuhLeoniduhEdituh-<v>-macOS-AppleSilicon.dmg and -macOS-Intel.dmg (release.yml, scripts/build_macos.sh). A Mac
+PredsModGarage-<v>-macOS-AppleSilicon.dmg and -macOS-Intel.dmg (release.yml, scripts/build_macos.sh). A Mac
 copy takes the one for its chip (an Intel copy running under Rosetta takes Apple Silicon), and installs it by a small
 script that waits for this app to close, copies the .app out of the disk image over this one and opens it again. It
 can't when the app runs from the disk image or from where macOS moved it to check it (App Translocation): it says to
@@ -83,7 +83,7 @@ def mac_install_problem(app):
         return 'This copy isn’t a Mac app bundle.'
     s = str(app)
     if '/AppTranslocation/' in s or s.startswith('/Volumes/'):
-        return ('Drag Predatuh’s Leoniduh Edituh into your Applications folder and open it from there, then it can update '
+        return ('Drag Pred’s Mod Garage into your Applications folder and open it from there, then it can update '
                 'itself (right now it runs from the disk image or from where macOS checks new apps).')
     if not os.access(str(app.parent), os.W_OK):
         return 'This Mac user can’t change %s. Download the new version from the release page and replace the app.' % app.parent
@@ -290,7 +290,7 @@ class Updater:
         log = Path(dmg).parent / 'install.log'
         script = '\n'.join([
             '#!/bin/bash',
-            '# Predatuh’s Leoniduh Edituh: installs the downloaded update over the app once it has closed',
+            '# Pred’s Mod Garage: installs the downloaded update over the app once it has closed',
             'exec >>%s 2>&1' % q(str(log)),
             'APP=%s; DMG=%s; PID=%d' % (q(str(app)), q(str(dmg)), pid or os.getpid()),
             'for i in $(seq 1 120); do kill -0 "$PID" 2>/dev/null || break; sleep 0.5; done',

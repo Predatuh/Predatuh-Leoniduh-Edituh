@@ -1,4 +1,4 @@
-// Predatuh’s Leoniduh Edituh: the classic editor's 100% completion, stats, trophies and save data tools, ported into
+// Pred’s Mod Garage: the classic editor's 100% completion, stats, trophies and save data tools, ported into
 // the neon interface (Predatuh). The completion picks follow the classic editor's (ui/app.js LINE_PICK and friends), so
 // the engine gets exactly what it got from there.
 'use strict';

@@ -1,4 +1,4 @@
-# Predatuh's Leoniduh Edituh - GNU GPL v3 with the additional terms in Save Garage's NOTICE; see LICENSE.
+# Pred's Mod Garage - GNU GPL v3 with the additional terms in Save Garage's NOTICE; see LICENSE.
 """PREDATUH'S READY MODDED: builds Predatuh made and drove on a PS5, ready to drop into any save (Add a car, "Ready
 modded"). Data only. Each car is a vehicle share car (vehicleshare.py's car dict: model, preset, name, plate, words,
 rows), exported from the game-written save Predatuh downloaded from his PS5 on 10 Dec 2026, so every part word is one the

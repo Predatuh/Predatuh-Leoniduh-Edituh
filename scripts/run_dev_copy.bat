@@ -1,5 +1,5 @@
 @echo off
-rem Predatuh's Leoniduh Edituh - DEV COPY.
+rem Pred's Mod Garage - DEV COPY.
 rem Runs this project folder from source in its own window, next to the copy installed from GitHub:
 rem   - its own data folder: %LOCALAPPDATA%\PredatuhLeoniduhEdituh-Dev (admin key, GarlicSaves sign-in, pairing, downloads)
 rem   - "DEV COPY" on its window and wordmark, and it never updates itself from GitHub (its code is this folder)
@@ -19,7 +19,7 @@ if exist "%DEV%\" goto start
 if not exist "%OLD%\" goto start
 tasklist /fi "imagename eq PredatuhLeoniduhEdituh.exe" 2>nul | find /i "PredatuhLeoniduhEdituh.exe" >nul
 if not errorlevel 1 (
-  echo Close Predatuh's Leoniduh Edituh first. The first start moves its data to the dev copy.
+  echo Close Pred's Mod Garage first. The first start moves its data to the dev copy.
   pause
   exit /b 1
 )

@@ -1,4 +1,4 @@
-// Predatuh’s Leoniduh Edituh 1.6.11 (Dec 20 2026, Tanner: "Can we add the classic editor features to mine so they don't
+// Pred’s Mod Garage 1.6.11 (Dec 20 2026, Tanner: "Can we add the classic editor features to mine so they don't
 // have to go to the classic"). Save Garage 1.65.0 / 1.66.0's character and house features in the neon pages:
 //  ADD A CHARACTER (Kerosene, charlooksadd.py): a pasted Kerosene "Saved NPCs" line or a character dump joins
 //    Character swap's looks for this editing session (POST /api/charlooks/custom; nothing saved until it's picked).

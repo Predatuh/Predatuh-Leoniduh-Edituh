@@ -1,4 +1,4 @@
-; Predatuh's Leoniduh Edituh installer (Inno Setup 6). Built by scripts\build_windows.bat and by GitHub Actions:
+; Pred's Mod Garage installer (Inno Setup 6). Built by scripts\build_windows.bat and by GitHub Actions:
 ;   ISCC /DAppVersion=1.0.0 /DSourceDir=<build_out\dist\PredatuhLeoniduhEdituh> /DOutDir=<folder> installer\ple.iss
 ; Installs for the current user only (no admin prompt), into %LOCALAPPDATA%\Programs, so the app can update itself
 ; silently: the updater runs this setup with /VERYSILENT and it closes the app, replaces it and starts it again.
@@ -12,7 +12,7 @@
 #ifndef OutDir
   #define OutDir "..\build_out\installer"
 #endif
-#define AppName "Predatuh's Leoniduh Edituh"
+#define AppName "Pred's Mod Garage"
 #define AppExe "PredatuhLeoniduhEdituh.exe"
 
 [Setup]
@@ -27,7 +27,7 @@ DisableProgramGroupPage=yes
 DisableDirPage=yes
 PrivilegesRequired=lowest
 OutputDir={#OutDir}
-OutputBaseFilename=PredatuhLeoniduhEdituh-{#AppVersion}-Setup
+OutputBaseFilename=PredsModGarage-{#AppVersion}-Setup
 SetupIconFile=..\assets\icon.ico
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
@@ -48,6 +48,11 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 [InstallDelete]
 ; a clean copy every time: files an older version had and this one doesn't must not linger in _internal
 Type: filesandordirs; Name: "{app}\_internal"
+; 1.6.32: the app was called Predatuh's Leoniduh Edituh. Its old shortcuts go (the new name's are made below); the exe,
+; the install folder, the AppId and the data folder keep the old name on purpose: updates, saves, pairing, taskbar pins
+; and firewall / antivirus permissions all hang on them
+Type: files; Name: "{autoprograms}\Predatuh's Leoniduh Edituh.lnk"
+Type: files; Name: "{autodesktop}\Predatuh's Leoniduh Edituh.lnk"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -112,11 +117,11 @@ begin
     Exit;
   // run by hand: say so first (a save may be on its way to the PS5); the auto-updater's silent run just closes it
   if not WizardSilent() then
-    if MsgBox('Predatuh''s Leoniduh Edituh is still running, maybe in the background. Setup will close it now.' + #13#10#13#10 +
+    if MsgBox('Pred''s Mod Garage is still running, maybe in the background. Setup will close it now.' + #13#10#13#10 +
               'If a save is being sent to your PS5 right now, press Cancel, let it finish, then run Setup again.',
               mbConfirmation, MB_OKCANCEL) = IDCANCEL then
     begin
-      Result := 'Setup stopped so Predatuh''s Leoniduh Edituh can keep running. Run Setup again when it''s done.';
+      Result := 'Setup stopped so Pred''s Mod Garage can keep running. Run Setup again when it''s done.';
       Exit;
     end;
   Log('PLE: the app is running; closing it before the files are copied');
@@ -124,7 +129,7 @@ begin
   if PleRunning() then
   begin
     Log('PLE: the app is still running after taskkill');
-    Result := 'Predatuh''s Leoniduh Edituh is still running and Windows won''t let Setup close it. ' +
+    Result := 'Pred''s Mod Garage is still running and Windows won''t let Setup close it. ' +
               'Close it in Task Manager (Details > PredatuhLeoniduhEdituh.exe > End task), then run Setup again.';
   end
   else

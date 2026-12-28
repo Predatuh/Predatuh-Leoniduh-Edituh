@@ -1,4 +1,4 @@
-# Predatuh's Leoniduh Edituh community server (Cloudflare Workers + D1). See community/SETUP.md.
+# Pred's Mod Garage community server (Cloudflare Workers + D1). See community/SETUP.md.
 name = "ple-community"
 main = "worker.js"
 compatibility_date = "2025-11-01"

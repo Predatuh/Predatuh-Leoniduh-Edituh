@@ -53,7 +53,7 @@ _seq = itertools.count(1)
 
 def say(msg):
     try:
-        print('Predatuh’s Leoniduh Edituh: ' + msg, flush=True)
+        print('Pred’s Mod Garage: ' + msg, flush=True)
     except Exception:
         pass
 
@@ -161,10 +161,10 @@ def _run(root):
                 _rmtree(upd / 'staged', quiet=True)
                 updater.log(upd, '%s not installed: it was skipped' % st['version'])
             elif updater.others_running(upd):
-                say('%s is ready and installs when no other Predatuh’s Leoniduh Edituh is running.' % st['version'])
-                updater.log(upd, '%s waiting: another Predatuh’s Leoniduh Edituh is running' % st['version'])
+                say('%s is ready and installs when no other Pred’s Mod Garage is running.' % st['version'])
+                updater.log(upd, '%s waiting: another Pred’s Mod Garage is running' % st['version'])
             elif not port_free(*address()):
-                say('%s is ready and installs when no other Predatuh’s Leoniduh Edituh is running.' % st['version'])
+                say('%s is ready and installs when no other Pred’s Mod Garage is running.' % st['version'])
                 updater.log(upd, '%s waiting: web UI port is busy' % st['version'])
             else:
                 _install(layout, upd, st, lock)

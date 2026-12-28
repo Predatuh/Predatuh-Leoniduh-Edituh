@@ -1,7 +1,7 @@
 @echo off
-rem Builds Predatuh Leoniduh Edituh for Windows:
+rem Builds Pred's Mod Garage for Windows:
 rem   build_out\dist\PredatuhLeoniduhEdituh\PredatuhLeoniduhEdituh.exe        the app (a folder; runs as it is)
-rem   build_out\installer\PredatuhLeoniduhEdituh-<version>-Setup.exe          the installer (needs Inno Setup 6)
+rem   build_out\installer\PredsModGarage-<version>-Setup.exe          the installer (needs Inno Setup 6)
 rem Needs Python 3.10+ (python.org recommended; Anaconda works too). The rest goes into .venv on the first run.
 rem GitHub Actions runs this too, with CI=true: no pauses, and any failure fails the build.
 setlocal EnableDelayedExpansion
@@ -22,7 +22,7 @@ if errorlevel 1 (
   .venv\Scripts\python -m pip install --no-cache-dir -r requirements.txt -r requirements-desktop.txt || (%PAUSE% & exit /b 1)
 )
 for /f "delims=" %%V in ('.venv\Scripts\python -c "import json; print(json.load(open('ple.json'))['version'])"') do set "APPVER=%%V"
-echo Predatuh Leoniduh Edituh %APPVER%
+echo Pred's Mod Garage %APPVER%
 
 rem Anaconda/conda Python keeps sqlite3.dll, OpenSSL and a few other DLLs in <env>\Library\bin, which PyInstaller
 rem doesn't look in from a venv. Put that folder on PATH and add the DLLs by hand so the .exe gets them.
@@ -89,7 +89,7 @@ if errorlevel 1 (echo The installer build failed. & %PAUSE% & exit /b 1)
 
 echo.
 echo Done:
-echo   Installer: %ROOT%\build_out\installer\PredatuhLeoniduhEdituh-%APPVER%-Setup.exe
+echo   Installer: %ROOT%\build_out\installer\PredsModGarage-%APPVER%-Setup.exe
 echo   App folder (runs without installing): %APPDIR%
 if /i not "%CI%"=="true" explorer "%ROOT%\build_out\installer"
 %PAUSE%

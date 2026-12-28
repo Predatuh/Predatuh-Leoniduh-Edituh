@@ -1,4 +1,4 @@
-// Predatuh’s Leoniduh Edituh: American spelling on every page (tire, color, customize…), for the text people read.
+// Pred’s Mod Garage: American spelling on every page (tire, color, customize…), for the text people read.
 // It changes only what is shown (text and the placeholder, title and aria-label of elements), never code, data or
 // what is sent to the engine, so names the code or the save use (a "tyres" slot, a "catalogue") are untouched. It
 // watches the page, so text drawn later (a new view, a dialog, a toast) is changed too.

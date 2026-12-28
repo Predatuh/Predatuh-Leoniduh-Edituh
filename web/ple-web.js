@@ -1,5 +1,5 @@
-// Predatuh's Leoniduh Edituh - GNU GPL v3 with the additional terms in Save Garage's NOTICE; see LICENSE.
-// LEONIDUH ONLINE (Dec 15): the phone website. The website is the app's own page (ui/), so Garage, Add a car, the Mod
+// Pred's Mod Garage - GNU GPL v3 with the additional terms in Save Garage's NOTICE; see LICENSE.
+// MOD GARAGE ONLINE (Dec 15): the phone website. The website is the app's own page (ui/), so Garage, Add a car, the Mod
 // shop and Tuning are the real ones with every option. There is no engine on a website, so this file answers the
 // page's /api/ calls in the browser:
 // - the catalogue the car pages read with no save open (Build mode) comes from ple-web/data/*.json, written by

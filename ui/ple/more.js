@@ -1,4 +1,4 @@
-// Predatuh’s Leoniduh Edituh: the classic editor's tools, ported into the neon interface (Predatuh). Each page reads the
+// Pred’s Mod Garage: the classic editor's tools, ported into the neon interface (Predatuh). Each page reads the
 // same engine endpoints the classic editor reads (docs/API.md) and keeps its edits in draft(file).x, in the shape
 // /api/patch takes them, so app.js's Save & download writes them together with everything else.
 'use strict';

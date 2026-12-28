@@ -1,4 +1,4 @@
-// Predatuh's Leoniduh Edituh: the Garage mods tab's 3D side (ES module, imported by ple/app.js the first time it's needed).
+// Pred's Mod Garage: the Garage mods tab's 3D side (ES module, imported by ple/app.js the first time it's needed).
 //
 // It reads the Save Garage 3D assets (manifest format save-garage-web3d/1 at the address GET /api/models3d names, made
 // from the game's own files) once, and from them:
@@ -174,7 +174,7 @@ export async function catalogue(api) {
   if (CAT) return CAT;
   return (LOADING ||= (async () => {
     const idx = await api('/api/models3d');
-    if (idx?.assets?.no3d) return (CAT = await listsOnly(api));    // LEONIDUH ONLINE: no 3D on the website
+    if (idx?.assets?.no3d) return (CAT = await listsOnly(api));    // MOD GARAGE ONLINE: no 3D on the website
     const base = idx?.assets?.base;
     if (!base) throw Object.assign(new Error('3D is off'), {code: 'off'});
     const r = await fetch(new URL('manifest.json', base).href, {credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-cache', signal: AbortSignal.timeout(60000)});
@@ -225,7 +225,7 @@ function roomsOf(j, base) {
   return out;
 }
 
-// LEONIDUH ONLINE (Dec 15): savegarage.dev sends its 3D models only to an app on the player's own computer (any website
+// MOD GARAGE ONLINE (Dec 15): savegarage.dev sends its 3D models only to an app on the player's own computer (any website
 // gets 403: Tanner saw "The 3D parts list couldn't be loaded" on the phone). The website's Mod shop takes its lists
 // from the app's own per-car shop lists instead (ui/studio/studio-cars.json, Save Garage's game extraction that ships
 // with the app): every part of every car by slot, the same parts, no 3D pieces (CAT.no3d: the page shows no 3D view

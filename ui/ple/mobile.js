@@ -15,7 +15,7 @@
     bar.className = 'mbar';
     bar.innerHTML = '<button class="burger" type="button" aria-label="Menu" aria-controls="side" aria-expanded="false">'
       + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>'
-      + '<a class="mtitle" href="#/home" aria-label="Home"><span class="s neon pink">Predatuh’s</span><span class="b neon cyan">LEONIDUH EDITUH</span></a>'
+      + '<a class="mtitle" href="#/home" aria-label="Home"><span class="s neon pink">Pred’s</span><span class="b neon cyan">MOD GARAGE</span></a>'
       + '<span class="beta-sign" title="Beta: still in testing">BETA</span>';
     main.insertBefore(bar, main.firstChild);
     const scrim = document.createElement('div');

@@ -1,4 +1,4 @@
-// Predatuh's Leoniduh Edituh: THE FITMENT RIG (Dec 14). Puts a car's wheels where the game puts them in the Mod shop's 3D
+// Pred's Mod Garage: THE FITMENT RIG (Dec 14). Puts a car's wheels where the game puts them in the Mod shop's 3D
 // view, with the Tuning page's ride height, camber and offset on them.
 //
 // Why: the game's wheel files are skinned to their own car's wheel bones (wheel_lf, wheel_rf, wheel_lr, wheel_rr). A rim

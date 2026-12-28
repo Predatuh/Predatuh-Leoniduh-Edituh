@@ -1,4 +1,4 @@
-// Predatuh’s Leoniduh Edituh: the app's own interface. A dashboard with a sidebar over the engine's local API
+// Pred’s Mod Garage: the app's own interface. A dashboard with a sidebar over the engine's local API
 // (docs/API.md): open a save from this PC or the PS5, edit it section by section, then save and send it back.
 // Sections this interface doesn't have yet open in the classic editor (classic.html), which shares the open save.
 'use strict';
@@ -74,7 +74,7 @@
   // XBOX (1.2.0): the classic Xbox page's own error lines (ui/xbox-download.js, LotteWS's Xbox cloud workflow, GPL v3)
   const XBOX_ERR = {
     xbox_windows_required:'Xbox cloud saves need Windows and the Xbox app.',
-    xbox_game_missing:'Predatuh’s Leoniduh Edituh hasn’t checked an Xbox account for GTA VI yet. On Home choose Check my Xbox account, then Use this account.',
+    xbox_game_missing:'Pred’s Mod Garage hasn’t checked an Xbox account for GTA VI yet. On Home choose Check my Xbox account, then Use this account.',
     xbox_game_not_played:'GTA VI isn’t in this Xbox account’s game history, and its cloud has no GTA VI saves. Check that the Xbox app is signed in to the account you play GTA VI on, then choose Check Xbox account again. Downloads you already made stay on this PC.',
     xbox_not_connected:'Confirm your Xbox account first.',
     xbox_no_download:'Download Xbox saves first.',
@@ -92,31 +92,31 @@
     xbox_no_changes:'Nothing to send yet: you haven’t changed anything in this download. Open the editor, make your edits, choose Save edits to this save, then Send to Xbox.',
     xbox_sent_already:'Nothing new to send: your Xbox has these edits already. Start GTA VI on the Xbox to load them, or make more edits first.',
     xbox_confirm_needed:'Confirm the send first.',
-    xbox_cloud_failed:'The Xbox cloud step failed. Check that the Xbox app is signed in, close and reopen Predatuh’s Leoniduh Edituh, then try again. If it fails again, restart the PC. Show details says what went wrong.',
+    xbox_cloud_failed:'The Xbox cloud step failed. Check that the Xbox app is signed in, close and reopen Pred’s Mod Garage, then try again. If it fails again, restart the PC. Show details says what went wrong.',
     xbox_folder_failed:'The backup directory could not be selected.',
-    xbox_open_folder_failed:'Predatuh’s Leoniduh Edituh couldn’t open the download folder. Download your Xbox saves again, then try again.',
+    xbox_open_folder_failed:'Pred’s Mod Garage couldn’t open the download folder. Download your Xbox saves again, then try again.',
     xbox_app_not_found:'Windows couldn’t find the Xbox app for your Windows account. Install or update the Xbox app and Gaming Services from the Microsoft Store, restart the PC, open the Xbox app once and sign in, then try again.',
     xbox_app_missing:'The Xbox app isn’t installed for your Windows account. Install it from the Microsoft Store, open it once and sign in, then try again.',
-    xbox_helper_failed:'The Xbox app is installed, but Predatuh’s Leoniduh Edituh’s helper couldn’t start inside it. Security software or a Windows policy most likely blocked it. Allow Predatuh’s Leoniduh Edituh in your antivirus or security app, or start Predatuh’s Leoniduh Edituh once with Run as administrator, then try again.',
+    xbox_helper_failed:'The Xbox app is installed, but Pred’s Mod Garage’s helper couldn’t start inside it. Security software or a Windows policy most likely blocked it. Allow Pred’s Mod Garage in your antivirus or security app, or start Pred’s Mod Garage once with Run as administrator, then try again.',
     xbox_gaming_services:'The Xbox app’s sign-in parts are missing or out of date. Update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again.',
     xbox_signed_out:'No account is signed in to the Xbox app. Open the Xbox app, sign in with the account that plays GTA VI, then try again.',
     xbox_account_changed:'The Xbox app is now signed in to a different account. Go back to Sign in and start again.',
     xbox_broker_timeout:'The Xbox app didn’t answer in time. Open the Xbox app, check that you’re signed in, then try again.',
-    xbox_broker_failed:'The Xbox app couldn’t sign you in for Predatuh’s Leoniduh Edituh. Open the Xbox app, sign out and back in, then try again.',
-    xbox_profile_check_failed:'The Xbox app is signed in, but Xbox Live didn’t accept its sign-in for Predatuh’s Leoniduh Edituh. Open the Xbox app, sign out, sign back in with the account that plays GTA VI, check that Windows sets the time automatically, restart the PC, then try again. If it still fails, Xbox Live may be having problems: wait an hour, then try again.',
-    xbox_broker_closed:'The link to the Xbox app on this PC kept stopping, even when Predatuh’s Leoniduh Edituh started it again. Open the Xbox app, check that you’re signed in, then try again.',
-    xbox_signin_expired:'The Xbox app’s sign-in ran out, and it didn’t give a new one when Predatuh’s Leoniduh Edituh asked. Open the Xbox app, sign out and back in, then try again.',
+    xbox_broker_failed:'The Xbox app couldn’t sign you in for Pred’s Mod Garage. Open the Xbox app, sign out and back in, then try again.',
+    xbox_profile_check_failed:'The Xbox app is signed in, but Xbox Live didn’t accept its sign-in for Pred’s Mod Garage. Open the Xbox app, sign out, sign back in with the account that plays GTA VI, check that Windows sets the time automatically, restart the PC, then try again. If it still fails, Xbox Live may be having problems: wait an hour, then try again.',
+    xbox_broker_closed:'The link to the Xbox app on this PC kept stopping, even when Pred’s Mod Garage started it again. Open the Xbox app, check that you’re signed in, then try again.',
+    xbox_signin_expired:'The Xbox app’s sign-in ran out, and it didn’t give a new one when Pred’s Mod Garage asked. Open the Xbox app, sign out and back in, then try again.',
     xbox_cloud_denied:'Xbox cloud storage refused this account. Check that it’s the account that owns and plays GTA VI, then sign in again.',
     xbox_cloud_not_found:'Xbox cloud storage has no GTA VI saves for this account yet. On your Xbox, start GTA VI while online and save once, go to Home and wait a minute, then choose Check Xbox account again. Downloads you already made stay on this PC.',
     xbox_cloud_changed:'The cloud save changed after you downloaded it. Download it again, redo your edits, then send.',
     xbox_save_not_in_cloud:'This save isn’t in your Xbox cloud any more: it may have been deleted on the Xbox, or this download is older than your saves there. Nothing was sent, and no save was changed. Download your Xbox saves again, make your edits on the new download, then send.',
-    xbox_save_ambiguous:'Xbox cloud storage lists this save more than once, so Predatuh’s Leoniduh Edituh can’t tell which one your Xbox uses. Nothing was sent, and no save was changed. Close GTA VI on your Xbox, wait a few minutes, download your Xbox saves again, then send.',
+    xbox_save_ambiguous:'Xbox cloud storage lists this save more than once, so Pred’s Mod Garage can’t tell which one your Xbox uses. Nothing was sent, and no save was changed. Close GTA VI on your Xbox, wait a few minutes, download your Xbox saves again, then send.',
     xbox_service_busy:'Xbox cloud storage is busy or down right now. Wait a few minutes, then try again.',
-    xbox_network:'Predatuh’s Leoniduh Edituh couldn’t open a connection to Xbox cloud storage from this computer, even after trying again. Check that this computer is online, turn off a VPN or proxy, allow Predatuh’s Leoniduh Edituh in your firewall or antivirus, then try again.',
+    xbox_network:'Pred’s Mod Garage couldn’t open a connection to Xbox cloud storage from this computer, even after trying again. Check that this computer is online, turn off a VPN or proxy, allow Pred’s Mod Garage in your firewall or antivirus, then try again.',
     xbox_connection_dropped:'The connection to Xbox cloud storage kept breaking off part way, even on a new connection each time. Wait a minute, then try again.',
     xbox_cloud_locked:'Another device is using this save right now. Close GTA VI on your Xbox (and any PC running it). If it stays locked, start GTA VI once on the Xbox and quit it properly, send to another slot, or wait 10 minutes, then send again.',
     xbox_cloud_timeout:'Xbox cloud storage didn’t answer in time. Wait a minute, use a cable or a stronger Wi-Fi signal if you can, then try again.',
-    xbox_windows_arm:'The Xbox app’s sign-in didn’t start for Predatuh’s Leoniduh Edituh on this Windows on ARM PC. Install the latest Windows updates, update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.'
+    xbox_windows_arm:'The Xbox app’s sign-in didn’t start for Pred’s Mod Garage on this Windows on ARM PC. Install the latest Windows updates, update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.'
   }
 
   function toast(msg, tone = 'cyan', ms = 4500) {
@@ -187,7 +187,7 @@
   const slots = () => ST?.slots || [];
   // BUILD MODE (Dec 12): with no save open the Cars pages work on cars picked to build, kept as My Builds (no save written)
   const CAR_ROUTES = ['garage', 'mods', 'tune', 'addcar', 'mybuilds', 'showroom'];
-  const WEB = !!window.PLE_WEB;                    // LEONIDUH ONLINE, the phone website (web/ple-web.js; PHONE ↔ PC below)
+  const WEB = !!window.PLE_WEB;                    // MOD GARAGE ONLINE, the phone website (web/ple-web.js; PHONE ↔ PC below)
   const WB_SLOT = {file: '__workbench__', subtitle: WEB ? 'Building on your phone' : 'Build mode (no save open)', workbench: true};
   const slot = () => slots().find(s => s.file === S.file) || slots()[0] || (!slots().length && CAR_ROUTES.includes(S.route) ? WB_SLOT : null);
   const hasSave = () => slots().length > 0;
@@ -426,7 +426,7 @@
     if (!GS_SIDE.includes(code)) return '';
     gsHot(); gsWant(false);
     const d = gsNow(), dec = GS_DECRYPT.includes(code), when = gsReopen(d);
-    const NOT_YOU = 'This isn’t you or the app.', SAFE = 'Your PS5, your network and Predatuh’s Leoniduh Edituh are fine, and your saves are safe on this PC.';
+    const NOT_YOU = 'This isn’t you or the app.', SAFE = 'Your PS5, your network and Pred’s Mod Garage are fine, and your saves are safe on this PC.';
     const WAIT = 'There’s nothing else you or the app can do until GarlicSaves is back up. Keep an eye on the GarlicSaves light at the top: when it turns green, try again.';
     what = ['key_timeout', 'key_service_busy', 'key_queue_cap', 'key_rate_limited', 'key_gate_cap', 'send_keys_late'].includes(code) ? 'give the PS5 its transfer keys' : what || (dec ? 'decrypt your saves' : 'finish this');
     let tone = 'red', title, why;
@@ -438,7 +438,7 @@
       why = `${NOT_YOU} GarlicSaves is up, but its free queue isn’t taking new jobs${when ? ` (it reopens in ${when})` : ''}, so it couldn’t ${what}. ${SAFE} There’s nothing else you or the app can do until the queue opens again. Keep an eye on the GarlicSaves light at the top: when it says the queue is open, try again.`;
     } else if (!d && GS.fail) {
       title = 'GarlicSaves isn’t answering';
-      why = `Predatuh’s Leoniduh Edituh can’t reach GarlicSaves at all. If websites open on this PC, GarlicSaves is down: it isn’t you or the app. Your PS5 and your saves are fine: they stay safe on this PC. ${WAIT}`;
+      why = `Pred’s Mod Garage can’t reach GarlicSaves at all. If websites open on this PC, GarlicSaves is down: it isn’t you or the app. Your PS5 and your saves are fine: they stay safe on this PC. ${WAIT}`;
     } else if (d && gsWeak(d)) {
       title = 'GarlicSaves is having trouble right now';
       why = `${NOT_YOU} GarlicSaves is up, but many of its jobs are failing right now${Number.isFinite(d.decryptRate) ? ` (${d.decryptRate}% of decrypts and ${Number.isFinite(d.encryptRate) ? d.encryptRate + '% of encrypts' : 'some encrypts'} work)` : ''}. ${SAFE} Wait a while, then try again.`;
@@ -616,7 +616,7 @@
       <h2 class="neon purple soft" style="margin:26px 0 0">Saves</h2>${platRow}
       <div class="grid two">${consoleCard}${pc}</div></div>`;
     return `<div class="page">
-      <section class="hero tube pink"><span class="beta-sign big flicker-b" title="Beta: still in testing">BETA</span><span class="sign-script neon pink flicker">Predatuh’s</span><span class="sign neon cyan" style="font-size:clamp(22px,3vw,34px)">LEONIDUH EDITUH</span>
+      <section class="hero tube pink"><span class="beta-sign big flicker-b" title="Beta: still in testing">BETA</span><span class="sign-script neon pink flicker">Pred’s</span><span class="sign neon cyan" style="font-size:clamp(22px,3vw,34px)">MOD GARAGE</span>
         <p class="lead" style="margin-top:10px">Edit your GTA VI story saves: money, ammo, your garage and more. Then ${isPc(plat()) ? `put them back into ${PLAT_NAME[plat()]}` : `send them back to your ${PLAT_NAME[plat()]}`} from Save & download.</p></section>
       ${retWait()}${cont}${platRow}
       <div class="grid two">${consoleCard}${pc}</div>
@@ -652,7 +652,7 @@
   const PC_GONE = 'That file isn’t kept any more. Open it again.';
   Object.assign(ERR, {
     platform_encrypted: 'These are encrypted PS5 save images (sdimg_…). Open them with Open an encrypted save, below.',
-    platform_bad_zip: 'Predatuh’s Leoniduh Edituh won’t open this zip: it holds a link, an encrypted file or a name that could leave its folder.',
+    platform_bad_zip: 'Pred’s Mod Garage won’t open this zip: it holds a link, an encrypted file or a name that could leave its folder.',
     platform_jsav_name: 'The name of this decrypted save doesn’t say which save it is. Rename it memory.dat or a SARC name, such as SARC0001, then open it again.',
     platform_json_only: 'This is save data as text. Open the decrypted save file instead.',
     platform_not_a_profile: 'That holds no saves of VIctory or Whiplash. Choose the zip that F1, then EXPORT SAVE makes, or the game’s 7952987A folder or a zip of it.',
@@ -660,25 +660,25 @@
     platform_bad_slot: 'Choose the slot of a story save.',
     xbox_keys_missing: 'This needs the key file. Set it up first.',
     vodka_not_a_folder: 'That folder doesn’t hold VODKA’s saves. Choose VODKA’s data folder, the one that holds 7952987A.',
-    vodka_no_folder: 'Predatuh’s Leoniduh Edituh can’t find that VODKA save folder any more. Look again, or choose the folder again.',
-    vodka_running: 'VODKA is running. Close VODKA, then try again. Predatuh’s Leoniduh Edituh puts a save back only while VODKA is closed.',
+    vodka_no_folder: 'Pred’s Mod Garage can’t find that VODKA save folder any more. Look again, or choose the folder again.',
+    vodka_running: 'VODKA is running. Close VODKA, then try again. Pred’s Mod Garage puts a save back only while VODKA is closed.',
     vodka_no_saves_yet: 'VODKA has no story save in this folder yet. Play VODKA and save once, then try again.',
     vodka_damaged: 'VODKA’s folder for this save doesn’t read. Start VODKA once so it repairs it, then try again. Nothing was changed.',
     vodka_legacy: 'This save is in VODKA’s older layout. Start VODKA once so it updates it, then try again. Nothing was changed.',
     vodka_no_save: 'That save isn’t in VODKA’s folder any more. Look again.',
-    vodka_backup_failed: 'Predatuh’s Leoniduh Edituh couldn’t keep a copy of the save it would replace, so it changed nothing.',
-    vodka_write_denied: 'Windows didn’t let Predatuh’s Leoniduh Edituh write to VODKA’s save folder. Your original save is untouched. Windows does this for a folder only an administrator may change, or when Controlled folder access blocks Predatuh’s Leoniduh Edituh.',
-    vodka_write_denied_linux: 'Linux didn’t let Predatuh’s Leoniduh Edituh write to VODKA’s save folder. Your original save is untouched. The folder may belong to another user, for example after VODKA was run with sudo.',
-    vodka_write_readonly: 'VODKA’s save folder, or a file in it, is marked read-only, so Predatuh’s Leoniduh Edituh couldn’t write the save. Your original save is untouched.',
-    vodka_write_locked: 'Another program has a file in VODKA’s save folder open, so Predatuh’s Leoniduh Edituh couldn’t write the save. Your original save is untouched.',
-    vodka_disk_full: 'The drive that holds VODKA’s save folder is full, so Predatuh’s Leoniduh Edituh couldn’t write the save. Your original save is untouched.',
-    vodka_write_failed: 'Predatuh’s Leoniduh Edituh couldn’t write the save into VODKA’s save folder. Your original save is untouched. Show details has the exact error.',
-    vodka_not_removed: 'The save Predatuh’s Leoniduh Edituh wrote into VODKA’s folder didn’t read back correctly, and Predatuh’s Leoniduh Edituh couldn’t take it out again. Your original save is still there, in the version folder before it.',
-    vodka_unreadable: 'The newest version of this save in VODKA’s folder doesn’t read, so Predatuh’s Leoniduh Edituh won’t open it. Nothing was changed.',
-    vodka_read_failed: 'Predatuh’s Leoniduh Edituh couldn’t read this save’s files in VODKA’s folder. Show details has the exact error.',
-    xbox_keys_unknown: 'That file doesn’t hold the values Predatuh’s Leoniduh Edituh checks for, so it wasn’t kept. Choose gta6_save_tool.py from alfizari’s GTA-6-Save-decrypt.',
-    xbox_keys_download: 'Predatuh’s Leoniduh Edituh couldn’t download the key file from GitHub. Try again in a moment, or choose “Load the file myself” to set it from a copy you downloaded. Show details has the exact error.',
-    xbox_verify_failed: 'The file Predatuh’s Leoniduh Edituh wrote didn’t give your save back when it was read again, so it wasn’t kept. Try again.',
+    vodka_backup_failed: 'Pred’s Mod Garage couldn’t keep a copy of the save it would replace, so it changed nothing.',
+    vodka_write_denied: 'Windows didn’t let Pred’s Mod Garage write to VODKA’s save folder. Your original save is untouched. Windows does this for a folder only an administrator may change, or when Controlled folder access blocks Pred’s Mod Garage.',
+    vodka_write_denied_linux: 'Linux didn’t let Pred’s Mod Garage write to VODKA’s save folder. Your original save is untouched. The folder may belong to another user, for example after VODKA was run with sudo.',
+    vodka_write_readonly: 'VODKA’s save folder, or a file in it, is marked read-only, so Pred’s Mod Garage couldn’t write the save. Your original save is untouched.',
+    vodka_write_locked: 'Another program has a file in VODKA’s save folder open, so Pred’s Mod Garage couldn’t write the save. Your original save is untouched.',
+    vodka_disk_full: 'The drive that holds VODKA’s save folder is full, so Pred’s Mod Garage couldn’t write the save. Your original save is untouched.',
+    vodka_write_failed: 'Pred’s Mod Garage couldn’t write the save into VODKA’s save folder. Your original save is untouched. Show details has the exact error.',
+    vodka_not_removed: 'The save Pred’s Mod Garage wrote into VODKA’s folder didn’t read back correctly, and Pred’s Mod Garage couldn’t take it out again. Your original save is still there, in the version folder before it.',
+    vodka_unreadable: 'The newest version of this save in VODKA’s folder doesn’t read, so Pred’s Mod Garage won’t open it. Nothing was changed.',
+    vodka_read_failed: 'Pred’s Mod Garage couldn’t read this save’s files in VODKA’s folder. Show details has the exact error.',
+    xbox_keys_unknown: 'That file doesn’t hold the values Pred’s Mod Garage checks for, so it wasn’t kept. Choose gta6_save_tool.py from alfizari’s GTA-6-Save-decrypt.',
+    xbox_keys_download: 'Pred’s Mod Garage couldn’t download the key file from GitHub. Try again in a moment, or choose “Load the file myself” to set it from a copy you downloaded. Show details has the exact error.',
+    xbox_verify_failed: 'The file Pred’s Mod Garage wrote didn’t give your save back when it was read again, so it wasn’t kept. Try again.',
     file_empty: 'This file is empty: it has 0 bytes. The copy or download didn’t finish.',
     platform_no_saves: PC_NONE, xbox_not_a_save: PC_NONE, platform_too_big: 'That’s too big. The editor opens files, folders and zips of up to 64 MB.', xbox_too_big: 'That’s too big. The editor opens files, folders and zips of up to 64 MB.',
     xbox_bad_header: PC_DAMAGED, xbox_bad_checksum: PC_DAMAGED, xbox_truncated: PC_DAMAGED, xbox_bad_tag: PC_DAMAGED, xbox_bad_padding: PC_DAMAGED, xbox_bad_lz4: PC_DAMAGED,
@@ -1032,7 +1032,7 @@
     const head = `<h2 class="neon green soft">Get saves from your Xbox</h2>
       <p class="sub">Your GTA VI saves come straight from your Xbox cloud saves, through the Xbox app on this PC. Your Xbox doesn’t need to be connected to this computer.</p>`;
     if (c.supported === false) return `<div class="card tube green">${head}
-      <div class="note yellow"><b>Xbox saves need Windows and the Xbox app.</b> Open Predatuh’s Leoniduh Edituh on a Windows PC with the Xbox app, signed in to the account you play GTA VI on.</div></div>`;
+      <div class="note yellow"><b>Xbox saves need Windows and the Xbox app.</b> Open Pred’s Mod Garage on a Windows PC with the Xbox app, signed in to the account you play GTA VI on.</div></div>`;
     if (!xbAck()) return `<div class="card tube green">${head}
       <div class="note yellow small" style="margin-top:4px"><b>Before you start</b><ul style="margin:6px 0 0 18px;padding:0">
         <li>It’s experimental: players use it on Xbox Series X and S, but Microsoft doesn’t offer it to apps like this one, so it may stop working at any time.</li>
@@ -3333,7 +3333,7 @@
     return [...new Set([...base.filter(w => !rmv.has(w) || add.includes(w)), ...add.filter(w => !base.includes(w))])];
   }
   // ================================================================ PHONE ↔ PC (Dec 15)
-  // LEONIDUH ONLINE (Tanner: "an online website version ... for people that want to create cars when they're not home,
+  // MOD GARAGE ONLINE (Tanner: "an online website version ... for people that want to create cars when they're not home,
   // very mobile friendly ... unique vehicle codes ... to open back on their desktop app"; then "link to PC once, add it
   // all", and "very similar to the PC version so it still has all the options"). The website (web/ in the repo, on
   // GitHub Pages) is this same page with ple-web/ple-web.js answering /api/ in the browser (window.PLE_WEB), so Garage,
@@ -3377,13 +3377,13 @@
       if (P.linked) return `<div class="card tube green phone-card"><div class="row"><h3 style="margin:0">Linked to your PC</h3><button class="btn small" data-act="ph-unlink" style="margin-left:auto">Unlink</button></div>
         <p class="muted small" style="margin:8px 0 0">Every build you save here goes straight to My Builds in the desktop app on your PC. Each one also has a build code (My Builds → Share code) that works on any PC.</p></div>`;
       return `<div class="card tube purple phone-card"><h3 style="margin:0">Link to your PC (once)</h3>
-        <p class="muted small" style="margin:8px 0">On your PC, open Predatuh’s Leoniduh Edituh → <b>Showroom</b> → <b>Link a phone</b>. Type the 6-letter code it shows. After that, every build you save here lands in My Builds on your PC by itself.</p>
+        <p class="muted small" style="margin:8px 0">On your PC, open Pred’s Mod Garage → <b>Showroom</b> → <b>Link a phone</b>. Type the 6-letter code it shows. After that, every build you save here lands in My Builds on your PC by itself.</p>
         <div class="row"><input id="ph-code" data-keep maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC 123" aria-label="Code from your PC" style="flex:1;min-width:120px;text-transform:uppercase;letter-spacing:.12em;font-size:20px"><button class="btn primary lit" data-act="ph-claim">Link</button></div>
         <p class="muted small" style="margin:8px 0 0">No PC handy? Every build still gets a code (My Builds → Share code). Type it in the desktop app later under Showroom → Import a build code.</p></div>`;
     }
     const phones = P.phones || [], code = P.code && P.code.expires * 1000 > Date.now() ? P.code : null;
     return `<div class="card tube purple phone-card"><div class="row"><h3 style="margin:0">Build on your phone</h3><button class="btn small" data-act="open" data-url="${WEB_URL}" style="margin-left:auto">Open the website</button></div>
-      <p class="muted small" style="margin:8px 0">Leoniduh Online has this app’s Garage, Mod shop and Tuning on your phone. Link your phone once and every build you save there shows up here in My Builds. Or type a build code (PLE-…) with <b>Import a build code</b>.</p>
+      <p class="muted small" style="margin:8px 0">Mod Garage Online has this app’s Garage, Mod shop and Tuning on your phone. Link your phone once and every build you save there shows up here in My Builds. Or type a build code (PLE-…) with <b>Import a build code</b>.</p>
       ${phones.length ? `<ul class="list" style="margin:0 0 8px">${phones.map(x => `<li><div class="grow"><div class="t">${esc(x.name || 'Phone')}</div><div class="s">linked ${esc(new Date((x.created || 0) * 1000).toLocaleDateString())}</div></div><button class="btn small" data-act="ph-unlink" data-id="${esc(x.id)}">Unlink</button></li>`).join('')}</ul>` : ''}
       ${code ? `<div class="ph-show"><div class="muted small">On your phone: open the website, tap <b>Link to your PC</b> and type</div><div class="ph-big">${esc(fmtCode(code.code))}</div><div class="muted small">Works until ${esc(new Date(code.expires * 1000).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}))}. It links once; you won’t need it again.</div></div>` : ''}
       <div class="row" style="margin-top:8px"><button class="btn small ${phones.length ? '' : 'primary lit'}" data-act="ph-new">${phones.length ? 'Link another phone' : 'Link a phone'}</button><button class="btn small" data-act="mb-import">Import a build code</button>${phones.length ? '<button class="btn small" data-act="ph-pull">Check for new builds</button>' : ''}</div></div>`;
@@ -5982,7 +5982,7 @@
     ['Live code', 'The installed app runs its engine and pages straight from the project folder, so a change shows up after a restart (Settings → Restart the app) with no rebuild or reinstall. If the folder’s code won’t start, the app falls back to its built-in copy and says why.'],
     ['Updates from GitHub', 'Checks the app’s own GitHub releases on every start and installs a newer version by itself. GitHub Actions builds and publishes a release when the version goes up.'],
     ['The Garage screen', 'Every car with its photo, plate, tracker and edits at a glance; plates, performance upgrades, tracker removal, body parts and liveries, and adding cars from a searchable list.'],
-    ['Look and name', 'The name Predatuh’s Leoniduh Edituh, the wordmark and app icon, the teal and pink colours, and the six backgrounds (beach, city, keys, mountains, port and neon).'],
+    ['Look and name', 'The name Pred’s Mod Garage, the wordmark and app icon, the teal and pink colours, and the six backgrounds (beach, city, keys, mountains, port and neon).'],
     ['Squat research', 'Looking into what a save can change about how a truck sits, toward a squatted truck you can drive in the game.'],
     ['Try the other’s clothes', 'Put Lucia’s own pieces on Jason (or his on her) just to see what the game does: they go into the wardrobe and a saved outfit anyway, as an experiment.'],
     ['Suspension setups', 'Lift, slam or lower any car with the mod shops’ own suspension setups, and stack kits for an extra lift, an extra drop or the biggest rims a car allows.'],
@@ -6033,6 +6033,10 @@
     // you're done"): BUILD FROM ANY CAR.
     // 1.6.20, first built as 1.6.18 (Dec 21, Tanner: "add a feature so we can do all same color cars like this", "build the white version now"):
     // MONOCHROME (cxMono), white first.
+    // 1.6.32 (Dec 27, Tanner: "rebrand the entire app, github and stuff the same as the discord"): the name. Technical names
+    // (exe, data folder, AppId, bundle id, PLE- codes, the community server) stay, so nothing people have is lost.
+    ['1.6.32', 'Dec 27, 2026', [
+      '<b>New name: Pred’s Mod Garage.</b> The app was called Predatuh’s Leoniduh Edituh; now it matches our Discord. It’s the same app: your saves, builds, settings, PS5 pairing and sign-in all stay.']],
     ['1.6.31', 'Dec 27, 2026', [
       '<b>Monochrome</b> (Mod shop → More for your car): one click makes the whole car one color. <b>All white</b> paints the hood, bumpers, mirrors, roof, trim and spoiler body color, and makes the brake calipers, interior stitching and rims white (exhaust tips body color, and the Tempesta’s widebody fenders too). Start from a white car, or paint the body white in the game: the editor can’t set the body color itself yet. More colors are coming. Not tested on a PS5 yet.']],
     // 1.6.30 = the alpha 1.6.29 for everyone (Dec 27, Tanner: "push to everyone"). Monochrome (1.6.28) stays alpha.
@@ -6197,10 +6201,10 @@
     ['1.3.7', 'Dec 16, 2026', [
       '<b>The Mac app is here</b> (beta), for Apple Silicon and Intel Macs. The first time you open it, macOS asks you to allow it: the download has a READ ME with the steps.']],
     ['1.3.6', 'Dec 15, 2026', [
-      'Leoniduh Online (the phone website): the <b>Mod shop</b> works there now, with every part of every car by name. savegarage.dev only sends its 3D models to the app on your PC, so the 3D preview stays in the desktop app.',
+      'Mod Garage Online (the phone website): the <b>Mod shop</b> works there now, with every part of every car by name. savegarage.dev only sends its 3D models to the app on your PC, so the 3D preview stays in the desktop app.',
       'When the 3D models can’t be loaded, the Mod shop says so once with <b>Try again</b> instead of trying over and over.']],
     ['1.3.5', 'Dec 15, 2026', [
-      '<b>Leoniduh Online</b>: build cars on your phone, with the same Garage, Add a car, Mod shop and Tuning as this app. Open it from <b>Showroom → Open the website</b>.',
+      '<b>Mod Garage Online</b>: build cars on your phone, with the same Garage, Add a car, Mod shop and Tuning as this app. Open it from <b>Showroom → Open the website</b>.',
       '<b>Link a phone</b> (Showroom, or the Garage page with no save open): type a 6-letter code on your phone once, and every build you save there shows up here in My Builds by itself.',
       'Every build made on the website gets a build code (PLE-XXXX-XXXX) that works on any PC: <b>Import a build code</b> takes those too.']],
     ['1.3.4', 'Dec 15, 2026', [
@@ -6353,7 +6357,7 @@
       ['showroom', 'Showroom', 'Builds from the Community and your own My Builds, ready to add to your garage.'],
       ['parts', 'Copy parts', 'Put the parts that make one car special (a lift, a blacked-out windshield) onto another car. Experimental.'],
       ['money', 'Money', 'Set your bank account, cash and savings, up to the game’s limits.']];
-    const HELP = [['<b>Find my PS5</b> finds nothing', 'Check the PS5 is on and both are on your home network, not a guest Wi-Fi. Type the PS5’s IP and press <b>Use this IP</b>. If Windows Firewall asks, allow the app on private networks. On a Mac: System Settings → Privacy &amp; Security → <b>Local Network</b> → turn on Predatuh’s Leoniduh Edituh, and allow incoming connections if the Mac’s firewall asks.'],
+    const HELP = [['<b>Find my PS5</b> finds nothing', 'Check the PS5 is on and both are on your home network, not a guest Wi-Fi. Type the PS5’s IP and press <b>Use this IP</b>. If Windows Firewall asks, allow the app on private networks. On a Mac: System Settings → Privacy &amp; Security → <b>Local Network</b> → turn on Pred’s Mod Garage, and allow incoming connections if the Mac’s firewall asks.'],
       ['Pairing keeps failing', 'That’s a GarlicSaves transfer error: GarlicSaves, the service that gives your PS5 its transfer keys, is overwhelmed or down. It isn’t you, your PS5 or this app, and nothing on your side fixes it. Try again later; the GarlicSaves light at the top turns green when it’s working.'],
       ['The PS5 doesn’t list <b>Save Garage Pairing</b>, or shows CE-112025-1', 'Press <b>Start pairing</b> first, then open Data Transfer within 5 minutes. Set your Windows network to Private and turn on Network discovery and File and printer sharing (Settings → Network &amp; internet → Advanced network settings → Advanced sharing settings). On a Mac: allow the app under System Settings → Privacy &amp; Security → Local Network, and if the firewall is on, allow incoming connections for it (System Settings → Network → Firewall → Options). Turn off any VPN. Still stuck: pair over your phone’s hotspot once.'],
       ['Nothing happens after the power button', 'Make sure GTA VI is closed and the PS5 is on its home screen. Press the button once more for one second. Still nothing: press <b>Cancel</b>, restart the PS5 (Control Center → Power → Restart PS5) and download again.'],
@@ -6736,7 +6740,7 @@
       case 'mb-code': { const x = (S.mb || []).find(y => y.id === b.dataset.id); if (!x?.code) break;
         try { await navigator.clipboard.writeText(x.code); toast('Share code copied. Paste it to a friend: they import it under Add a car → Builds.', 'green'); }
         catch { await askText('Share code', '<p class="muted">Copy this code and paste it to a friend.</p>', x.code, [['', 'Done']], true); } break; }
-      case 'mb-import': { const r = await askText('Import a build code', '<p class="muted">Paste a build code (it starts with PLE-, SGV1- or SGV2-) or the text of a .sgvehicle.json file. It goes into My Builds. PLE- codes come from Leoniduh Online, the phone website.</p>', '', [['go', 'Import'], ['', 'Cancel']], true); if (!r || !r.text.trim()) break;
+      case 'mb-import': { const r = await askText('Import a build code', '<p class="muted">Paste a build code (it starts with PLE-, SGV1- or SGV2-) or the text of a .sgvehicle.json file. It goes into My Builds. PLE- codes come from Mod Garage Online, the phone website.</p>', '', [['go', 'Import'], ['', 'Cancel']], true); if (!r || !r.text.trim()) break;
         const out = await api('/api/builds/import', {body: {code: r.text.trim()}}).catch(e => ({refused: errText(e)}));
         if (out.refused) { toast(`That code couldn’t be read: ${ERR[out.refused] || out.refused}`, 'red', 9000); break; }
         S.mb = out.builds || []; S.ac.cat = 'ready'; S.ac.sub = 'mine'; render(true); toast('Imported into My Builds.', 'green'); break; }
@@ -6981,7 +6985,7 @@
         cpSet(b.dataset.h === '0' ? ord.slice(0, h) : ord.slice(h)); render(true); break; }
       case 'force-quit': if (DESK()) DESK().quit(); else if (ST?.browserFallback) fbQuit(true); break;
       case 'fb-quit': fbQuit(false); break;
-      case 'fb-why': modal(`<div class="box tube cyan"><h2 class="neon cyan soft">The app’s window didn’t open</h2><p>Something the window needs is missing on this PC, so the editor opened in your web browser instead. Everything works here the same way.</p><p><b>Usually it’s antivirus.</b> It can remove one of the app’s files by mistake. To get the window back:</p><ol class="tut-list"><li>Open <b>Windows Security</b> › <b>Virus &amp; threat protection</b> › <b>Protection history</b>. If anything from Predatuh Leoniduh Edituh is there, restore it (or allow the app in your own antivirus).</li><li>Download the latest Setup.exe and run it again. Your saves, builds and settings stay.</li><li>Start the app from the Start menu.</li></ol><p class="muted small">What went wrong: ${esc(ST?.browserFallback || '')}</p><div class="row end"><button class="btn small" data-act="open" data-url="https://github.com/Predatuh/Predatuh-Leoniduh-Edituh/releases/latest/download/PredatuhLeoniduhEdituh-Setup.exe">Download Setup.exe</button><button class="btn small" data-act="modal-close">OK</button></div></div>`); break;
+      case 'fb-why': modal(`<div class="box tube cyan"><h2 class="neon cyan soft">The app’s window didn’t open</h2><p>Something the window needs is missing on this PC, so the editor opened in your web browser instead. Everything works here the same way.</p><p><b>Usually it’s antivirus.</b> It can remove one of the app’s files by mistake. To get the window back:</p><ol class="tut-list"><li>Open <b>Windows Security</b> › <b>Virus &amp; threat protection</b> › <b>Protection history</b>. If anything from Pred's Mod Garage is there, restore it (or allow the app in your own antivirus).</li><li>Download the latest Setup.exe and run it again. Your saves, builds and settings stay.</li><li>Start the app from the Start menu.</li></ol><p class="muted small">What went wrong: ${esc(ST?.browserFallback || '')}</p><div class="row end"><button class="btn small" data-act="open" data-url="https://github.com/Predatuh/Predatuh-Leoniduh-Edituh/releases/latest/download/PredatuhLeoniduhEdituh-Setup.exe">Download Setup.exe</button><button class="btn small" data-act="modal-close">OK</button></div></div>`); break;
       case 'patch': { const bad = wheelProblems(b.dataset.file); if (bad.length) { toast(`Not saved: these cars would be left without a wheel part. Pick a rim or tire for them first. ${bad.join(' · ')}`, 'red'); break; }
         const bp = badPicks(b.dataset.file).filter(x => !x.forced);
         if (bp.length) { if (location.hash !== '#/save') location.hash = '#/save'; render(true); toast(`Not saved: ${bp.length === 1 ? 'a pick isn’t' : `${bp.length} picks aren’t`} on the car’s parts list (${bp.map(x => `${x.car}, ${x.label}`).join(' · ')}). Take it out or write it anyway on Save & download.`, 'red', 12000); break; } }

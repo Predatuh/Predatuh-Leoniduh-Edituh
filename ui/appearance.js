@@ -26,7 +26,7 @@
   var PALETTE_NAMES = {'original': 'Original', 'midnight': 'Midnight', 'ocean': 'Ocean', 'sunset': 'Sunset', 'lavender': 'Lavender',
     'midnight-tropical': 'Midnight Tropical', 'custom': 'Custom'};
   var PALETTE_DESCS = {
-    'original': 'Predatuh’s Leoniduh Edituh’s own night colours, unchanged.',
+    'original': 'Pred’s Mod Garage’s own night colours, unchanged.',
     'midnight': 'Near-black and graphite, with cool silver highlights.',
     'ocean': 'Deep navy with turquoise and mint.',
     'sunset': 'Dusky purple with coral and orange.',
@@ -46,7 +46,7 @@
   var SHAPES = ['#35c26d', '#f6d732', '#f3413c', '#ff689b'];
   var THEME_NAMES = {'dark': 'Dark', 'light': 'Light', 'system': 'System'};
   var THEME_DESCS = {
-    'dark': 'The standard Predatuh’s Leoniduh Edituh look, with night colours.',
+    'dark': 'The standard Pred’s Mod Garage look, with night colours.',
     'light': 'Off-white backgrounds and dark text, for bright rooms.',
     'system': 'Follows your system’s light or dark setting.'
   };

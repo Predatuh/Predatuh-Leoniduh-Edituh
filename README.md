@@ -1,8 +1,8 @@
-<h1 align="center">Predatuh's Leoniduh Edituh</h1>
+<h1 align="center">Pred's Mod Garage</h1>
 
-<p align="center"><img src="assets/icon-256.png" width="128" alt=""></p>
+<p align="center"><img src="assets/banner.png" width="100%" alt="Pred’s Mod Garage: a GTA VI story save editor"></p>
 
-<h2 align="center"><a href="https://github.com/Predatuh/Predatuh-Leoniduh-Edituh/releases/latest/download/PredatuhLeoniduhEdituh-Setup.exe">⬇️ Download for Windows</a></h2>
+<h2 align="center"><a href="https://github.com/Predatuh/Predatuh-Leoniduh-Edituh/releases/latest/download/PredsModGarage-Setup.exe">⬇️ Download for Windows</a></h2>
 
 <p align="center">Click the link above: the installer downloads straight away. Run it, and the app updates itself after that.<br>
 If Windows says "Windows protected your PC", click <b>More info</b> → <b>Run anyway</b>.<br>
@@ -13,6 +13,9 @@ If Windows says "Windows protected your PC", click <b>More info</b> → <b>Run a
 This is a modified version of Save Garage, not the official one. NotHGM doesn't make, check or support it, so please
 don't take problems with it to Save Garage. It's under the same licence as Save Garage: the GNU GPL v3 ([LICENSE](LICENSE))
 with the additional terms in [NOTICE](NOTICE).
+
+This app used to be called Predatuh's Leoniduh Edituh. It's the same app: installed copies update to the new name by
+themselves and keep their saves, builds and settings.
 
 A GTA VI story-save editor with a neon interface, for saves from your PS5 or decrypted save files on your PC. It runs
 as a Windows desktop app in its own window and updates itself from this repository's releases.
@@ -51,7 +54,7 @@ Experimental features are marked in the app. Keep a backup of your save.
 
 ## Use it
 
-Install it with `PredatuhLeoniduhEdituh-<version>-Setup.exe` from the latest release. No admin prompt: it goes into
+Install it with `PredsModGarage-<version>-Setup.exe` from the latest release. No admin prompt: it goes into
 your user's programs folder, with a Start menu entry, an optional desktop shortcut and an uninstaller.
 
 1. **Home** → open a decrypted save file (`SARC0001`…`SARC0010`, or `memory.dat` for the Autosave), or get saves from
@@ -76,7 +79,7 @@ same version builds nothing.
 
 `scripts\build_windows.bat` (double-click). It needs Python 3.10+ (python.org's is easiest) and installs the rest
 into `.venv` on the first run; Inno Setup 6 for the installer (the script installs it with winget when it's missing).
-Output: `build_out\installer\PredatuhLeoniduhEdituh-<version>-Setup.exe`, and the app folder in `build_out\dist`.
+Output: `build_out\installer\PredsModGarage-<version>-Setup.exe`, and the app folder in `build_out\dist`.
 
 To run it from source without building: `scripts\run_from_source.bat` (opens in the browser).
 

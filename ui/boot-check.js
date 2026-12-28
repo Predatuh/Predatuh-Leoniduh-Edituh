@@ -227,8 +227,8 @@
       box = look(el('div'), S.box);
       c.appendChild(box);
     }
-    var h = look(el('h2', '', kind === 'slow' ? 'Predatuh’s Leoniduh Edituh is taking longer than usual to start'
-      : bare ? 'Predatuh’s Leoniduh Edituh’s page didn’t load completely' : 'Predatuh’s Leoniduh Edituh’s page didn’t start'), S.h2);
+    var h = look(el('h2', '', kind === 'slow' ? 'Pred’s Mod Garage is taking longer than usual to start'
+      : bare ? 'Pred’s Mod Garage’s page didn’t load completely' : 'Pred’s Mod Garage’s page didn’t start'), S.h2);
     if (bare) h.id = 'boot-card-title';
     box.appendChild(h);
     box.appendChild(look(el('p', '', kind === 'slow'
@@ -238,8 +238,8 @@
         : 'The window opened, but the editor stopped before it could show anything. Nothing on your PS5 or in your saves was changed.'), S.p));
     if (oldWebKit()) {
       box.appendChild(look(el('p', '', mac
-        ? 'This Mac’s web engine (Safari) is older than Predatuh’s Leoniduh Edituh needs. Install the macOS and Safari updates in Software Update. Until then, make Chrome or Firefox your default browser and use Open in browser.'
-        : 'This browser is older than Predatuh’s Leoniduh Edituh needs. Update it, or open Predatuh’s Leoniduh Edituh in Chrome, Firefox or Edge.'), S.p));
+        ? 'This Mac’s web engine (Safari) is older than Pred’s Mod Garage needs. Install the macOS and Safari updates in Software Update. Until then, make Chrome or Firefox your default browser and use Open in browser.'
+        : 'This browser is older than Pred’s Mod Garage needs. Update it, or open Pred’s Mod Garage in Chrome, Firefox or Edge.'), S.p));
     }
     if (why || bare) {
       var p = look(el('p', 'boot-why'), S.p);
@@ -253,7 +253,7 @@
     if (kind !== 'slow') {                          // what to do about it, in order
       box.appendChild(look(el('p', 'boot-steps-title', 'To fix it:'), S.p));
       var ol = look(el('ol', 'boot-steps'), STEPS.ol);
-      ol.appendChild(look(el('li', '', 'Close Predatuh’s Leoniduh Edituh completely and start it again.'), STEPS.li));
+      ol.appendChild(look(el('li', '', 'Close Pred’s Mod Garage completely and start it again.'), STEPS.li));
       var get = look(el('li', '', ''), STEPS.li);
       get.appendChild(el('span', '', 'If it keeps happening, download the latest installer or zip and install it over this copy. Your saves and settings stay.'));
       var where = look(el('span', ''), STEPS.links);
@@ -262,7 +262,7 @@
       where.appendChild(link(RELEASES, S.a));
       get.appendChild(where);
       ol.appendChild(get);
-      ol.appendChild(look(el('li', '', 'Check that your antivirus didn’t quarantine or block files in the Predatuh’s Leoniduh Edituh folder. If it did, restore them or allow Predatuh’s Leoniduh Edituh, then install it again.'), STEPS.li));
+      ol.appendChild(look(el('li', '', 'Check that your antivirus didn’t quarantine or block files in the Pred’s Mod Garage folder. If it did, restore them or allow Pred’s Mod Garage, then install it again.'), STEPS.li));
       box.appendChild(ol);
     }
     var row = look(el('div', 'boot-actions'), S.row);
@@ -279,8 +279,8 @@
     box.appendChild(look(el('p', 'boot-hint', mac
       ? 'You can also choose View, then Open in Browser (Shift-Command-O). Keep this window open while you use it.'
       : win
-        ? 'You can also right-click the Predatuh’s Leoniduh Edituh icon by the clock and choose Open in your browser. Keep this window open while you use it.'
-        : 'If it stays like this, open Predatuh’s Leoniduh Edituh in another browser, such as Chrome, Firefox or Edge.'), S.p));
+        ? 'You can also right-click the Pred’s Mod Garage icon by the clock and choose Open in your browser. Keep this window open while you use it.'
+        : 'If it stays like this, open Pred’s Mod Garage in another browser, such as Chrome, Firefox or Edge.'), S.p));
     if (bare) {                                     // in case the check is wrong: the page as it is, underneath
       var hide = look(el('button', '', 'Hide this message'), S.link);
       hide.type = 'button';
