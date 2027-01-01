@@ -1740,16 +1740,17 @@ SLOT_DEFAULT = 0xc1e908d2                                # the Banshee, the slot
 # (CRASH_WARN_TEXT, with a keep-a-backup line) on the card. Keep the list here, in one place, so it is easy to extend as
 # reports are confirmed or cleared.
 #   CRASH_WARN_MODELS: adding and spawning the model is reported to crash ('20 Marshall: dacooderr, im.fam; Pulsebike:
-#     xey1337; Police Riot: zpd3, rolm, oosf_, 030forever).
+#     xey1337; Police Riot: zpd3, rolm, oosf_, 030forever; '79 Youga XL: mattia39casti, GitHub #903, one report).
 #   CRASH_WARN_POLICE_SPEC: the model on police spec is reported to crash (the "police Lamborghini" / Sovereign 107 and
-#     the Police Riot on police spec: zpd3, rolm, oosf_, 030forever).
+#     the Police Riot on police spec: zpd3, rolm, oosf_, 030forever; the police Aleutian, called and driven out of its
+#     garage: mattia39casti, GitHub #903, one report).
 #   The ScooterBrothers aircraft/APC/helicopter calls (CALLABLE above and the CALLED aircraft standouts) are reported to
 #     crash on call as a whole category (Buzzard, APC, P-996 LAZER, helicopters: drkush1738, beeb.o, 0gk, fmorais1337),
 #     so the warning is carried by the catalogue's "callable" flag and a standout's "called" flag rather than a separate
 #     per-model list. The ScooterBrothers default stays on (owner's decision); this is a warning only.
 CRASH_WARN_TEXT = ('Some players report this can crash the game when it is spawned or called in game. Keep a backup of '
                    'your save before you load it.')
-CRASH_WARN_MODELS = frozenset({J('marshall'), J('pulsebike'), J('riot')})
+CRASH_WARN_MODELS = frozenset({J('marshall'), J('pulsebike'), J('riot'), J('yougaxl')})
 # Pred's Mod Garage (1.4.15, Tanner: "make these be by like brand"): each model's make (brand), for Add a car's
 # By make; built by tools/gen_ple_makes.py from the game's own vehicle names (the map's spawns). Every catalogue entry
 # carries 'make' (None: no make known).
@@ -1758,7 +1759,7 @@ try:
         PLE_MAKES = json.load(_f)['makes']
 except (OSError, ValueError, KeyError):
     PLE_MAKES = {}
-CRASH_WARN_POLICE_SPEC = frozenset({J('sovereign107'), J('riot')})
+CRASH_WARN_POLICE_SPEC = frozenset({J('sovereign107'), J('riot'), J('aleutian')})
 # BOOST ON A VEHICLE WITH NO ENGINE TO TUNE (1.64.0, branch nitrocrash-164; Discord #support, rcg5). The game's vehicle
 # data gives a few utility and emergency vehicles a boost slot (nitrous or KERS) but no real engine to tune, and fitting
 # one crashes the game when the vehicle is called or spawned: "nitro on my firetruck crashed the game after calling
@@ -1787,6 +1788,12 @@ CRASH_WARN_CALL = {
     J('buffalo6'): "hearts4icecoffee (Discord): the '19 Buffalo crashed when called",
     J('buffalo'): "vzfg (Discord): the police '07 Buffalo crashed when ordered from ScooterBrothers",
     J('akane'): 'vzfg (Discord): crashed when ordered from ScooterBrothers',
+}
+# the same for one Standout Vehicle whose plain model isn't on the list. {(model, saved preset): why it is listed}
+CRASH_WARN_CALL_STANDOUT = {
+    (J('sultan'), 0x701f3482): "mattia39casti (GitHub #883, 28 Dec 2026, PS5): Moses' Sultan crashed the game when called and "
+                               "from its garage, the other cars he added did not. The game's own car goes in now instead of "
+                               'the one of a library (standoutplayers.py); the warning stays until somebody has tried it',
 }
 CRASH_WARN_CALL_TEXT = ('Players report the game can crash when ScooterBrothers delivers this car after it was added. Get '
                         'it from its garage instead of calling it, and keep a backup of your save before you load it.')
@@ -4606,7 +4613,7 @@ def _drives_view(states):
     for w in named:
         x = gdr.info(w)
         sets[fl.hexid(w)] = {'label': x['name'] or model_label(J(x['base'])), 'model': fl.hexid(J(x['base'])),
-                             **{k: x[k] for k in ('share', 'mass', 'torque', 'top', 'brakes')}}
+                             **{k: x[k] for k in ('share', 'mass', 'torque', 'top', 'brakes', 'tyre')}}
     return {'experimental': True, 'tested': False, 'sets': sets,
             'offers': {fl.hexid(mh): [fl.hexid(w) for w in ws] for mh, ws in offers.items()}}
 
@@ -4639,7 +4646,8 @@ def _apply_drives(b, req):
         new = st['model'] if e['set'] is None else e['set']
         if new == st['set']:
             continue                                    # already so: applying again changes nothing
-        if new != st['model'] and new not in gdr.choices(st['model']):
+        # 1.6.35: fits, not choices: an edit picked before the tire grip check changed the offers still saves
+        if new != st['model'] and not gdr.fits(st['model'], new):
             raise fl.FeatureError('bad_drive_set')
         plan.append({'guid': r['guid'], 'row': r, 'state': st, 'index': st['index'], 'old': st['set'], 'new': new})
     if not plan:
@@ -6961,7 +6969,7 @@ def _stock_record_raw(d, plate=None, footer=DEFAULT_FOOTER, key=None):
     parts_len = 4 * wc + 4
     total = 42 + len(parts_bytes) + 12 + PLATE_LEN + 12
     out = bytearray(total)
-    struct.pack_into('<IIIIII', out, 0, total, 0, 10, 1, d['spec'] & M32, d['model'] & M32)
+    struct.pack_into('<IIIIII', out, 0, total, 0, 10, 1, d['spec'] & M32, d.get('handling', d['model']) & M32)   # 1.70.0: a shared car's set
     struct.pack_into('<H', out, 24, _record_number(key & M32) if key else 0)
     struct.pack_into('<IIII', out, 26, 1, parts_len, 0, wc)
     out[42:42 + len(parts_bytes)] = parts_bytes
@@ -8763,7 +8771,7 @@ def _same_shared(v, ctx, row, sh):
     raw = _record_raw(entry) if entry else None
     p = record_plate(raw) if raw else None
     return bool(p) and p[2] == sh['plate'] and tuple(record_words(raw) or ()) == tuple(sh['build']['parts']) and \
-        struct.unpack_from('<I', raw, 16)[0] == sh['build']['spec']
+        struct.unpack_from('<II', raw, 16) == (sh['build']['spec'], sh['build'].get('handling', sh['model']))
 
 
 def _verify_shared(out, objects):
@@ -8791,7 +8799,7 @@ def _verify_shared(out, objects):
                 any(k['list'] != 1 or v['kids'].get(k['guid']) for k in kids) or _shared_rows(v, r) != list(sh['rows']) or \
                 p is None or p[0] != 'garage' or p[2] != sh['plate'] or \
                 tuple(record_words(raw) or ()) != tuple(sh['build']['parts']) or \
-                struct.unpack_from('<II', raw, 16) != (sh['build']['spec'], mh):
+                struct.unpack_from('<II', raw, 16) != (sh['build']['spec'], sh['build'].get('handling', mh)):
             raise fl.FeatureError('verify_failed')
 
 
@@ -8861,6 +8869,7 @@ def read(b):
                                  # CRASH-PRONE: a called aircraft standout is in the ScooterBrothers call category
                                  # players report can crash on call, so its card shows crashWarnText (a warning only)
                                  'crashWarn': standout.called(mh, preset),
+                                 'crashWarnCall': (mh, preset) in CRASH_WARN_CALL_STANDOUT,
                                  **({'mission': fl.hexid(mi[0]), 'dropped': mi[1]}
                                     if (mi := standout.mission(mh, preset)) else {'mission': None, 'dropped': 0})})
     try:

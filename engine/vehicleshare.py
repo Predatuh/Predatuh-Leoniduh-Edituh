@@ -10,6 +10,9 @@ WHAT A SHARED CAR IS (the car dict, the same in a code, a file and the API)
                   otherwise
   spec    "police", optional (1.58.0): the record is on the model's police spec (garage.POLICE_SPEC); left out for the
                   base spec, so every older code and file is a base-spec car (LIVERIES AND THE POLICE SPEC)
+  drive   8 hex, optional (1.70.0): the handling set the car is on when it isn't its own (garagedrive.SETS). Up to
+                  1.69.1 a code dropped it, so an all-wheel drive '74 Vamos came out rear-wheel drive (dtrappleyea on
+                  Discord). Only such a car's code has it, and only 1.70.0 or later reads that code
   preset  8 hex   OriginalPresets (garage.V_PRESET), the configuration preset; 00000000 for none
   name    [8 hex, 8 hex]  the phone app's name, NameOptions1 and NameOptions2 (garage.V_B3, V_A5): a word of
                   vehiclenames.NAMES each, 00000000 for none
@@ -146,7 +149,7 @@ CTRL = re.compile(r'[\x00-\x1f\x7f<>]')
 PLATE_ALPHABET = ' 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 PLACEHOLDERS = ('BOB  RU\x00', 'BOB  RU ')            # the game's "no plate", NUL or space last, as records hold it
 CAR_KEYS = {'model', 'preset', 'name', 'plate', 'words', 'rows'}
-OPT_KEYS = {'spec'}                                    # 1.58.0: 'spec': 'police', only when the record is on it
+OPT_KEYS = {'spec', 'drive'}                           # 1.58.0: 'spec': 'police', only when the record is on it; 1.70.0: 'drive'
 ALL_KEYS = CAR_KEYS | OPT_KEYS
 FILE_CAR_KEYS = ALL_KEYS | {'label', 'note'}
 MARKER = 0x41c9fac3                                    # the non-spawnable marker (garage.OMITTED_PARTS)
@@ -331,6 +334,8 @@ def check_car(car, code='share_bad_code'):
     model = _hex8(car['model'], 'model', code)
     if 'spec' in car and (car['spec'] != 'police' or model not in g.POLICE_SPEC):
         raise _err(code, 'spec')                        # SPEC: only 'police', only on a model that has a police spec
+    if 'drive' in car and ('spec' in car or not g.gdr.fits(model, _hex8(car['drive'], 'drive', code))):
+        raise _err(code, 'drive')                       # a set that may go on this model, never on the police spec
     preset = _hex8(car['preset'], 'preset', code)
     name = car['name']
     if not isinstance(name, list) or len(name) != 2:
@@ -364,6 +369,8 @@ def check_car(car, code='share_bad_code'):
            'words': [_h(w) for w in ws], 'rows': rs}
     if 'spec' in car:
         out['spec'] = 'police'
+    if 'drive' in car:
+        out['drive'] = _h(_hex8(car['drive'], 'drive', code))
     return out
 
 
@@ -383,6 +390,8 @@ def encode_v1(car, use_base=True):
         raise _err('share_unknown_model')
     if 'spec' in car:
         raise _err('share_unsupported', 'spec')         # SGV1 has no place for it (SPEC): SGV2 carries it
+    if 'drive' in car:
+        raise _err('share_unsupported', 'drive')
     w = _Writer()
     w.put(mh, 32)
     preset = int(car['preset'], 16)
@@ -591,6 +600,7 @@ def _index(i, n):
 #                                        words, then the set's sharecode2 words, in SGV1's tiers
 #   gamma(rows), then each row: its slot (SGV1's codes, the suffix against SUFFIXES2), its item, equipped, quantity (SGV1)
 #   (1 bit)                              1.58.0, only for a car on its police spec: a 1 (LIVERIES AND THE POLICE SPEC)
+#   (1 + 32 bits)                        1.70.0, only for a car on another handling set: a 0 and the set
 #   An item: where the car has part words whose mod-shop item goes at this slot (ROWITEMS, "cands"), 0 and its place
 #   among them (1 bit and no more for most rows); else where it is the item of one of the car's part words (any slot,
 #   "own"), 10 and its place among those; else 11 and ref ITEMS2 (SGV1's frozen items, then the set's). A choice that
@@ -772,6 +782,9 @@ def _bits2(car, t, use_base):
             w.gamma(qty - 2)
     if car.get('spec') == 'police':                     # SPEC (1.58.0): one 1 bit after the rows, only then
         w.put(1, 1)
+    elif car.get('drive'):                              # 1.70.0: a 0 and the handling set, only for a car on another one
+        w.put(0, 1)
+        w.put(int(car['drive'], 16), 32)
     return w.bits()
 
 
@@ -854,17 +867,22 @@ def _decode2(data):
             eq = bool(r.get(1))
             qty = r.gamma() + 2 if r.get(1) else 1
             rows.append([_h(item), _h(slot), eq, qty])
-        police = False
+        police, drive = False, None
         if r.left():                                    # SPEC (1.58.0): a 1 bit, the police spec, and nothing after
-            if r.get(1) != 1 or r.left() or mh not in g.POLICE_SPEC:
+            if r.get(1) == 1:
+                police = True
+            else:                                       # 1.70.0: a 0 bit and the handling set, and nothing after
+                drive = r.get(32)
+            if r.left() or (police and mh not in g.POLICE_SPEC):
                 raise ValueError('bits left over')
-            police = True
     except ValueError as e:
         raise _err('share_bad_code', str(e)) from e
     car = {'model': _h(mh), 'preset': _h(preset), 'name': [_h(n1), _h(n2)], 'plate': plate,
            'words': [_h(w) for w in words], 'rows': rows}
     if police:
         car['spec'] = 'police'
+    if drive is not None:
+        car['drive'] = _h(drive)
     return check_car(car), kind
 
 
@@ -1004,11 +1022,16 @@ def export(b, key, parking=False):
         if not _plate_ok(p8):
             raise _err('share_unsupported', 'plate')
     held = p8 not in PLACEHOLDERS                       # the record holds the car's plate: the plate_text word goes
-    dropped = {'trackerWords': 0, 'marker': 0, 'plateWords': 0, 'trackerRows': 0, 'cargoRows': 0, 'spec': 0}
+    dropped = {'trackerWords': 0, 'marker': 0, 'plateWords': 0, 'trackerRows': 0, 'cargoRows': 0, 'spec': 0, 'drive': 0}
     spec = struct.unpack_from('<I', raw, 16)[0]         # SPEC: the model's police spec goes with the car
     police = mh in g.POLICE_SPEC and spec == g.POLICE_SPEC[mh] & M32
     if not police and m['name'] and spec != J(m['name'] + '_base_spec') & M32:
         dropped['spec'] = 1                             # a spec that is neither: it goes in on the base spec, as before
+    drive = struct.unpack_from('<I', raw, 20)[0]        # the handling set, when it isn't the car's own (DRIVE SETS)
+    if drive == mh or police or dropped['spec']:
+        drive = None
+    elif not g.gdr.fits(mh, drive):
+        drive, dropped['drive'] = None, 1               # one Save Garage doesn't put on this model: it goes in on its own
     keep = []
     for w in words:
         if w in g.TRACKER_WORDS:
@@ -1040,6 +1063,8 @@ def export(b, key, parking=False):
            'plate': p8, 'words': [_h(w) for w in keep], 'rows': out_rows}
     if police:
         car['spec'] = 'police'
+    if drive is not None:
+        car['drive'] = _h(drive)
     if any(x != '00000000' and int(x, 16) not in vn.BY_HASH for x in car['name']):
         car['name'] = ['00000000', '00000000']          # a name value the game's lists don't have: not shared
     car = check_car(car, 'share_unsupported')
@@ -1320,6 +1345,9 @@ def notes(car):
                         'from': sorted(g.model_label(o) for o in owners[w] if o in g.MODELS)[:3]})
     if car.get('spec') == 'police':
         out.append({'kind': 'police_spec', 'tested': mh in g.POLICE_SPEC_PS5, 'crash': mh in g.CRASH_WARN_POLICE_SPEC})
+    if car.get('drive'):                                # 1.70.0: the driven wheels and the rest of that set come with it
+        x = g.gdr.info(int(car['drive'], 16))
+        out.append({'kind': 'drive', 'share': x['share'], 'label': x['name'] or g.model_label(J(x['base']) & M32)})
     kept, skipped = other_parts(car)                    # PARTS FROM OTHER CARS IN A CODE: kept, and left out with why
     if kept:
         out.append({'kind': 'parts_other', 'count': len(kept), 'slots': _slot_labels(kept)})
@@ -1431,6 +1459,8 @@ def prepare(entry):
              'config': 0, 'preset': int(car['preset'], 16), 'parts': words, 'source': 'shared',
              'words': len(words), 'bytes': 42 + 4 * len(words) + 12 + 8 + 12, 'upgrades': [],
              'note': 'shared car', 'keep_plate_words': keep}
+    if car.get('drive'):
+        build['handling'] = int(car['drive'], 16)       # DRIVE SETS: the car goes in on the set it was shared on
     if not build['spec']:
         raise _err('share_unknown_model')
     if 'replace' in entry:

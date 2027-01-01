@@ -2573,7 +2573,7 @@
     // up to +50 (Dec 14, t73b on a PS5: +40 and +50 worked on Yosemites, Sandking XLs and XTs and Big Bisons; Tanner: "make
     // the slider go higher"). One part stops at 30, so past 30 it's a whole-car part plus front/rear parts.
     height: {label: 'Ride height', stem: 'suspension', up: 'raise', down: 'lower', axles: true, pair: 'stack30', min: -30, max: 50, game: [-30, 30], tested: [-30, 50],
-      note: 'Right is a lift, left is a drop. Up to +50 works on a PS5: past +30 it stacks two lift parts, and the wheels can hang down a little. Front and rear on their own make a rake or a squat.',
+      note: 'Right is a lift, left is a drop. Up to +50 works on a PS5: past +30 it stacks two lift parts, and the wheels can hang down a little. Front and rear on their own make a rake or a squat. Players report that some vehicles, motorcycles too, float above the ground or sink into it after a ride height change: go in small steps, and set it back to 0 if yours does.',
       warn: {over: 20, text: 'Going past +20 may make the tires float off the ground on some vehicles.'}},
   };
   // TIRE SIZE (Dec 12): no tire-size part exists in the game data (25,000 part words searched): the tire is the wheel
@@ -2828,7 +2828,7 @@
   }
   function tnDriveRow(file, v) {
     const D = S.garage[file]?.drives, head = x => `<div class="tn-row"><div class="tn-rh"><b>Drive</b><span class="muted small">rear, all or front-wheel drive</span>${x}</div>`;
-    if (v.virtual) return `${head('')}<p class="tn-note">Save this car into the save first. Then you can switch its drive here.</p></div>`;
+    if (v.virtual) return `${head('')}<p class="tn-note">${draft(file).garage.shared.some(x => 'new:' + x.uid === v.key && x.car?.drive) ? 'This build comes with the drive it was saved with. ' : ''}Save this car into the save first. Then you can switch its drive here.</p></div>`;
     if (!D || v.driveWhy === 'no_drive_sets') return '';
     if (!v.driveEdit) return v.driveWhy === 'police_spec' ? `${head('')}<p class="tn-note">This car is on its police spec. Switch it back to normal and save, then change its drive.</p></div>` : '';
     const now = tnDriveNow(file, v), own = D.sets[v.model], on = D.sets[now], k = esc(v.key);
@@ -2838,8 +2838,8 @@
     const num = (label, f, mul, unit) => { const a = Math.round(on[f] * mul), b = Math.round(own[f] * mul); return `${label} <b>${nf.format(a)}</b> ${unit}${a === b ? '' : ` (stock ${nf.format(b)})`}`; };
     return `${head(`<span class="tn-x">experimental</span>${v.key in draft(file).garage.drives ? `<button class="tn-undo" data-act="tn-drive-undo" data-key="${k}">Undo</button>` : ''}`)}
       <div class="tn-segs">${sets.map(btn).join('')}</div>
-      ${now !== v.model && on && own ? `<p class="tn-note"><b>${esc(tnDriveSay(on.share))}</b>, using the ${esc(on.label)}’s setup: ${num('weight', 'mass', 2.20462, 'lb')} · ${num('torque', 'torque', 0.737562, 'lb-ft')} · ${num('top speed', 'top', 0.621371, 'mph')}.</p>` : ''}
-      <p class="tn-note">Each choice puts another car’s whole setup on this one: weight, power, gears, grip, brakes and suspension come with it, so ride height can change a little too. Your looks and parts stay. Only one car has been tested on a PS5 so far (a Sugoi on its rally version’s setup), so keep a backup. Build and share codes don’t carry the drive.</p></div>`;
+      ${now !== v.model && on && own ? `<p class="tn-note"><b>${esc(tnDriveSay(on.share))}</b>, using the ${esc(on.label)}’s setup: ${num('weight', 'mass', 2.20462, 'lb')} · ${num('torque', 'torque', 0.737562, 'lb-ft')} · ${num('top speed', 'top', 0.621371, 'mph')}${on.tyre && own.tyre ? ` · tire grip <b>${(on.tyre / 100).toFixed(2)}</b>${on.tyre === own.tyre ? '' : ` (stock ${(own.tyre / 100).toFixed(2)})`}` : ''}.</p>` : ''}
+      <p class="tn-note">Each choice puts another car’s whole setup on this one: weight, power, gears, grip, brakes and suspension come with it, so ride height can change a little too. Your looks and parts stay. Only one car has been tested on a PS5 so far (a Sugoi on its rally version’s setup), so keep a backup. My Builds and their share codes keep the drive. Community builds don’t yet.</p></div>`;
   }
   // ---- MOD SHOP HIGHEST LIFT + EXTRA HEIGHT (Dec 14, Tanner: "a button for install mod shop highest lift and just have a
   // mini slider right beside the option to install the biggest kit with an additional height slider on it to add even
@@ -5066,7 +5066,7 @@
       cards = items.map(x => { const n = pickedN(a => a.model === x.model && (x.policeSpec ? a.policeSpec : a.police && (a.variant || null) === (x.variant || null)));
         const cfg = x.config == null ? '' : `${x.configExact ? 'Game configuration' : 'Closest game configuration'} ${x.config}`;
         return `<div class="accard purple${n ? ' on' : ''}">${acPic(G, 'police', x)}<div class="acbody"><div class="nm">${esc(x.label)}</div><div class="meta">Base model: ${esc(x.modelLabel)}${cfg ? ' · ' + cfg : ''}</div>
-          <div class="tags">${x.policeSpec ? '<span class="badge purple">Police spec</span>' : x.unmarked ? '<span class="badge purple">Unmarked</span>' : x.slicktop ? '<span class="badge purple">Slicktop</span>' : x.roofBar?.length ? '<span class="badge purple">Roof light bar</span>' : ''}${x.kind === 'ambulance' ? '<span class="badge">Ambulance</span>' : x.kind === 'fire' ? '<span class="badge">Fire truck</span>' : ''}${x.experimental ? '<span class="badge yellow">experimental</span>' : ''}${x.tested ? '<span class="badge green">Tested on a PS5</span>' : '<span class="badge">Not tested yet</span>'}</div>
+          <div class="tags">${x.policeSpec && cat.get(x.model)?.crashWarnSpec || cat.get(x.model)?.crashWarn ? '<span class="badge red">crash reports</span>' : ''}${x.policeSpec ? '<span class="badge purple">Police spec</span>' : x.unmarked ? '<span class="badge purple">Unmarked</span>' : x.slicktop ? '<span class="badge purple">Slicktop</span>' : x.roofBar?.length ? '<span class="badge purple">Roof light bar</span>' : ''}${x.kind === 'ambulance' ? '<span class="badge">Ambulance</span>' : x.kind === 'fire' ? '<span class="badge">Fire truck</span>' : ''}${x.experimental ? '<span class="badge yellow">experimental</span>' : ''}${x.tested ? '<span class="badge green">Tested on a PS5</span>' : '<span class="badge">Not tested yet</span>'}</div>
           <div class="acacts">${btnAdd(`data-act="ac-add" data-model="${x.model}" data-police="${x.policeSpec ? 'spec' : '1'}" data-variant="${esc(x.variant || '')}"`, n)}</div></div></div>`; }).join('');
     } else if (A.cat === 'tow') {
       const ready3 = !!(M3() && S.donors); if (!M3()) m3Load(); if (!S.donors) loadDonors();
@@ -5089,7 +5089,7 @@
     } else if (A.cat === 'standouts') {
       cards = items.map(x => { const i = g.add.findIndex(a => a.standout === x.preset && a.model === x.model);
         return `<div class="accard yellow${i >= 0 ? ' on' : ''}">${acPic(G, 'standout', x)}<div class="acbody"><div class="nm">${esc(x.name)}</div><div class="meta">${cat.get(x.model)?.make ? `<b>${esc(cat.get(x.model).make)}</b> · ` : ''}${x.look ? `Factory look${x.config != null ? ' · configuration ' + x.config : ''}` : 'One-off custom'}${x.registered ? ' · registered' : ''}</div>
-          <div class="tags"><span class="badge yellow">experimental</span>${x.oversized ? '<span class="badge red">big record</span>' : ''}</div>
+          <div class="tags"><span class="badge yellow">experimental</span>${x.crashWarnCall ? '<span class="badge red">crash reports</span>' : ''}${x.oversized ? '<span class="badge red">big record</span>' : ''}</div>
           <div class="acacts">${i >= 0 ? `<span class="badge green">goes in ${esc(g.add[i].spot)}</span>` : freeIn.length ? `<select data-act="ac-standout" data-model="${x.model}" data-preset="${x.preset}"><option value="">Add to a garage spot…</option>${freeIn.filter(sp => !g.add.some(a => a.spot === sp.id)).map(sp => `<option value="${esc(sp.id)}">${esc(sp.label)}, spot ${sp.index + 1}</option>`).join('')}</select>` : '<span class="muted small">Needs a free indoor spot in a garage you own.</span>'}</div></div></div>`; }).join('');
     } else {
       cards = items.map(x => { const n = pickedN(a => a.model === x.model && !a.police && !a.standout);
@@ -6031,6 +6031,14 @@
   const CHANGES = [
     // 1.6.17 (Dec 21, Tanner: "make it so its editable at all times and you can just save it to your builds after when
     // you're done"): BUILD FROM ANY CAR.
+    // 1.6.35 ALPHA (Jan 1, Tanner: "Merge it"): the four quick ones from Save Garage 1.70.0: crash warnings, Moses' Sultan, the
+    // drive switch's tire grip + builds that keep the drive, the ride height note. The rest of 1.70.0 isn't merged.
+    ['1.6.35', 'Jan 1, 2027', [
+      '<b>Better drive switch</b> (Tuning → Upgrades): when it picks another car’s setup for RWD, AWD or FWD, it now looks for one with tire grip close to your car’s, and shows you the grip. Many cars get a better match: a RWD <b>Yosemite 1500</b> now uses the Shifter’s setup instead of the ’79 Youga XL’s. A car you already switched stays as it is until you pick again. Experimental, not tested on a PS5 yet.',
+      '<b>Builds keep their drive</b>: save a switched car to My Builds, or send its build code to a friend, and it stays RWD, AWD or FWD. Your friend needs this version or newer to open that code. Community builds don’t carry the drive yet.',
+      '<b>New crash warnings</b> in Add a car: the <b>’79 Youga XL</b>, the <b>police-spec Aleutian</b> and <b>Moses’ Sultan</b>. One player reported a crash with each, so keep a backup of your save.',
+      '<b>Moses’ Sultan</b> now goes in as the game’s own unchanged car. The old copy crashed a player’s game. We haven’t tested the new one on a console, so its warning stays for now.',
+      '<b>Ride height</b> now says that some cars and bikes can float above the ground or sink into it. Go in small steps, and set it back to 0 if yours does.']],
     // 1.6.34 ALPHA = 1.6.33 + MONOCHROME (cxMono), white first (first built as 1.6.18, Dec 21, Tanner: "add a feature so we can
     // do all same color cars like this", "build the white version now"). Waits for a PS5 result.
     ['1.6.34', 'Dec 30, 2026', [

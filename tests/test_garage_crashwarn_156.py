@@ -48,8 +48,8 @@ def _read():
 class Table(unittest.TestCase):
     def test_tables_hold_exactly_the_curated_entries(self):
         # one clearly-named place, easy to extend as reports are confirmed or cleared
-        self.assertEqual(g.CRASH_WARN_MODELS, frozenset({MARSHALL, PULSEBIKE, RIOT}))
-        self.assertEqual(g.CRASH_WARN_POLICE_SPEC, frozenset({SOVEREIGN, RIOT}))
+        self.assertEqual(g.CRASH_WARN_MODELS, frozenset({MARSHALL, PULSEBIKE, RIOT, g.J('yougaxl')}))
+        self.assertEqual(g.CRASH_WARN_POLICE_SPEC, frozenset({SOVEREIGN, RIOT, g.J('aleutian')}))
 
     def test_warning_text_is_calm_and_keeps_a_backup_line(self):
         self.assertIn('crash', g.CRASH_WARN_TEXT.lower())

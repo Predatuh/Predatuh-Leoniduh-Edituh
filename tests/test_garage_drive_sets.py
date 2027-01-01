@@ -21,6 +21,7 @@ from test_garage_upgrades import _make_garage_save
 
 J, hx = g.J, fl.hexid
 SUGOI, RALLY, GROWLER, ELEGY = J('sugoi'), 0x5b653ef6, J('growler'), J('elegy')
+CLASSIC = J('sentinelclassic2')
 K1, K2, K3 = 0x11112222, 0x33334444, 0x55556666
 
 
@@ -80,8 +81,17 @@ class Table(unittest.TestCase):
             three += 0 in shares and 1000 in shares and any(0 < s < 1000 for s in shares)
         self.assertGreaterEqual(three, 120)             # rear, all and front on most of the 157
 
+    def test_tyre_grip_counts(self):
+        vstr = J('vstr')                                # isayweee: a drift VSTR gripped on the Vitello's set
+        self.assertEqual([gdr.info(J(m))['tyre'] for m in ('vstr', 'italirsx', 'vitello')], [180, 235, 262])
+        offers = gdr.choices(vstr)
+        self.assertNotIn(J('vitello'), offers)
+        self.assertIn(J('drafter'), offers)
+        self.assertEqual([gdr.SETS[w][2] for w in offers], [150, 225, 300, 400, 1000])       # every step is still there
+        self.assertEqual(sum(len(gdr.choices(mh)) for mh in gdr.OWN), 669)                   # as many as before, over all cars
+
     def test_the_sugoi(self):
-        self.assertEqual([(gdr.SETS[w][2], w) for w in gdr.choices(SUGOI)][0], (0, GROWLER))
+        self.assertEqual([(gdr.SETS[w][2], w) for w in gdr.choices(SUGOI)][0], (0, CLASSIC))
         self.assertEqual(gdr.choices(SUGOI)[-1], RALLY)             # its own rally version, half and half
         self.assertEqual([gdr.say(w) for w in (GROWLER, SUGOI, RALLY, J('drafter'))],
                          ['rear-wheel drive', 'front-wheel drive', 'all-wheel drive, 50% front', 'all-wheel drive, 22.5% front'])
@@ -116,7 +126,7 @@ class TheEdit(unittest.TestCase):
         self.assertEqual(g.apply(self.on, drive(SUGOI))[0], self.base)                      # its own set by name
         self.assertEqual(g.apply(self.on, drive(RALLY)), (self.on, []))                     # applied again: nothing
         self.assertEqual(g.apply(self.base, drive(None)), (self.base, []))
-        self.assertEqual(g.apply(self.on, drive(GROWLER))[0], g.apply(self.base, drive(GROWLER))[0])
+        self.assertEqual(g.apply(self.on, drive(CLASSIC))[0], g.apply(self.base, drive(CLASSIC))[0])
 
     def test_a_signed_crc_stays_signed(self):
         b = cars('sugoi', signed_crc=True)
@@ -134,8 +144,8 @@ class TheEdit(unittest.TestCase):
         self.assertEqual(d['offers'][hx(SUGOI)], [hx(w) for w in gdr.choices(SUGOI)])
         self.assertEqual({w for ws in d['offers'].values() for w in ws} - set(d['sets']), set())
         self.assertEqual(d['sets'][hx(RALLY)], {'label': 'Sugoi, rally version', 'model': hx(SUGOI), 'share': 500,
-                                                'mass': 1000, 'torque': 268, 'top': 233, 'brakes': 626})
-        self.assertEqual(d['sets'][hx(GROWLER)]['label'], g.model_label(GROWLER))
+                                                'mass': 1000, 'torque': 268, 'top': 233, 'brakes': 626, 'tyre': gdr.info(RALLY)['tyre']})
+        self.assertEqual(d['sets'][hx(CLASSIC)]['label'], g.model_label(CLASSIC))
         self.assertIn(hx(SUGOI), d['sets'])                                                  # its own, to compare with
 
     def test_it_stays_the_same_car_to_everything_else(self):
@@ -179,8 +189,8 @@ class Refusals(unittest.TestCase):
 
     def test_only_the_sets_offered(self):
         b = cars('sugoi', 'raiden')
-        for w in (0x12345678, J('kamacho'), J('neon'), J('futo'), J('lazer'), 0x31f35263):   # unknown, a truck's, an electric car's,
-            self.assertNotIn(w, gdr.choices(SUGOI))                                          # not the closest, no car, the Grip 32's
+        for w in (0x12345678, J('kamacho'), J('neon'), J('lazer'), 0x31f35263):   # unknown, a truck's, an electric car's,
+            self.assertNotIn(w, gdr.choices(SUGOI))                                          # no car, the Grip 32's
             self.assertEqual(self.refused(b, drive(w)), 'bad_drive_set')
         self.assertEqual(self.refused(b, drive(J('neon'), key=K2)), 'no_drive_sets')
 

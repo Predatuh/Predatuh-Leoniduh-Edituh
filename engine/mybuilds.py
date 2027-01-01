@@ -131,7 +131,7 @@ def from_web(data_dir, b):
 
 
 def _add(data_dir, car, label, tags, source, web=None, bg=None):
-    car = {k: car[k] for k in ('model', 'preset', 'name', 'plate', 'words', 'rows') if k in car}
+    car = {k: car[k] for k in ('model', 'preset', 'name', 'plate', 'words', 'rows', 'drive') if k in car}   # drive: 1.6.35
     car = vehicleshare.check_car(car)
     vehicleshare.catalogue_check(car)
     with _LOCK:

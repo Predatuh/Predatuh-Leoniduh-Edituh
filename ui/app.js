@@ -18204,7 +18204,7 @@
   // to get it from its garage instead
   const gaCrashWarn = (file, a, m, so) => (gaCrashProne(a, m, so)
     ? `<p class="note warn ga-crash-note">${esc(T(S.garage[file]?.crashWarnText || ''))}</p>` : '')
-    + (m?.crashWarnCall && !a.slotModel && !a.edition ? `<p class="note warn ga-crash-note ga-crash-call">${esc(T(S.garage[file]?.crashWarnCallText || ''))}</p>` : '');
+    + ((m?.crashWarnCall || so?.crashWarnCall) && !a.slotModel && !a.edition ? `<p class="note warn ga-crash-note ga-crash-call">${esc(T(S.garage[file]?.crashWarnCallText || ''))}</p>` : '');
   // armed (garage.py ARMED BUILDS, 1.54.0; experimental): the game's configuration with its weapon mounts (the Buzzard's
   // gun and rocket pods), offered on a call of a model read() gives one (catalogue 'armed'). 1.56.0 (GitHub #195,
   // bruhmometum, Xbox): the first player confirmation that the Armed Valkyrie's and Buzzard's weapons fire, picked on

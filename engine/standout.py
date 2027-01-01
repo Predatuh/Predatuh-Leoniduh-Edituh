@@ -12,7 +12,11 @@ import zlib
 from money import joaat
 import garagelooks
 import garagevariants
-from standoutdata import RECIPES
+import standoutdata
+import standoutplayers
+
+# 1.6.35: Moses' Sultan comes from a player's own unchanged car instead (standoutplayers.py, Save Garage GitHub #883)
+RECIPES = {**standoutdata.RECIPES, **standoutplayers.REPLACED}
 
 ART = Path(os.environ.get('PLE_ROOT') or getattr(sys, '_MEIPASS', None) or Path(__file__).resolve().parents[1]) / 'ui' / 'art' / 'standouts'
 # a plate a recipe comes with (none since 1.51.0: VAL CIV, the Valiant Tempesta, is in the Police & emergency section)
