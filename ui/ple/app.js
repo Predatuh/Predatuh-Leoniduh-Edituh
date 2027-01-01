@@ -4022,10 +4022,10 @@
         return `<div class="row" style="gap:8px;margin:0 0 8px;align-items:center"><span class="small">${LIV_KIND[k]} on your ${nm}${c.pending ? ' (after you save)' : ''}: <b>${c.part ? esc(it ? livName(it) : LIV.more?.[c.part] || 'a shop livery with no name') : 'none'}</b>${it && it[1] !== me ? ` <span class="muted">from the ${esc(livCar(it[1]))}</span>` : ''}</span>
           ${c.part ? `<button class="btn small" data-act="lv-set" data-k="${k}" data-w="none">Take it off</button>` : ''}${c.pending ? `<button class="btn small" data-act="lv-set" data-k="${k}" data-w="">Undo</button>` : ''}</div>`; };
       let lastCar = '';
-      const tiles = shown.map(it => { const [w, m, k] = it, own = m === me, unsure = LIV.unsure?.includes(w), on = cur[k].part === w && (!cur[k].from || cur[k].from === m || own);
+      const tiles = shown.map(it => { const [w, m, k] = it, own = m === me, unsure = LIV.unsure?.includes(w), common = LIV.common?.[w], on = cur[k].part === w && (!cur[k].from || cur[k].from === m || own);
         const head = m !== lastCar ? `<div class="mo-sec" style="grid-column:1/-1;margin:10px 0 2px">${esc(livCar(m))} <span class="muted small">${esc(LIV.cars[m]?.[1] || '')}</span></div>` : ''; lastCar = m;
         const pic = !LIV.pic || LIV.pic.has(w) ? mxPic(w, m) : '<span class="mxp-pic none" title="No picture in the 3D files"></span>';
-        return head + `<div class="mxp${on ? ' cur' : ''}" style="cursor:default">${pic}<b>${esc(livName(it))}</b><span class="muted small">${LIV_KIND[k]} · ${unsure ? 'for' : 'comes on'} the ${esc(livCar(m))}</span>
+        return head + `<div class="mxp${on ? ' cur' : ''}" style="cursor:default">${pic}<b>${esc(livName(it))}</b><span class="muted small">${LIV_KIND[k]} · ${unsure ? 'for' : 'comes on'} the ${esc(livCar(m))}</span>${common ? `<span class="muted small">${common} different cars in the game wear this wrap, so most of this car’s look may come from its paint.</span>` : ''}
           ${own && !unsure ? '<span class="badge green" style="align-self:flex-start">your car’s own</span>' : '<span class="badge orange" style="align-self:flex-start">untested on yours</span>'}
           ${on ? '<span class="mxp-state on">✓ On your car</span>' : `<div class="mxp-acts"><button class="btn small primary lit" data-act="lv-set" data-k="${k}" data-w="${w}" data-m="${m}">Use this</button></div>`}</div>`; }).join('');
       const chip = (val, l) => `<button class="mx-cat${L.kind === val ? ' on' : ''}" data-act="lv-kind" data-k="${val}">${l}</button>`;
@@ -6029,7 +6029,11 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
-    // 1.6.38 ALPHA (Jan 1, Tanner's list of five livery codes): named and listed in the Liveries tab (tools/gen_ple_liveries.py SPECIAL).
+    // 1.6.39 ALPHA (Jan 1, Tanner: "Yes add all of those"): every standout car's livery by the car's name (gen_ple_liveries.py
+    // special_cars, from the recipes in standoutdata.py and garagevariants.STANDOUTS).
+    ['1.6.39', 'Jan 1, 2027', [
+      '<b>More than 100 special cars’ liveries</b> (Mod shop → Liveries): search by the car’s name, like <b>Purple Drank Emerus</b>, <b>Big Cat Furia</b>, <b>Third Eye Youga</b> or <b>Cotton Candy Devanity</b>. Most of them were missing or had no name. A few are wraps that lots of cars wear, and say so. Not tested on a PS5 yet, so keep a backup of your save.']],
+    // 1.6.38 ALPHA (Jan 1, Tanner's list of five livery codes): named and listed in the Liveries tab (tools/gen_ple_liveries.py).
     ['1.6.38', 'Jan 1, 2027', [
       '<b>Liveries from special cars</b> (Mod shop → Liveries): <b>Dragon Gate Furia</b>, <b>Royal Ruby Emerus</b>, <b>Trippin’ Picador</b>, <b>Circles of Hell Youga</b> and an <b>Offroad Skin</b> for the Caracara 4x4. Search for them by name. Not tested on a PS5 yet, so keep a backup of your save.']],
     // 1.6.17 (Dec 21, Tanner: "make it so its editable at all times and you can just save it to your builds after when
