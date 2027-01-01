@@ -30,7 +30,15 @@ SLOTS = {'l': ('livery', '805d8f10'), 'v': ('46268fee', '46268fee')}
 # names the game text doesn't give, from PS5 tests and the police kit ('19 Buffalo, Dec 9-10)
 KNOWN = {'99b774ca': 'Leonida Highway Patrol', '2345c806': 'Vice-Dale Police', '05945925': 'Vice Beach Police',
          '7ebe88d0': 'City of Capri Police', 'cf9815d3': 'Waning Sands Police', 'e94e2194': 'Belville Police',
-         'e8b3eed0': 'National Office of Security Enforcement', '888559ca': 'Police badges and flag'}
+         'e8b3eed0': 'National Office of Security Enforcement', '888559ca': 'Police badges and flag',
+         # the '79 Youga XL's own; the game's shop calls it Death Metal
+         '2fbc736c': 'Circles of Hell Youga (Death Metal)'}
+# 1.6.38 (Tanner's list, Jan 1): shared wraps with no name of their own, each listed under the car it's known from. The first
+# three are the one livery word of that standout car's recipe (engine/standoutdata.py). a43a1d69 is on no factory or
+# standout build: the car and the name are Tanner's.
+SPECIAL = {'87caec37': ('3944d5a0', 'Dragon Gate Furia'), '7ac84eb7': ('4ee74355', 'Royal Ruby Emerus'),
+           'c3ee11fc': ('59e0fbf3', "Trippin' Picador"), 'a43a1d69': ('f3a5f200', 'Offroad Skin')}
+UNSURE = ['a43a1d69']       # listed under a car no factory or standout build proves it on: the page says untested there too
 
 
 def main():
@@ -53,18 +61,19 @@ def main():
     shop = set(hexes(gm.LOOSE.get('livery', ''))).union(*own.values())
     cars, items, pic, seen = {}, [], [], set()
     studio = {w for c in d['cars'].values() for w in c['o'].get('livery') or []}
-    for mh in sorted(set(d['cars']) | set(own), key=lambda h: label.get(h, h).lower()):
+    for mh in sorted(set(d['cars']) | set(own), key=lambda h: (label.get(h, h).lower(), h)):
         if mh not in label:
             continue
         o = d['cars'].get(mh, {}).get('o', {})
         for key, (slot, _h) in SLOTS.items():
             # 1.6.22: then the car's own mod shop liveries the studio data doesn't have ("Acid Trip", the artist ones)
-            for w in (o.get(slot) or []) + ([w for w in own.get(mh, []) if w not in studio] if key == 'l' else []):
+            for w in ((o.get(slot) or []) + ([w for w in own.get(mh, []) if w not in studio] if key == 'l' else [])
+                      + ([w for w, (m, _n) in SPECIAL.items() if m == mh and w in shop] if key == 'l' else [])):
                 if (w, mh) in seen:
                     continue
                 seen.add((w, mh))
                 cars[mh] = [label[mh], makes.get(mh, '')]
-                items.append([w, mh, key, KNOWN.get(w) or names.get(w) or (gname.get(w, '') if key == 'l' else '')])
+                items.append([w, mh, key, KNOWN.get(w) or (SPECIAL[w][1] if w in SPECIAL else '') or names.get(w) or (gname.get(w, '') if key == 'l' else '')])
                 if man is not None:
                     v = man.get(mh) or {}
                     if w in (v.get('decals') or {}) or (v.get('mods', {}).get(w, {}).get('pieces')):
@@ -78,7 +87,7 @@ def main():
     listed = {i[0] for i in items if i[2] == 'l'} | set(stock['l'])
     more = {w: KNOWN.get(w) or names.get(w) or gname.get(w, '') for w in sorted(shop - listed)}
     out = {'v': 1, 'slots': {k: h for k, (_s, h) in SLOTS.items()}, 'cars': cars, 'items': items,
-           'pic': sorted(set(pic)) if man is not None else None, 'stock': stock, 'more': more}
+           'pic': sorted(set(pic)) if man is not None else None, 'stock': stock, 'more': more, 'unsure': UNSURE}
     p = ROOT / 'ui/ple/liveries.json'
     p.write_text(json.dumps(out, separators=(',', ':'), ensure_ascii=False), encoding='utf-8')
     n = {k: sum(1 for i in items if i[2] == k) for k in SLOTS}

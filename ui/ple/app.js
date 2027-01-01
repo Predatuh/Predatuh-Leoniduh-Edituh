@@ -4022,11 +4022,11 @@
         return `<div class="row" style="gap:8px;margin:0 0 8px;align-items:center"><span class="small">${LIV_KIND[k]} on your ${nm}${c.pending ? ' (after you save)' : ''}: <b>${c.part ? esc(it ? livName(it) : LIV.more?.[c.part] || 'a shop livery with no name') : 'none'}</b>${it && it[1] !== me ? ` <span class="muted">from the ${esc(livCar(it[1]))}</span>` : ''}</span>
           ${c.part ? `<button class="btn small" data-act="lv-set" data-k="${k}" data-w="none">Take it off</button>` : ''}${c.pending ? `<button class="btn small" data-act="lv-set" data-k="${k}" data-w="">Undo</button>` : ''}</div>`; };
       let lastCar = '';
-      const tiles = shown.map(it => { const [w, m, k] = it, own = m === me, on = cur[k].part === w && (!cur[k].from || cur[k].from === m || own);
+      const tiles = shown.map(it => { const [w, m, k] = it, own = m === me, unsure = LIV.unsure?.includes(w), on = cur[k].part === w && (!cur[k].from || cur[k].from === m || own);
         const head = m !== lastCar ? `<div class="mo-sec" style="grid-column:1/-1;margin:10px 0 2px">${esc(livCar(m))} <span class="muted small">${esc(LIV.cars[m]?.[1] || '')}</span></div>` : ''; lastCar = m;
         const pic = !LIV.pic || LIV.pic.has(w) ? mxPic(w, m) : '<span class="mxp-pic none" title="No picture in the 3D files"></span>';
-        return head + `<div class="mxp${on ? ' cur' : ''}" style="cursor:default">${pic}<b>${esc(livName(it))}</b><span class="muted small">${LIV_KIND[k]} · comes on the ${esc(livCar(m))}</span>
-          ${own ? '<span class="badge green" style="align-self:flex-start">your car’s own</span>' : '<span class="badge orange" style="align-self:flex-start">untested on yours</span>'}
+        return head + `<div class="mxp${on ? ' cur' : ''}" style="cursor:default">${pic}<b>${esc(livName(it))}</b><span class="muted small">${LIV_KIND[k]} · ${unsure ? 'for' : 'comes on'} the ${esc(livCar(m))}</span>
+          ${own && !unsure ? '<span class="badge green" style="align-self:flex-start">your car’s own</span>' : '<span class="badge orange" style="align-self:flex-start">untested on yours</span>'}
           ${on ? '<span class="mxp-state on">✓ On your car</span>' : `<div class="mxp-acts"><button class="btn small primary lit" data-act="lv-set" data-k="${k}" data-w="${w}" data-m="${m}">Use this</button></div>`}</div>`; }).join('');
       const chip = (val, l) => `<button class="mx-cat${L.kind === val ? ' on' : ''}" data-act="lv-kind" data-k="${val}">${l}</button>`;
       return `<div class="card${cur.l.pending || cur.v.pending ? ' edited' : ''}" style="margin:0 0 12px;padding:14px"><div class="row"><h4 style="margin:0">Every livery in the game</h4><span class="badge orange">other cars’ not tested</span></div>
@@ -6029,6 +6029,9 @@
   // the tutorial pop-up comes instead); a copy updated from before 1.1.2 (its data folder was used before this start,
   // ST.dataUsedBefore, but no version was ever recorded) gets this version's changes. Newest first; add each release here.
   const CHANGES = [
+    // 1.6.38 ALPHA (Jan 1, Tanner's list of five livery codes): named and listed in the Liveries tab (tools/gen_ple_liveries.py SPECIAL).
+    ['1.6.38', 'Jan 1, 2027', [
+      '<b>Liveries from special cars</b> (Mod shop → Liveries): <b>Dragon Gate Furia</b>, <b>Royal Ruby Emerus</b>, <b>Trippin’ Picador</b>, <b>Circles of Hell Youga</b> and an <b>Offroad Skin</b> for the Caracara 4x4. Search for them by name. Not tested on a PS5 yet, so keep a backup of your save.']],
     // 1.6.17 (Dec 21, Tanner: "make it so its editable at all times and you can just save it to your builds after when
     // you're done"): BUILD FROM ANY CAR.
     // 1.6.37 ALPHA = 1.6.36 + MONOCHROME (cxMono), white first (first built as 1.6.18, Dec 21, Tanner: "add a feature so we can
